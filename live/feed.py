@@ -26,7 +26,7 @@ def to_master(laps, year, race):
 
 class FastF1Source:
     # records the SignalR stream to a file and re-parses it every `every` seconds; FastF1 handles the F1 TV token
-    def __init__(self, year, round_, race, out_dir, every=30):
+    def __init__(self, year, round_, race, out_dir, every=5):
         self.year, self.round, self.race, self.every = year, round_, race, every
         self.file = Path(out_dir) / f"live_{year}_{round_}.txt"
         self.file.parent.mkdir(parents=True, exist_ok=True)
@@ -34,20 +34,25 @@ class FastF1Source:
     def _record(self):
         from fastf1.livetiming.client import SignalRClient
 
-        SignalRClient(str(self.file), timeout=3600).start()
+        SignalRClient(str(self.file), filemode="a", timeout=3600).start()
 
     def frames(self):
-        import fastf1
-        from fastf1.livetiming.data import LiveTimingData
+        from live.stream import Stream
 
         threading.Thread(target=self._record, daemon=True).start()
+        parser, pos = Stream(self.year, self.race), 0
         while True:
             time.sleep(self.every)
-            if not self.file.exists() or self.file.stat().st_size == 0:
+            if not self.file.exists():
                 continue
             try:
-                s = fastf1.get_session(self.year, self.round, "R")
-                s.load(livedata=LiveTimingData(str(self.file)), telemetry=False, weather=False, messages=False)
-                yield to_master(s.laps, self.year, self.race)
+                with open(self.file, "rb") as f:
+                    f.seek(pos)
+                    chunk = f.read()
+                cut = chunk.rfind(b"\n") + 1
+                pos += cut
+                d = parser.feed(chunk[:cut])
+                if len(d):
+                    yield d
             except Exception as e:
                 print("live feed not ready yet:", e)

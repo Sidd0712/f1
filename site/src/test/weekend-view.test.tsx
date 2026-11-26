@@ -30,5 +30,6 @@ test("marking it watched shows the pre-qualifying read with three disagreement c
   const preds = model.predict(model.projectedGrid(), model.mobility("Las Vegas Strip Street Circuit", "Las Vegas"));
   const top = [...preds].sort((a, b) => Math.abs(b.p - b.baseline) - Math.abs(a.p - a.baseline)).slice(0, 3).map((p) => p.driver);
   expect(cards.map((c) => c.getAttribute("data-code"))).toEqual(top);
-  expect(screen.getAllByRole("row").length).toBeGreaterThan(20);
+  expect(screen.getAllByRole("button", { name: /^P\d+ / })).toHaveLength(22);
+  expect(screen.getByRole("region", { name: /^Why / })).toBeInTheDocument();
 });

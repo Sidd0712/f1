@@ -29,3 +29,24 @@ test("mobility lookup by circuit name with fallback", () => {
   expect(m.mobility("Autodromo Nazionale di Monza", "Monza")).not.toBeNull();
   expect(m.mobility("Nowhere Ring", "Nowhere")).toBeNull();
 });
+
+test("explain gives each factor's effect in points, biggest first", () => {
+  const g = m.projectedGrid();
+  const f = m.explain(g, 0, null);
+  expect(f.map((x) => x.key).sort()).toEqual(["driver", "grid", "teamPace", "teamQuali"]);
+  const mags = f.map((x) => Math.abs(x.pts));
+  expect(mags).toEqual([...mags].sort((a, b) => b - a));
+  expect(f.find((x) => x.key === "grid")!.pts).toBeGreaterThan(0);
+  expect(f.every((x) => x.detail.length > 0)).toBe(true);
+});
+
+test("explain is zero for a factor equal to the field average", () => {
+  const g = m.projectedGrid().map((e) => ({ ...e, team: "Ferrari" }));
+  expect(Math.abs(m.explain(g, 5, null).find((x) => x.key === "teamPace")!.pts)).toBeLessThan(1e-9);
+});
+
+test("why names the strongest push up and down", () => {
+  const g = m.projectedGrid();
+  const s = m.why(g, g.length - 1, null);
+  expect(s).toMatch(/^Down: /);
+});

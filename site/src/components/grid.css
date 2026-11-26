@@ -30,3 +30,16 @@
 }
 .slot .vp { gap: 8px; }
 .slot .vp b { font-size: 15px; }
+.why { border-top: 1px solid var(--line); padding: 10px 14px 4px; }
+.why h3 { margin: 0 0 4px; font-size: 14px; }
+.why .whyline { margin: 0 0 8px; color: #d0d0da; line-height: 1.45; font-size: 13px; }
+.why ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.why li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 38px; align-items: center; gap: 8px; font-size: 13px; }
+.why .fb { position: relative; height: 8px; background: #ffffff10; }
+.why .fb i { position: absolute; top: 0; bottom: 0; }
+.why .fb i.up { left: 50%; background: var(--green); }
+.why .fb i.dn { right: 50%; background: var(--red); }
+.why b { text-align: right; font-variant-numeric: tabular-nums; }
+.why b.up { color: var(--green); }
+.why b.dn { color: var(--redtext); }
+.why .legend { padding: 8px 0 6px; }

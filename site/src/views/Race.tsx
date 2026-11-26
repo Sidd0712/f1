@@ -4,6 +4,7 @@ import { raceChangers, type Laps } from "../replay/logic";
 import { Board, ChangerStrip } from "./Board";
 import { AlertsSetup } from "./AlertsSetup";
 import "./weekend.css";
+import "./battles.css";
 
 type LiveState = { meta: RaceMeta; later: boolean; updatedAt: number | null; laps: Record<string, LapState> };
 const url = () => `${import.meta.env.BASE_URL}live/state.json`;
@@ -57,14 +58,16 @@ export function Race({ index, every = 5000 }: { index: SiteIndex; every?: number
   return (
     <section className="replay">
       <h1 className="ev">{meta.race} <span>Live · every lap</span></h1>
+      {stale >= 3 && (
+        <div className="feedlost" role="alert"><b>FEED LOST</b><span>No new lap for {stale} minutes. Everything below is from lap {lap}. Check the laptop.</span></div>
+      )}
       <ChangerStrip latest={changers[changers.length - 1]} lap={lap} />
       <Board
-        meta={meta} laps={laps} lap={lap} last={meta.laps} index={index} changers={changers}
+        meta={meta} laps={laps} lap={lap} last={meta.laps} index={index} changers={changers} stale={stale}
         controls={
           <div className="clock">
-            <div className="lapnow">LAP <b data-testid="lap-now">{lap}</b><span> / {meta.laps}</span></div>
+            <div className={stale >= 3 ? "lapnow lost" : "lapnow"}>LAP <b data-testid="lap-now">{lap}</b><span> / {meta.laps}</span></div>
             <span className="livechip"><i />Live</span>
-            {stale >= 3 && <span className="hid" role="status">No new lap for {stale} minutes</span>}
             <button className="ctl" onClick={() => setMode(true)}>I'm watching later</button>
           </div>
         }

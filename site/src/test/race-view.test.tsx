@@ -37,3 +37,25 @@ test("watching later shows nothing about the race and offers to switch", async (
   expect(screen.queryByText("NOR")).toBeNull();
   expect(screen.getByRole("button", { name: "Switch to live" })).toBeInTheDocument();
 });
+
+test("falls back to old battles without cards", async () => {
+  globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ meta, later: false, updatedAt: Date.now() / 1000, laps: { "12": lap(12) } }))) as unknown as typeof fetch;
+  render(<Race index={index} />);
+  expect(await screen.findByText(/LAP/)).toBeInTheDocument();
+  expect(screen.queryByText(/Catch forecast:/)).toBeNull();
+});
+
+test("cards in the live state render battle cards", async () => {
+  localStorage.setItem("battleOld", "0");
+  const card = { c: "VER", a: "NOR", pc: 2, pa: 1, gap: 2.0, kind: "catch", p: 0.55, raw: 0.55, odds: [0.2, 0.4, 0.55, 0.6, 0.7], at: 15, closing: true, rate: 0.3, aged: 0, tyres: [["M", 12], ["M", 12]], hist: [3, 2.7, 2.4, 2.2, 2.0], last: null };
+  const st = { ...lap(12), cards: [card], tally: { hi: [0, 0], lo: [0, 0] }, paused: false };
+  globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ meta, later: false, updatedAt: Date.now() / 1000, laps: { "12": st } }))) as unknown as typeof fetch;
+  render(<Race index={index} />);
+  expect(await screen.findByText("Gets within 1 s by ~L15")).toBeInTheDocument();
+});
+
+test("feed lost banner after 3 minutes", async () => {
+  globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ meta, later: false, updatedAt: Date.now() / 1000 - 240, laps: { "12": lap(12) } }))) as unknown as typeof fetch;
+  render(<Race index={index} />);
+  expect(await screen.findByText("FEED LOST")).toBeInTheDocument();
+});

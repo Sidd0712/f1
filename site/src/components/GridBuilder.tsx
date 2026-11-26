@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { Entry, PodiumModel } from "../model/podium";
 import { Car } from "./Car";
 import { ValuePair } from "./ValuePair";
@@ -7,15 +7,21 @@ import "./grid.css";
 type Colors = Record<string, { color: string; accent: string }>;
 const GREY = { color: "#888888", accent: "#444444" };
 
-export function GridBuilder({ model, entries, colors, mobility }: { model: PodiumModel; entries: Entry[]; colors: Colors; mobility: number | null }) {
+export function GridBuilder({ model, entries, colors, mobility, children }: { model: PodiumModel; entries: Entry[]; colors: Colors; mobility: number | null; children?: ReactNode }) {
   const start = useMemo(() => [...entries].sort((a, b) => a.grid - b.grid), [entries]);
   const [order, setOrder] = useState(start);
   const [sel, setSel] = useState<number | null>(null);
   const [note, setNote] = useState("Tap a car, then tap another slot to swap them.");
-  const preds = useMemo(() => model.predict(order.map((e, i) => ({ ...e, grid: i + 1, gap: null })), mobility), [model, order, mobility]);
+  const [focus, setFocus] = useState(0);
+  const placed = useMemo(() => order.map((e, i) => ({ ...e, grid: i + 1, gap: null })), [order]);
+  const preds = useMemo(() => model.predict(placed, mobility), [model, placed, mobility]);
+  const factors = useMemo(() => model.explain(placed, focus, mobility), [model, placed, focus, mobility]);
+  const top = Math.max(...factors.map((f) => Math.abs(f.pts)), 1e-9);
+  const fd = placed[focus];
   const total = preds.reduce((a, p) => a + p.p, 0);
 
   const tap = (i: number) => {
+    setFocus(i);
     if (sel === null) return setSel(i);
     if (sel !== i) {
       const next = [...order];
@@ -59,11 +65,26 @@ export function GridBuilder({ model, entries, colors, mobility }: { model: Podiu
       <aside className="panel whatif">
         <div className="ph">
           <h2>Your what-if</h2>
-          <button className="ghost" onClick={() => { setOrder(start); setSel(null); setNote("Back to the starting grid."); }}>Reset grid</button>
+          <button className="ghost" onClick={() => { setOrder(start); setSel(null); setFocus(0); setNote("Back to the starting grid."); }}>Reset grid</button>
         </div>
         <p className="note" aria-live="polite">{note}</p>
         <p className="legend">Bold is our podium chance. Grey is what that grid slot alone has given since 2019.</p>
         <div className="total"><span>Field total</span><b>{total.toFixed(2)} podium places</b></div>
+        <section className="why" aria-label={`Why ${fd.driver}`}>
+          <h3>Why {fd.driver} is on {Math.round(preds[focus].p * 100)}%</h3>
+          <p className="whyline">{model.why(placed, focus, mobility)}</p>
+          <ul>
+            {factors.map((f) => (
+              <li key={f.key}>
+                <span className="fl">{f.detail}</span>
+                <span className="fb"><i className={f.pts >= 0 ? "up" : "dn"} style={{ width: `${(Math.abs(f.pts) / top) * 50}%` }} /></span>
+                <b className={f.pts >= 0 ? "up" : "dn"}>{f.pts >= 0 ? "+" : "−"}{Math.abs(f.pts) < 1 ? Math.abs(f.pts).toFixed(1) : Math.round(Math.abs(f.pts))}</b>
+              </li>
+            ))}
+          </ul>
+          <p className="legend">Points of podium chance each factor adds or takes away compared with an average car in this field. Tap any car to see its breakdown.</p>
+        </section>
+        {children}
       </aside>
     </div>
   );

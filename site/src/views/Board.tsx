@@ -3,6 +3,7 @@ import type { Car, RaceMeta, SiteIndex } from "../data";
 import { battlesAt, moments, stopsUpTo, type BattleView, type Changer, type Laps } from "../replay/logic";
 import { Tower } from "../components/Tower";
 import { ValuePair } from "../components/ValuePair";
+import { BattleCards } from "./BattleCards";
 import "./replay.css";
 
 export const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -58,8 +59,8 @@ export function ChangerStrip({ latest, lap }: { latest?: Changer; lap: number })
   return <div className="strip"><span className="k">Race changer · lap {latest.lap}</span><span>{latest.reason}. {latest.driver}'s win chance</span><span className="m">{pct(latest.from)} → {pct(latest.to)}</span></div>;
 }
 
-export function Board({ meta, laps, lap, last, index, changers, controls, notices, footer }: {
-  meta: RaceMeta; laps: Laps; lap: number; last: number; index: SiteIndex; changers: Changer[]; controls: ReactNode; notices?: ReactNode; footer?: ReactNode;
+export function Board({ meta, laps, lap, last, index, changers, controls, notices, footer, stale }: {
+  meta: RaceMeta; laps: Laps; lap: number; last: number; index: SiteIndex; changers: Changer[]; controls: ReactNode; notices?: ReactNode; footer?: ReactNode; stale?: number;
 }) {
   const [tab, setTab] = useState<"b" | "m" | "s">("b");
   const colors = Object.fromEntries(meta.drivers.map((d) => [d.code, d.color]));
@@ -94,6 +95,19 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
   });
   const battles = cur ? battlesAt(laps, lap, last).slice(0, 6) : [];
   const ms = moments(laps, lap, changers);
+  const oldList = battles.length ? battles.map((b) => (
+          <div className="fc" key={b.trailing}>
+            <div className="pair">
+              <i style={{ background: colors[b.trailing] }} />{b.trailing} <span className="v">chasing</span> <i style={{ background: colors[b.leading] }} />{b.leading}
+              {b.forecast.kind === "close" && b.forecast.p != null && <ValuePair model={b.forecast.p} base={null} />}
+            </div>
+            <div className="eta">{forecastText(b)}</div>
+            <div className="ev">
+              <Spark gaps={b.history} color={colors[b.trailing] ?? "#888"} />
+              <span>{b.history.map((g) => g.toFixed(1)).join(" › ")}s{b.forecast.kind !== "close" ? `, closing ${b.forecast.rate.toFixed(2)}s a lap` : b.forecast.p != null ? " · pass chance, next 5 laps" : ""}</span>
+            </div>
+          </div>
+        )) : <p className="empty">No car is closing on the one ahead right now.</p>;
   return (
     <div className="cols">
       <div className="panel">
@@ -108,19 +122,7 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
-        {tab === "b" && (battles.length ? battles.map((b) => (
-          <div className="fc" key={b.trailing}>
-            <div className="pair">
-              <i style={{ background: colors[b.trailing] }} />{b.trailing} <span className="v">chasing</span> <i style={{ background: colors[b.leading] }} />{b.leading}
-              {b.forecast.kind === "close" && b.forecast.p != null && <ValuePair model={b.forecast.p} base={null} />}
-            </div>
-            <div className="eta">{forecastText(b)}</div>
-            <div className="ev">
-              <Spark gaps={b.history} color={colors[b.trailing] ?? "#888"} />
-              <span>{b.history.map((g) => g.toFixed(1)).join(" › ")}s{b.forecast.kind !== "close" ? `, closing ${b.forecast.rate.toFixed(2)}s a lap` : b.forecast.p != null ? " · pass chance, next 5 laps" : ""}</span>
-            </div>
-          </div>
-        )) : <p className="empty">No car is closing on the one ahead right now.</p>)}
+        {tab === "b" && (cur?.cards ? <BattleCards cards={cur.cards} tally={cur.tally} paused={cur.paused} lap={lap} stale={stale ?? 0} colors={colors} fallback={oldList} /> : oldList)}
         {tab === "m" && (ms.length ? ms.map((x, i) => <div className="item" key={i}><b>Lap {x.lap}</b><p>{x.text}</p></div>) : <p className="empty">Nothing yet. Moments unlock as you go.</p>)}
         {tab === "s" && <Swings laps={laps} upTo={lap} changers={changers} colors={colors} />}
         {footer}

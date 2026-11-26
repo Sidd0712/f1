@@ -55,3 +55,13 @@ test("reset restores the starting grid", () => {
   fireEvent.click(screen.getByRole("button", { name: "Reset grid" }));
   expect(codeAt(0)).toBe(a);
 });
+
+test("why panel explains P1 first, then the tapped car", () => {
+  setup();
+  const why = () => screen.getByRole("region", { name: /^Why / });
+  expect(why()).toHaveAccessibleName(`Why ${codeAt(0)}`);
+  expect(why().textContent).toContain("Starts P1");
+  fireEvent.click(slots()[7]);
+  expect(why()).toHaveAccessibleName(`Why ${codeAt(7)}`);
+  expect(why().textContent).toContain("Starts P8");
+});

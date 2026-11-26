@@ -2,8 +2,6 @@ import { useState } from "react";
 import type { SiteIndex } from "../data";
 import type { PodiumModel } from "../model/podium";
 import { GridBuilder } from "../components/GridBuilder";
-import { Tower } from "../components/Tower";
-import { ValuePair } from "../components/ValuePair";
 import { formatDay } from "../components/Shell";
 import { TrackOutline } from "./SeasonBrowser";
 import { markWatched, weekendState } from "../weekend/state";
@@ -64,12 +62,16 @@ export function Weekend({ index, model, now = new Date() }: { index: SiteIndex; 
       <section>
         {heading}
         <p className="sub">Grid set. Tap a car, then another slot, to play what-if.</p>
-        <GridBuilder model={model} entries={st.grid.grid} colors={colors} mobility={mobility} />
+        <GridBuilder model={model} entries={st.grid.grid} colors={colors} mobility={mobility}>
+          <div className="trackcard">
+            <TrackOutline circuit={next.circuit} className="outline" />
+            <p className="howto">{next.circuit}. <a href="#/about">How sure are we?</a></p>
+          </div>
+        </GridBuilder>
       </section>
     );
 
   const preds = model.predict(model.projectedGrid(), mobility);
-  const ranked = [...preds].sort((a, b) => b.p - a.p);
   const disagree = [...preds].sort((a, b) => Math.abs(b.p - b.baseline) - Math.abs(a.p - a.baseline)).slice(0, 3);
   return (
     <section>
@@ -91,21 +93,14 @@ export function Weekend({ index, model, now = new Date() }: { index: SiteIndex; 
           );
         })}
       </div>
-      <div className="wcols">
-        <div className="panel">
-          <div className="ph"><h2>Podium chance, whole field</h2><span className="meta">Ours · grid alone in grey · adds up to 3</span></div>
-          <Tower
-            label="Podium chance by driver"
-            columns={[{ key: "team", label: "Team", hideSm: true }, { key: "p", label: "Podium chance", align: "right" }]}
-            rows={ranked.map((p, i) => ({ pos: i + 1, code: p.driver, color: colors[p.driver]?.color ?? "#888", cells: { team: <span className="dimtxt">{p.team}</span>, p: <ValuePair model={p.p} base={p.baseline} /> } }))}
-          />
-        </div>
-        <div className="panel trackcard">
-          <div className="ph"><h2>{next.circuit}</h2></div>
+      <h2 className="gh">Projected grid</h2>
+      <p className="sub">From each driver's last four qualifying spots, until the real grid is set. Tap cars to play what-if.</p>
+      <GridBuilder model={model} entries={model.projectedGrid()} colors={colors} mobility={mobility}>
+        <div className="trackcard">
           <TrackOutline circuit={next.circuit} className="outline" />
-          <p className="howto">Projected grid from each driver's last four qualifying spots. Once the real grid is set you can rearrange it. <a href="#/about">How sure are we?</a></p>
+          <p className="howto">{next.circuit}. <a href="#/about">How sure are we?</a></p>
         </div>
-      </div>
+      </GridBuilder>
     </section>
   );
 }

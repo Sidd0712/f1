@@ -55,14 +55,18 @@ def staggered_frames(laps, behind="DDD", lag=2):
         yield laps[((laps.Driver != behind) & (laps.LapNumber <= n)) | ((laps.Driver == behind) & (laps.LapNumber <= n - lag))]
 
 
-def test_lapped_car_is_not_marked_out():
+def test_lapped_car_is_not_marked_out_and_does_not_hold_laps():
     lr, laps = race()
+    laps.loc[laps.Driver == "DDD", "Time"] += 2 * 90.0
+    shown = []
     for frame in staggered_frames(laps):
         lr.update(frame)
+        shown.append(max(lr.states) if lr.states else 0)
     snap = lr.snapshot()["laps"]
     for n in range(1, 8):
         ddd = [c for c in snap[str(n)]["cars"] if c["d"] == "DDD"]
-        assert ddd and not ddd[0]["out"] and ddd[0]["pos"] is not None, n
+        assert ddd and not ddd[0]["out"], n
+    assert shown[5] >= 5
 
 
 def test_final_lap_emitted_when_leader_reaches_race_distance():
@@ -71,3 +75,37 @@ def test_final_lap_emitted_when_leader_reaches_race_distance():
     for frame in ReplaySource(laps).frames():
         lr.update(frame)
     assert "8" in lr.snapshot()["laps"]
+
+
+def run_all(lr, laps):
+    out = []
+    for frame in ReplaySource(laps).frames():
+        out += lr.update(frame)
+    return out + lr.finish()
+
+
+def test_states_carry_cards():
+    laps = toy(12)
+    laps["Compound"], laps["HasPit"] = "MEDIUM", 0
+    last = run_all(LiveRace(2025, "Toy GP", 50, prior(), MODELS), laps)[-1]
+    assert last["paused"] is False and "tally" in last
+    assert any(c["c"] == "BBB" and c["a"] == "AAA" and c["kind"] in ("catch", "pass") for c in last["cards"])
+
+
+def test_no_model_file_no_cards(tmp_path):
+    for f in MODELS.glob("*.json"):
+        if f.name != "battle_hazard.json":
+            shutil.copy(f, tmp_path / f.name)
+    laps = toy(12)
+    laps["Compound"], laps["HasPit"] = "MEDIUM", 0
+    states = run_all(LiveRace(2025, "Toy GP", 50, prior(), tmp_path), laps)
+    assert all("cards" not in s for s in states) and all("battles" in s for s in states)
+
+
+def test_missing_tyre_age_stays_none():
+    laps = toy(8)
+    laps["Compound"], laps["HasPit"] = "MEDIUM", 0
+    laps.loc[(laps.Driver == "BBB") & (laps.LapNumber == 6), "TyreLife"] = np.nan
+    states = run_all(LiveRace(2025, "Toy GP", 50, prior(), MODELS), laps)
+    car = next(c for c in states[5]["cars"] if c["d"] == "BBB")
+    assert states[5]["lap"] == 6 and car["age"] is None

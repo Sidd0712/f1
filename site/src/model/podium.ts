@@ -1,11 +1,14 @@
 import type { PodiumBundle } from "../data";
 
 export type Entry = { driver: string; team: string; grid: number; gap?: number | null };
-export type Pred = { driver: string; team: string; grid: number; p: number; baseline: number };
+export type Factor = { key: "grid" | "teamPace" | "teamQuali" | "driver"; detail: string; pts: number };
+export type Pred ={ driver: string; team: string; grid: number; p: number; baseline: number };
 type Row = Record<string, unknown>;
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const plain = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/_/g, " ").trim();
+
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
 
 export function norm3(z: number[]): number[] {
   let lo = -15, hi = 15;
@@ -68,6 +71,45 @@ export class PodiumModel {
     return entries.map((e, i) => ({ driver: e.driver, team: e.team, grid: Math.trunc(e.grid), p: p[i], baseline: this.slotRate(Math.trunc(e.grid)) }));
   }
 
+  explain(entries: Entry[], i: number, mobility: number | null = null): Factor[] {
+    const xs = entries.map((e) => this.features(e, mobility));
+    const idx = (k: string) => this.feats.indexOf(k);
+    const mean = this.feats.map((_, k) => xs.reduce((a, x) => a + x[k], 0) / xs.length);
+    const z = xs.map((x) => x.reduce((a, v, k) => a + v * this.m.coef[k], this.m.intercept as number));
+    const p = norm3(z)[i];
+    const e = entries[i];
+    const t = this.teams.get(e.team);
+    const ranks = (k: string, desc: boolean) => {
+      const vals = [...new Set(entries.map((x) => x.team))].map((tm) => num(this.teams.get(tm)?.[k]) ?? (desc ? -Infinity : Infinity));
+      const v = num(t?.[k]) ?? (desc ? -Infinity : Infinity);
+      return `${ordinal(vals.filter((w) => (desc ? w > v : w < v)).length + 1)} of ${vals.length}`;
+    };
+    const edge = num(this.drivers.get(e.driver)?.DriverEdge);
+    const groups: [Factor["key"], string[], string][] = [
+      ["grid", ["LogGrid", "SlotLogit", "QualiGapPct"], `Starts P${Math.trunc(e.grid)}`],
+      ["teamPace", ["TeamPace", "TeamDnf"], `${e.team} ${ranks("TeamPace", true)} on race results`],
+      ["teamQuali", ["TeamQuali"], `${e.team} ${ranks("TeamQuali", false)} on qualifying pace`],
+      ["driver", ["DriverEdge"], edge == null ? "Few races vs teammate" : `${Math.abs(edge).toFixed(1)} pts a race ${edge >= 0 ? "ahead of" : "behind"} teammate`],
+    ];
+    return groups
+      .map(([key, fs, detail]) => {
+        const shift = fs.map(idx).filter((k) => k >= 0).reduce((a, k) => a + this.m.coef[k] * (xs[i][k] - mean[k]), 0);
+        const alt = norm3(z.map((v, j) => (j === i ? v - shift : v)))[i];
+        return { key, detail, pts: (p - alt) * 100 };
+      })
+      .sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts));
+  }
+
+  why(entries: Entry[], i: number, mobility: number | null = null): string {
+    const f = this.explain(entries, i, mobility);
+    const top = Math.abs(f[0].pts);
+    const fmt = (x: Factor) => `${x.detail} (${x.pts > 0 ? "+" : "−"}${Math.abs(x.pts) < 1 ? Math.abs(x.pts).toFixed(1) : Math.round(Math.abs(x.pts))} pts)`;
+    const keep = f.filter((x, k) => k === 0 || Math.abs(x.pts) >= top * 0.25);
+    const dir = (up: boolean) => keep.filter((x) => (x.pts > 0) === up).map(fmt).join(", ");
+    const parts = (f[0].pts > 0 ? [true, false] : [false, true]).map((up) => [up ? "Up" : "Down", dir(up)]).filter(([, s]) => s);
+    return parts.map(([l, s]) => `${l}: ${s}.`).join(" ");
+  }
+
   mobility(circuitName: string, location: string): number | null {
     const rows = this.b.circuits;
     const hit = rows.find((c) => plain(String(c.CircuitName)) === plain(circuitName)) ?? rows.find((c) => plain(String(c.Location)) === plain(location));
@@ -79,11 +121,10 @@ export class PodiumModel {
     const edge = d ? num(d.DriverEdge) : null;
     const ranked = [...this.teams.values()].sort((a, b) => (num(b.TeamPace) ?? -1) - (num(a.TeamPace) ?? -1)).map((t) => t.TeamKey);
     const rank = ranked.indexOf(team) + 1;
-    const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
-    if (!d || d.DriverNew) return "Few races on record, so we lean on the team's form.";
+        if (!d || d.DriverNew) return "Few races on record, so we lean on the team's form.";
     if (up && edge != null && edge > 0.5) return `Finishing ${edge.toFixed(1)} points ahead of his teammate on average lately.`;
     if (!up && edge != null && edge < -0.5) return `Finishing ${Math.abs(edge).toFixed(1)} points behind his teammate on average lately.`;
-    if (rank > 0) return `${team} is ${ord(rank)} of ${ranked.length} on recent race pace.`;
+    if (rank > 0) return `${team} is ${ordinal(rank)} of ${ranked.length} on recent race pace.`;
     return up ? "Recent race results beat his qualifying spots." : "Recent qualifying spots flatter his race results.";
   }
 

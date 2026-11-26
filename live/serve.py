@@ -70,7 +70,7 @@ def run(state, source, url):
     for frame in source.frames():
         with state.lock:
             new = state.race.update(frame)
-            laps = {int(k): v for k, v in state.race.snapshot()["laps"].items()}
+            laps = {int(k): v for k, v in state.race.snapshot()["laps"].items() if int(k) <= state.race.final}
         if not new:
             continue
         found = race_changers(laps, max(laps))
@@ -179,7 +179,8 @@ def main():
     meta = dict(meta, laps=a.laps or meta["laps"])
     state.meta = meta
     state.later = a.later
-    state.race = LiveRace(meta["year"], meta["race"], meta["laps"], prior_from_meta(meta), DATA / "livemodels")
+    log = None if a.replay else ROOT / "live" / "out" / f"battles_{meta['year']}_{int(meta['round']):02d}.jsonl"
+    state.race = LiveRace(meta["year"], meta["race"], meta["laps"], prior_from_meta(meta), DATA / "livemodels", battle_log=log)
     url = f"http://{lan_ip()}:{a.port}/f1/#/race"
     threading.Thread(target=run, args=(state, source, url), daemon=True).start()
     print(f"Live view: {url}  (phone must be on the same Wi-Fi)")

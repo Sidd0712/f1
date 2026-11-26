@@ -39,7 +39,8 @@ export function pairHistory(laps: Laps, upTo: number, trailing: string, n = 5): 
   if (!now) return [];
   const out: number[] = [];
   for (let k = upTo; k >= 0 && out.length < n; k--) {
-    const s = laps[k] && aheadOf(laps[k], trailing);
+    if (!laps[k]) continue;
+    const s = aheadOf(laps[k], trailing);
     if (!s || s.ahead !== now.ahead) break;
     out.unshift(s.gap);
   }
