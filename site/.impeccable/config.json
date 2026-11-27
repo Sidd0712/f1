@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/views/battles.css"
+        ],
+        "createdAt": "2026-11-26T15:17:34.933Z",
+        "reason": "owner-approved mockup v3 and design doc: left edge colour encodes card kind (amber pass, ink catch, line quiet)"
+      }
+    ]
+  }
+}
