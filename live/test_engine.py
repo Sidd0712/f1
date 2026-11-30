@@ -69,12 +69,57 @@ def test_lapped_car_is_not_marked_out_and_does_not_hold_laps():
     assert shown[5] >= 5
 
 
+def test_half_the_field_lapped_still_shows_every_lap():
+    lr, laps = race()
+    slow = laps.Driver.isin(["CCC", "DDD"])
+    laps.loc[slow, "Time"] += 2 * 90.0
+    for n in range(1, 11):
+        lr.update(laps[(~slow & (laps.LapNumber <= n)) | (slow & (laps.LapNumber <= n - 2))])
+    assert sorted(lr.states) == list(range(1, 9))
+
+
+def test_lapped_cars_keep_position_and_gap():
+    lr, laps = race()
+    slow = laps.Driver.isin(["CCC", "DDD"])
+    laps.loc[slow, "Time"] += 2 * 90.0
+    for n in range(1, 11):
+        lr.update(laps[(~slow & (laps.LapNumber <= n)) | (slow & (laps.LapNumber <= n - 2))])
+    cars = {c["d"]: c for c in lr.states[6]["cars"]}
+    assert [cars[d]["pos"] for d in ["AAA", "BBB", "CCC", "DDD"]] == [1, 2, 3, 4]
+    assert abs(cars["CCC"]["gap"] - 185.0) < 1e-6 and abs(cars["DDD"]["gap"] - 9.0) < 1e-6
+    assert not cars["CCC"]["out"] and cars["DDD"]["lead"] > cars["CCC"]["lead"] > 180
+
+
+def test_retired_lapped_car_drops_out_of_the_order():
+    lr, laps = race()
+    slow = laps.Driver.isin(["CCC", "DDD"])
+    laps.loc[slow, "Time"] += 2 * 90.0
+    laps = laps[~((laps.Driver == "DDD") & (laps.LapNumber > 2))]
+    slow = laps.Driver.isin(["CCC", "DDD"])
+    for n in range(1, 11):
+        lr.update(laps[(~slow & (laps.LapNumber <= n)) | (slow & (laps.LapNumber <= n - 2))])
+    cars = {c["d"]: c for c in lr.states[8]["cars"]}
+    assert cars["CCC"]["pos"] == 3 and cars["DDD"]["pos"] is None and cars["DDD"]["out"]
+
+
 def test_final_lap_emitted_when_leader_reaches_race_distance():
     lr, laps = race()
     lr.race_laps = 8
     for frame in ReplaySource(laps).frames():
         lr.update(frame)
     assert "8" in lr.snapshot()["laps"]
+
+
+def test_final_lap_fills_in_as_cars_cross_the_line():
+    lr, laps = race()
+    lr.race_laps = 8
+    for n in range(1, 8):
+        lr.update(laps[laps.LapNumber <= n])
+    order = ["AAA", "BBB", "CCC", "DDD"]
+    for i in range(1, 5):
+        lr.update(laps[(laps.LapNumber <= 7) | ((laps.LapNumber == 8) & laps.Driver.isin(order[:i]))])
+        assert 8 in lr.states, i
+    assert sorted(c["d"] for c in lr.states[8]["cars"] if c["pos"]) == order
 
 
 def run_all(lr, laps):

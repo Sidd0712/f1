@@ -39,3 +39,9 @@
 .feedlost b { font-weight: 900; font-size: 16px; letter-spacing: 0.04em; }
 .feedlost span { font-size: 13px; color: var(--ink); }
 .lapnow.lost b { color: var(--redtext); }
+.mybs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.bc.mine { border-left-color: var(--ink); }
+.bc.mine .bc-main { cursor: default; }
+.my-add { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+.my-add select { flex: 1; min-width: 0; min-height: 36px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); padding: 0 6px; }
+.my-add button { min-height: 36px; padding: 0 10px; font-size: 12px; white-space: nowrap; }

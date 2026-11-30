@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Replay } from "../views/Replay";
 import { SeasonBrowser } from "../views/SeasonBrowser";
 import type { LapState, SiteIndex } from "../data";
@@ -76,7 +76,7 @@ test("a driver missing from the lap shows as out", async () => {
   globalThis.fetch = vi.fn(async (u: string) => (String(u).endsWith("meta.json") ? new Response(JSON.stringify(m2)) : (f as any)(u))) as unknown as typeof fetch;
   render(<Replay slug="2025-01" index={index} />);
   await waitFor(() => expect(fetched).toContain("laps-0.json"));
-  expect(await screen.findByText("CCC")).toBeInTheDocument();
+  expect(within(await screen.findByRole("table", { name: "Timing" })).getByText("CCC")).toBeInTheDocument();
   expect(screen.getAllByText("Out").length).toBeGreaterThan(0);
 });
 
