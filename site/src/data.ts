@@ -28,6 +28,8 @@ export const loadMeta = (slug: string) => get<RaceMeta>(`races/${slug}/meta.json
 export const loadLaps = (slug: string, chunk: number | "final") => get<LapChunk>(`races/${slug}/laps-${chunk}.json`);
 export const loadResult = (slug: string) => get<RaceResult>(`races/${slug}/result.json`);
 export const loadPodium = () => get<PodiumBundle>("podium.json");
+// testing and practice pace; absent until the cars run
+export const loadPace = () => get<import("./season/pace").Pace>("pace.json");
 
 export function nextRace(calendar: CalendarEntry[], now: Date): CalendarEntry | null {
   const upcoming = calendar.filter((c) => (raceEnd(c) ?? -Infinity) > now.getTime());

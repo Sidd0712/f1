@@ -9,6 +9,7 @@ import { COLOR, NAME, findProfile, type Profile } from "./Lab";
 import { markWatched, weekendState } from "../weekend/state";
 import { SeasonWrap } from "./SeasonWrap";
 import { fullCalendar } from "../season/calendar";
+import { forecaster, type Pace } from "../season/pace";
 import "./weekend.css";
 
 type Colors = Record<string, { color: string; accent: string }>;
@@ -25,7 +26,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 const GREY = "#888";
 const place = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function Weekend({ index, model, now = new Date(), strat = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null }) {
+export function Weekend({ index, model: baseModel, now = new Date(), strat = null, pace = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null; pace?: Pace | null }) {
   const [, bump] = useState(0);
   const st = weekendState(fullCalendar(index.calendar), index.races, index.weekendGrid, now);
   const colors = driverColors(index);
@@ -57,7 +58,10 @@ export function Weekend({ index, model, now = new Date(), strat = null }: { inde
 
   const next = st.next;
   const subtitle = `${next.circuit} · Round ${next.round} · ${next.race} · race ${day(next.sessions.race)}`;
-  if (!model)
+  const fc = baseModel ? forecaster(baseModel, pace)(next) : null;
+  // once the grid is set, use the same model the Scorecard locks
+  const model = fc ? (st.kind === "grid" ? fc.base : fc.model) : null;
+  if (!model || !fc)
     return (
       <section className="wk">
         <Hero circuit={next.circuit} title={place(next.location)} subtitle={subtitle} />
@@ -66,7 +70,7 @@ export function Weekend({ index, model, now = new Date(), strat = null }: { inde
     );
 
   const mobility = model.mobility(next.circuit, next.location);
-  const entries: Entry[] = st.kind === "grid" ? st.grid.grid : model.projectedGrid();
+  const entries: Entry[] = st.kind === "grid" ? st.grid.grid : fc.grid;
   const preds = model.predict([...entries].sort((a, b) => a.grid - b.grid), mobility);
   const fav = [...preds].sort((a, b) => b.p - a.p)[0];
   const disagree = [...preds].sort((a, b) => Math.abs(b.p - b.baseline) - Math.abs(a.p - a.baseline)).slice(0, 3);
@@ -90,7 +94,7 @@ export function Weekend({ index, model, now = new Date(), strat = null }: { inde
           <div>
             <h2 id="grid-h">{set ? "Starting grid" : "Projected grid"}</h2>
             <p>
-              {set ? "Qualifying is done. " : `Qualifying ${day(next.sessions.quali)}. Until then, the order comes from each driver's last four qualifying spots. `}
+              {set ? "Qualifying is done. " : `Qualifying ${day(next.sessions.quali)}. Until then, the order comes from each driver's last four qualifying spots${fc.stage === "practice" ? ", moved toward this weekend's practice pace" : fc.stage === "testing" ? ", moved toward testing pace" : ""}. `}
               Tap any car to see why it's on that number. To move cars around, build your own grid in Grid Lab.
             </p>
           </div>

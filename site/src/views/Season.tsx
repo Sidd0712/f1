@@ -7,6 +7,7 @@ import { TrackOutline } from "./SeasonBrowser";
 import { driverColors } from "./Weekend";
 import { NAME, findProfile, type Profile } from "./Lab";
 import { fullCalendar } from "../season/calendar";
+import { forecaster, type Pace } from "../season/pace";
 import { aheadYear, expectedPodiums, seasonCalls, testingPhase, type Basis, type Phase, type RaceCall } from "../season/forecast";
 import "./weekend.css";
 import "./ahead.css";
@@ -18,6 +19,8 @@ const GREY = "#888";
 
 const BASIS: Record<Basis, { label: string; tone: string }> = {
   form: { label: "Low confidence · last season's form", tone: "low" },
+  testing: { label: "Medium-low · testing pace", tone: "mid" },
+  practice: { label: "Medium · practice pace", tone: "hi" },
   grid: { label: "Grid set · locked in the Scorecard", tone: "set" },
   done: { label: "Raced", tone: "done" },
 };
@@ -27,19 +30,29 @@ export function BasisTag({ basis, short = false }: { basis: Basis; short?: boole
   return <span className={`basis ${b.tone}`}><i aria-hidden="true" />{short ? b.label.split(" · ")[0] : b.label}</span>;
 }
 
-function phaseLine(ph: Phase, prev: number): string {
+function phaseLine(ph: Phase, prev: number, pace: Pace | null | undefined, year: number): string {
+  const t = pace?.year === year ? pace.testing : null;
+  if (pace?.weekend && pace.year === year) return `Practice for the ${pace.weekend.race} is in (${pace.weekend.sessions.join(", ")}), on top of testing and ${prev} form. Later races still lean on testing.`;
+  if (t) return `${t.sessions.length} testing day${t.sessions.length === 1 ? "" : "s"} of lap times are in, blended with ${prev} form. Testing hides fuel loads and engine modes, so it only moves the calls part of the way.`;
   if (ph.kind === "before") return `No ${prev + 1} car has run yet, so every call here comes from ${prev} form: who qualified where, team race results and teammate gaps. Testing starts in ${ph.place} on ${day(ph.from)}, in ${ph.days} day${ph.days === 1 ? "" : "s"}.`;
   if (ph.kind === "testing") return `Testing is running in ${ph.place}. Lap times aren't in the model yet, so these calls still come from ${prev} form.`;
   if (ph.kind === "after") return `Testing is done, but its lap times aren't in the model yet, so these calls still come from ${prev} form.`;
   return `These calls come from ${prev} form until the cars run.`;
 }
 
-export function Season({ index, model, now = new Date(), strat = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null }) {
+export function Season({ index, model, now = new Date(), strat = null, pace = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null; pace?: Pace | null }) {
   const cal = fullCalendar(index.calendar);
   const year = aheadYear(cal, now);
   if (!year) return <section><p className="sub">No future races in our data yet. The next calendar shows up here once it's published.</p></section>;
   if (!model) return <Skeleton />;
-  const calls = seasonCalls(model, cal, year, index.weekendGrid, now);
+  const fc = forecaster(model, pace);
+  const calls = seasonCalls(fc, cal, year, index.weekendGrid, now);
+  const testing = pace?.year === year ? pace.testing : null;
+  const weekend = pace?.year === year ? pace.weekend : null;
+  const tGap = new Map(testing?.teams.map((t) => [t.team, t]) ?? []);
+  const wGap = new Map(weekend?.teams.map((t) => [t.team, t]) ?? []);
+  const headStage = calls.find((c) => c.basis !== "done")?.basis ?? "form";
+  const conf = headStage === "practice" || headStage === "grid" ? "Medium" : headStage === "testing" ? "Medium-low" : "Low";
   const left = calls.filter((c) => c.basis !== "done");
   const exp = expectedPodiums(calls).slice(0, 10);
   const colors = driverColors(index);
@@ -65,8 +78,8 @@ export function Season({ index, model, now = new Date(), strat = null }: { index
         aside={
           <div className="glass">
             <div className="k"><span>How sure we are</span></div>
-            <p className="conf">Low</p>
-            <p>{phaseLine(ph, year - 1)}</p>
+            <p className={`conf ${conf === "Low" ? "" : "mid"}`}>{conf}</p>
+            <p>{phaseLine(ph, year - 1, pace, year)}</p>
           </div>
         }
         dock={[
@@ -95,7 +108,7 @@ export function Season({ index, model, now = new Date(), strat = null }: { index
           <div className="sh">
             <div>
               <h2 id="cars-h">Car performance</h2>
-              <p>Where each team stands going in. Today that's {year - 1} form only. Testing and practice lap times join once the cars run.</p>
+              <p>{testing ? `Where each team stands: ${year - 1} form next to testing${weekend ? " and this weekend's practice" : ""}. Testing and practice gaps are % slower than the quickest team, half best lap and half long-run pace.` : `Where each team stands going in. Today that's ${year - 1} form only. Testing and practice lap times join once the cars run.`}</p>
             </div>
           </div>
           <div className="panel cars" role="table" aria-label="Car performance">
@@ -104,7 +117,7 @@ export function Season({ index, model, now = new Date(), strat = null }: { index
               <span role="columnheader">{year - 1} race results</span>
               <span role="columnheader">Qualifying gap</span>
               <span role="columnheader">Testing</span>
-              <span role="columnheader">Practice</span>
+              <span role="columnheader">{weekend ? `Practice · ${weekend.race.replace(/ Grand Prix$/, "")}` : "Practice"}</span>
             </div>
             {teams.map((t, i) => {
               const c = colors[lineup(t.team)[0]]?.color ?? GREY;
@@ -113,8 +126,8 @@ export function Season({ index, model, now = new Date(), strat = null }: { index
                   <span role="cell" className="tm"><b className="rk">{i + 1}</b><i style={{ background: c }} /><span><b>{t.team}</b><small>{lineup(t.team).join(" · ")}</small></span></span>
                   <span role="cell" className="pace"><span className="pb"><i style={{ width: `${((t.pace ?? 0) / maxPace) * 100}%`, background: c }} /></span><b>{t.pace?.toFixed(1) ?? "–"}</b></span>
                   <span role="cell" className="num">{t.quali != null ? `${t.quali.toFixed(2)}%` : "–"}</span>
-                  <span role="cell" className="wait">{ph.kind === "before" ? `From ${short(ph.from)}` : "Not in yet"}</span>
-                  <span role="cell" className="wait">Race weekends</span>
+                  {tGap.get(t.team) ? <span role="cell" className="num gapc">+{tGap.get(t.team)!.gap.toFixed(2)}%</span> : <span role="cell" className="wait">{ph.kind === "before" ? `From ${short(ph.from)}` : "Not in yet"}</span>}
+                  {wGap.get(t.team) ? <span role="cell" className="num gapc">+{wGap.get(t.team)!.gap.toFixed(2)}%</span> : <span role="cell" className="wait">Race weekends</span>}
                 </div>
               );
             })}
@@ -148,7 +161,7 @@ export function Season({ index, model, now = new Date(), strat = null }: { index
           <div className="sh">
             <div>
               <h2 id="races-h">Every race</h2>
-              <p>Until the {year} cars run, the model gives the same podium odds at every track: it knows each team's {year - 1} form, not how a car suits a circuit. What already differs race to race is below. Each race gets its own call once its grid is set. Open any race in Grid Lab to try your own grid.</p>
+              <p>{testing ? "Testing tells the model how quick each car is, not how it suits a circuit, so races without practice yet share the same podium odds." : `Until the ${year} cars run, the model gives the same podium odds at every track: it knows each team's ${year - 1} form, not how a car suits a circuit.`} What already differs race to race is below. Each race gets its own call once its grid is set. Open any race in Grid Lab to try your own grid.</p>
             </div>
           </div>
           <ol className="rlist">{calls.map((c) => <RaceRow key={c.race.round} c={c} avg={avg} prof={profileFor(c)} colors={colors} />)}</ol>
