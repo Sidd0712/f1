@@ -72,7 +72,7 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
   const live = new Map((cur?.live ?? []).map((x) => [x.d, x]));
   const hasLive = (cur?.live.length ?? 0) > 0;
   const columns = [
-    { key: "gap", label: "Gap", align: "right" as const },
+    { key: "gap", label: "Interval", align: "right" as const },
     { key: "tyre", label: "Tyre" },
     { key: "stops", label: "Stops", align: "right" as const, hideSm: true },
     ...(hasLive ? [{ key: "podium", label: "Podium", align: "right" as const }, { key: "win", label: "Win", align: "right" as const, hideSm: true }] : []),

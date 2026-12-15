@@ -3,6 +3,7 @@ import { Shell, useHash, useRoute } from "./components/Shell";
 import { loadHowWeKnow, loadStrategy, loadIndex, loadPodium, type SiteIndex } from "./data";
 import { HowWeKnow, type HowData } from "./views/HowWeKnow";
 import { Footer } from "./components/Footer";
+import { Skeleton } from "./components/Skeleton";
 import { PodiumModel } from "./model/podium";
 import { Weekend } from "./views/Weekend";
 import { SeasonBrowser } from "./views/SeasonBrowser";
@@ -32,12 +33,12 @@ export function App({ now = new Date() }: { now?: Date }) {
   return (
     <Shell asOf={index?.asOf} live={live}>
       {error && <p className="sub" role="alert">The data didn't load: {error}. Try reloading.</p>}
-      {!index && !error && <p className="sub">Loading…</p>}
+      {!index && !error && <Skeleton />}
       {index && route === "weekend" && <Weekend index={index} model={model} now={now} />}
       {index && route === "replay" && (slug ? <Replay key={slug} slug={slug} index={index} /> : <SeasonBrowser index={index} />)}
-      {index && route === "about" && (how ? <HowWeKnow data={how} /> : <p className="sub">Loading…</p>)}
+      {index && route === "about" && (how ? <HowWeKnow data={how} /> : <Skeleton />)}
       {index && route === "race" && <Race index={index} />}
-      {index && route === "lab" && (strat ? <Lab data={strat} initial={nextRace(index.calendar, now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} /> : <p className="sub">Loading…</p>)}
+      {index && route === "lab" && (strat ? <Lab data={strat} initial={nextRace(index.calendar, now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} /> : <Skeleton />)}
       <Footer />
     </Shell>
   );

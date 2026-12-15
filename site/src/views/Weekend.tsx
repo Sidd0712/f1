@@ -5,6 +5,7 @@ import { GridBuilder } from "../components/GridBuilder";
 import { formatDay } from "../components/Shell";
 import { TrackOutline } from "./SeasonBrowser";
 import { markWatched, weekendState } from "../weekend/state";
+import { SeasonWrap } from "./SeasonWrap";
 import "./weekend.css";
 
 type Colors = Record<string, { color: string; accent: string }>;
@@ -42,13 +43,7 @@ export function Weekend({ index, model, now = new Date() }: { index: SiteIndex; 
     );
   }
 
-  if (st.kind === "done")
-    return (
-      <section>
-        <h1 className="ev">Season complete</h1>
-        <p className="sub">Every race is in <a href="#/replay">Replay</a>.</p>
-      </section>
-    );
+  if (st.kind === "done") return <SeasonWrap index={index} />;
 
   const next = st.next;
   const heading = (
@@ -81,7 +76,7 @@ export function Weekend({ index, model, now = new Date() }: { index: SiteIndex; 
         {disagree.map((p) => {
           const diff = Math.round((p.p - p.baseline) * 100);
           return (
-            <div className="dc" key={p.driver} data-testid="disagree" data-code={p.driver} style={{ borderTopColor: colors[p.driver]?.color ?? "#888" }}>
+            <div className="dc" key={p.driver} data-testid="disagree" data-code={p.driver} style={{ borderTopColor: colors[p.driver]?.color ?? "#888", ["--tc" as string]: colors[p.driver]?.color ?? "#888" }}>
               <div className="who"><b>{p.driver}</b><span>{p.team}</span></div>
               <div className="nums">
                 <span className="big">{Math.round(p.p * 100)}%</span>
