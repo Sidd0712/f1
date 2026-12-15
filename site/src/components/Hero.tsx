@@ -7,6 +7,7 @@ export function Hero({ circuit, title, subtitle, aside, dock }: { circuit: strin
   return (
     <div className={`hero2${photo.author ? "" : " render"}`}>
       <img className="hero-bg" src={photo.src} alt="" />
+      <div className="scrim" aria-hidden="true" />
       <div className="hero-c">
         {subtitle && <p className="hero-sub">{subtitle}</p>}
         <h1 className="hero-h">{title}</h1>
@@ -17,11 +18,12 @@ export function Hero({ circuit, title, subtitle, aside, dock }: { circuit: strin
   );
 }
 
-/** The same circuit photo as the hero, as a backdrop behind the top of any other page. */
+/** The same circuit photo as the hero, fixed behind any page without one. */
 export function Backdrop({ circuit }: { circuit: string }) {
   return (
     <div className="backdrop" aria-hidden="true">
       <img src={circuitPhoto(circuit).src} alt="" />
+      <div className="scrim" />
     </div>
   );
 }

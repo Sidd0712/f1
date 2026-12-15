@@ -1,6 +1,6 @@
 self.addEventListener("push", (e) => {
   const d = e.data ? e.data.json() : { title: "Undercut", body: "", url: "./" };
-  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, data: { url: d.url } }));
+  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { url: d.url } }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
