@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Backdrop } from "./Hero";
+import { Logo } from "./Logo";
 import "./shell.css";
 
 export const ROUTES = [
@@ -43,6 +44,19 @@ export function useHash(): string {
   return h;
 }
 
+/** 0 at the top, 1 once a screen has scrolled by: drives the scrim over the fixed hero photo */
+function useScrollDim() {
+  useEffect(() => {
+    let raf = 0;
+    const set = () => { raf = 0; document.documentElement.style.setProperty("--scrolled", String(Math.min(window.scrollY / Math.max(window.innerHeight, 1), 1).toFixed(3))); };
+    const on = () => { if (!raf) raf = requestAnimationFrame(set); };
+    set();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
+  }, []);
+}
+
 export function useRoute(): Route {
   useHash();
   return currentRoute();
@@ -62,12 +76,13 @@ export function Shell({ asOf, live = false, ahead, backdrop, children }: { asOf?
     <a key={r.path} href={`#/${r.path}`} aria-current={route === r.path ? "page" : undefined} className={route === r.path ? "on" : ""}>{text}</a>
     );
   };
+  useScrollDim();
   const flush = route === "weekend" || route === "season" || /^#\/lab\/grid/.test(window.location.hash);
   return (
     <div className="frame">
       {backdrop && !flush && <Backdrop circuit={backdrop} />}
       <header className="bar">
-        <a className="brand" href="#/weekend"><i />Undercut</a>
+        <a className="brand" href="#/weekend" aria-label="Undercut, home"><Logo className="mark" /><span>undercut</span></a>
         <nav className="top" aria-label="Main">{routes.map((r) => link(r, r.label))}</nav>
         {asOf && <div className="asof">Data as of <b>{formatDay(asOf)}</b></div>}
       </header>

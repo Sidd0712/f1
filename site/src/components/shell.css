@@ -1,7 +1,8 @@
 .frame { position: relative; background: var(--bg); overflow: clip; min-height: 100vh; }
 .bar { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 20px; padding: 0 clamp(16px, 3vw, 40px); height: 76px; background: linear-gradient(180deg, #000000b0, #00000000); }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; text-decoration: none; }
-.brand i { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--red) 0 5px, transparent 6px), #ffffff14; border: 1px solid #ffffff30; }
+.brand { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: 600; font-size: 19px; letter-spacing: -.035em; white-space: nowrap; text-decoration: none; color: #fff; }
+.brand .mark { width: 26px; height: 26px; transition: transform .5s var(--ease); }
+.brand:hover .mark { transform: translateY(-1px) scale(1.04); }
 nav.top { display: flex; gap: 2px; margin-left: auto; padding: 4px; border-radius: 999px; background: #1e1e1e8c; border: .5px solid #ffffff24; backdrop-filter: blur(40px) saturate(1.8); -webkit-backdrop-filter: blur(40px) saturate(1.8); }
 nav.top a, nav.bottom a { position: relative; display: flex; align-items: center; color: #ffffffc0; text-decoration: none; font-weight: 500; font-size: 14px; transition: color .2s, background-color .2s; }
 nav.top a { padding: 7px 16px; border-radius: 999px; font-size: 13px; transition: color .3s var(--ease), background-color .3s var(--ease); }
