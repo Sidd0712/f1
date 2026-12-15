@@ -17,11 +17,22 @@ const slotStyle = (i: number) => ({ left: `${((fx(i) + 0.6 - SLOT_W + 6) / W) * 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const pts = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v) < 1 ? Math.abs(v).toFixed(1) : Math.round(Math.abs(v))}`;
 
-export function GridBuilder({ model, entries, colors, mobility, children }: { model: PodiumModel; entries: Entry[]; colors: Colors; mobility: number | null; children?: ReactNode }) {
+type Props = {
+  model: PodiumModel; entries: Entry[]; colors: Colors; mobility: number | null; children?: ReactNode;
+  /** look-only: tapping a car explains it but nothing moves */
+  readOnly?: boolean;
+  /** controlled order, for pages that keep or preset the grid themselves */
+  value?: Entry[]; onChange?: (order: Entry[]) => void; note?: string;
+};
+
+export function GridBuilder({ model, entries, colors, mobility, children, readOnly = false, value, onChange, note: outerNote }: Props) {
   const start = useMemo(() => [...entries].sort((a, b) => a.grid - b.grid), [entries]);
-  const [order, setOrder] = useState(start);
+  const [own, setOwn] = useState(start);
+  const order = value ?? own;
+  const setOrder = (next: Entry[]) => (onChange ? onChange(next) : setOwn(next));
   const [sel, setSel] = useState<number | null>(null);
-  const [note, setNote] = useState("Tap a car, then another, to swap their slots.");
+  const [ownNote, setNote] = useState(readOnly ? "Tap any car to see why it's on that number." : "Tap a car, then another, to swap their slots.");
+  const note = outerNote ?? ownNote;
   const [focus, setFocus] = useState(0);
   const placed = useMemo(() => order.map((e, i) => ({ ...e, grid: i + 1, gap: null })), [order]);
   const preds = useMemo(() => model.predict(placed, mobility), [model, placed, mobility]);
@@ -48,6 +59,7 @@ export function GridBuilder({ model, entries, colors, mobility, children }: { mo
   const tap = (i: number) => {
     if (drag.current?.moved) return;
     setFocus(i);
+    if (readOnly) return;
     if (sel === null) return setSel(i);
     if (sel !== i) {
       const next = [...order];
@@ -86,7 +98,7 @@ export function GridBuilder({ model, entries, colors, mobility, children }: { mo
                   <button
                     className={`slot${sel === i ? " sel" : ""}${focus === i ? " focus" : ""}`}
                     data-code={e.driver}
-                    aria-pressed={sel === i}
+                    aria-pressed={readOnly ? undefined : sel === i}
                     aria-label={`P${i + 1} ${e.driver}, podium chance ${pct(p.p)}, grid slot alone ${pct(p.baseline)}`}
                     onClick={() => tap(i)}
                     onKeyDown={(ev) => ev.key === "Escape" && setSel(null)}
@@ -115,8 +127,8 @@ export function GridBuilder({ model, entries, colors, mobility, children }: { mo
       <div className="whatif">
         <div className="wi-a">
           <div className="ph">
-            <h2>Your what-if</h2>
-            <button className="ghost" onClick={() => { setOrder(start); setSel(null); setFocus(0); setNote("Back to the starting grid."); }}>Reset grid</button>
+            <h2>{readOnly ? "Read the grid" : "Your what-if"}</h2>
+            {!readOnly && <button className="ghost" onClick={() => { setOrder(start); setSel(null); setFocus(0); setNote("Back to the starting grid."); }}>Reset grid</button>}
           </div>
           <p className="note">{note}</p>
           <div className="total"><span>Field total</span><b>{total.toFixed(2)} podium places</b></div>

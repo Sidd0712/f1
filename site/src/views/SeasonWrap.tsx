@@ -89,7 +89,7 @@ export function SeasonWrap({ index }: { index: SiteIndex }) {
           <p className="sub note">
             Results are Grand Prix finishes only, without sprints, so this is not the championship table.
             {planned > races.length && ` ${planned - races.length} of ${planned} scheduled rounds aren't in the data yet.`}
-            {" "}The next season's first race shows up here once its calendar is in the data.
+            {" "}Predictions for every race of next season are on the <a href="#/season">season ahead</a> page.
           </p>
         </>
       )}

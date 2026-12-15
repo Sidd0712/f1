@@ -1,3 +1,4 @@
+import { raceEnd } from "../season/calendar";
 import { nextRace, type CalendarEntry, type RaceEntry } from "../data";
 
 export type WeekendGrid = { year: number; round: number; grid: { driver: string; team: string; grid: number }[] };
@@ -33,6 +34,9 @@ export function weekendState(calendar: CalendarEntry[], races: RaceEntry[], week
   const next = nextRace(calendar, now);
   if (latest && !readWatched(latest.slug)) return { kind: "gate", gated: latest, next };
   if (!next) return { kind: "done" };
+  // between seasons: keep the wrap up until the new season is a month out
+  const lastYear = Math.max(0, ...races.filter((r) => r.hasLaps).map((r) => r.year));
+  if (lastYear && next.year > lastYear && (raceEnd(next) ?? 0) - now.getTime() > 30 * 864e5) return { kind: "done" };
   if (weekendGrid && weekendGrid.year === next.year && weekendGrid.round === next.round && weekendGrid.grid.length) return { kind: "grid", next, grid: weekendGrid };
   return { kind: "pre", next };
 }

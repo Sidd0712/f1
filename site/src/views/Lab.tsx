@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { TrackOutline } from "./SeasonBrowser";
+import { LabTabs } from "./LabTabs";
 import "./weekend.css";
+import "./gridlab.css";
 
 export type Profile = { races: number; years: number[]; laps: number; stops: Record<string, number>; plans: { seq: string; stops: number; share: number; stints: number[] }[] };
 export const NAME: Record<string, string> = { S: "Soft", M: "Medium", H: "Hard", I: "Inter", W: "Wet" };
@@ -21,6 +23,7 @@ export function Lab({ data, initial, locations }: { data: Record<string, Profile
   const p = data[circ];
   return (
     <section>
+      <LabTabs on="strategy" />
       <h1 className="ev">Strategy Lab <span>What actually worked, circuit by circuit</span></h1>
       <p className="sub">From {p ? `${p.races} races (${p.years[0]}–${p.years[1]})` : "past races"} at this circuit: the strategies top-10 finishers used. A guide to what usually works, not a prediction.</p>
       {initial && !start && <p className="sub" role="status">No past races at {initial.circuit} yet, so here's another circuit to explore.</p>}

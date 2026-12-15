@@ -8,6 +8,7 @@ import { TrackOutline } from "./SeasonBrowser";
 import { COLOR, NAME, findProfile, type Profile } from "./Lab";
 import { markWatched, weekendState } from "../weekend/state";
 import { SeasonWrap } from "./SeasonWrap";
+import { fullCalendar } from "../season/calendar";
 import "./weekend.css";
 
 type Colors = Record<string, { color: string; accent: string }>;
@@ -26,7 +27,7 @@ const place = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function Weekend({ index, model, now = new Date(), strat = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null }) {
   const [, bump] = useState(0);
-  const st = weekendState(index.calendar, index.races, index.weekendGrid, now);
+  const st = weekendState(fullCalendar(index.calendar), index.races, index.weekendGrid, now);
   const colors = driverColors(index);
 
   if (st.kind === "gate") {
@@ -90,11 +91,12 @@ export function Weekend({ index, model, now = new Date(), strat = null }: { inde
             <h2 id="grid-h">{set ? "Starting grid" : "Projected grid"}</h2>
             <p>
               {set ? "Qualifying is done. " : `Qualifying ${day(next.sessions.quali)}. Until then, the order comes from each driver's last four qualifying spots. `}
-              Tap one car, then another, to swap their slots. The odds re-run on every move.
+              Tap any car to see why it's on that number. To move cars around, build your own grid in Grid Lab.
             </p>
           </div>
+          <a className="btn" href={`#/lab/grid/${next.year}-${next.round}`}>Build your own grid</a>
         </div>
-        <GridBuilder model={model} entries={entries} colors={colors} mobility={mobility} />
+        <GridBuilder model={model} entries={entries} colors={colors} mobility={mobility} readOnly />
       </section>
 
       <section className="band" aria-labelledby="circuit-h">
@@ -158,7 +160,7 @@ function Call({ p, color, reason }: { p: Pred; color?: string; reason: string })
   );
 }
 
-function Circuit({ next, mobility, avg, prof }: { next: CalendarEntry; mobility: number | null; avg: number | null; prof?: Profile }) {
+export function Circuit({ next, mobility, avg, prof }: { next: CalendarEntry; mobility: number | null; avg: number | null; prof?: Profile }) {
   const ratio = mobility != null && avg ? mobility / avg : null;
   const stops = prof ? Object.entries(prof.stops).sort((a, b) => b[1] - a[1])[0] : undefined;
   const plan = prof?.plans[0];
@@ -202,7 +204,7 @@ function Circuit({ next, mobility, avg, prof }: { next: CalendarEntry; mobility:
   );
 }
 
-function Plans({ prof }: { prof?: Profile }) {
+export function Plans({ prof }: { prof?: Profile }) {
   return (
     <div className="panel">
       <div className="ph"><h2>Plans that worked here</h2>{prof && <span className="meta">{prof.laps} laps</span>}</div>
@@ -219,7 +221,7 @@ function Plans({ prof }: { prof?: Profile }) {
   );
 }
 
-function Podium({ preds, colors }: { preds: Pred[]; colors: Colors }) {
+export function Podium({ preds, colors }: { preds: Pred[]; colors: Colors }) {
   const top = [...preds].sort((a, b) => b.p - a.p).slice(0, 8);
   return (
     <div className="panel">

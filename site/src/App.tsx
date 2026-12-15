@@ -13,6 +13,10 @@ import { Lab, type Profile } from "./views/Lab";
 import { Scorecard } from "./views/Scorecard";
 import { nextRace } from "./data";
 import { useLiveHere } from "./live";
+import { Season } from "./views/Season";
+import { GridLab } from "./views/GridLab";
+import { fullCalendar } from "./season/calendar";
+import { aheadYear } from "./season/forecast";
 import "./app.css";
 
 export function App({ now = new Date() }: { now?: Date }) {
@@ -25,6 +29,8 @@ export function App({ now = new Date() }: { now?: Date }) {
   const live = useLiveHere();
   const hash = useHash();
   const slug = route === "replay" ? hash.split("/")[2] ?? "" : "";
+  const labPage = route === "lab" ? hash.split("/")[2] ?? "" : "";
+  const ahead = index ? aheadYear(fullCalendar(index.calendar), now) : null;
   useEffect(() => {
     loadIndex().then(setIndex, (e: Error) => setError(e.message));
     loadPodium().then((b) => setModel(new PodiumModel(b)), () => setModel(null));
@@ -32,14 +38,16 @@ export function App({ now = new Date() }: { now?: Date }) {
     loadStrategy().then(setStrat, () => setStrat(null));
   }, []);
   return (
-    <Shell asOf={index?.asOf} live={live}>
+    <Shell asOf={index?.asOf} live={live} ahead={ahead}>
       {error && <p className="sub" role="alert">The data didn't load: {error}. Try reloading.</p>}
       {!index && !error && <Skeleton />}
       {index && route === "weekend" && <Weekend index={index} model={model} now={now} strat={strat} />}
       {index && route === "replay" && (slug ? <Replay key={slug} slug={slug} index={index} /> : <SeasonBrowser index={index} />)}
       {index && route === "about" && (how ? <HowWeKnow data={how} /> : <Skeleton />)}
       {index && route === "race" && <Race index={index} />}
-      {index && route === "lab" && (strat ? <Lab data={strat} initial={nextRace(index.calendar, now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} /> : <Skeleton />)}
+      {index && route === "season" && <Season index={index} model={model} now={now} strat={strat} />}
+      {index && route === "lab" && labPage === "grid" && <GridLab index={index} model={model} now={now} strat={strat} pick={hash.split("/")[3]} />}
+      {index && route === "lab" && labPage !== "grid" && (strat ? <Lab data={strat} initial={nextRace(fullCalendar(index.calendar), now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} /> : <Skeleton />)}
       {index && route === "scorecard" && <Scorecard index={index} now={now} />}
       <Footer />
     </Shell>
