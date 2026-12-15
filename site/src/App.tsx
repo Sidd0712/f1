@@ -10,6 +10,7 @@ import { Replay } from "./views/Replay";
 import { Race } from "./views/Race";
 import { Lab, type Profile } from "./views/Lab";
 import { nextRace } from "./data";
+import { useLiveHere } from "./live";
 import "./app.css";
 
 export function App({ now = new Date() }: { now?: Date }) {
@@ -19,6 +20,7 @@ export function App({ now = new Date() }: { now?: Date }) {
   const [how, setHow] = useState<HowData | null>(null);
   const [strat, setStrat] = useState<Record<string, Profile> | null>(null);
   const route = useRoute();
+  const live = useLiveHere();
   const hash = useHash();
   const slug = route === "replay" ? hash.split("/")[2] ?? "" : "";
   useEffect(() => {
@@ -28,7 +30,7 @@ export function App({ now = new Date() }: { now?: Date }) {
     loadStrategy().then(setStrat, () => setStrat(null));
   }, []);
   return (
-    <Shell asOf={index?.asOf}>
+    <Shell asOf={index?.asOf} live={live}>
       {error && <p className="sub" role="alert">The data didn't load: {error}. Try reloading.</p>}
       {!index && !error && <p className="sub">Loading…</p>}
       {index && route === "weekend" && <Weekend index={index} model={model} now={now} />}

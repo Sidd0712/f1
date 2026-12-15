@@ -25,3 +25,25 @@ test("home shows the next race from the exported index once the last race is wat
   expect(await screen.findByText("Las Vegas")).toBeInTheDocument();
   expect(screen.getByText("16 Nov 2026")).toBeInTheDocument();
 });
+
+const meta = { slug: "live", year: 2026, round: 22, race: "Qatar Grand Prix", circuit: "Lusail", laps: 57, drivers: [], grid: [], prior: null };
+const serve = (liveState: object | null) =>
+  (globalThis.fetch = vi.fn(async (u: string) =>
+    String(u).endsWith("index.json") ? new Response(JSON.stringify(index))
+    : String(u).endsWith("live/state.json") && liveState ? new Response(JSON.stringify(liveState))
+    : new Response("", { status: 404 })) as unknown as typeof fetch);
+
+test("public site has no Race tab", async () => {
+  window.location.hash = "#/weekend";
+  serve(null);
+  render(<App now={new Date("2026-11-17T00:00:00Z")} />);
+  expect(await screen.findByText("Las Vegas")).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Race" })).toBeNull();
+});
+
+test("Race tab appears when the laptop's live server answers", async () => {
+  window.location.hash = "#/weekend";
+  serve({ meta, later: false, updatedAt: null, laps: {} });
+  render(<App now={new Date("2026-11-17T00:00:00Z")} />);
+  expect((await screen.findAllByRole("link", { name: "Race" })).length).toBe(2);
+});
