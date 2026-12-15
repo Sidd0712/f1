@@ -25,27 +25,54 @@ def circuit_id(name):
     return next((cid for key, cid in IDS if key in n), None)
 
 
-def geojson_to_path(coords, width=300, height=170, pad=10):
-    lat0 = math.radians(sum(c[1] for c in coords) / len(coords))
-    pts = [(c[0] * math.cos(lat0), c[1]) for c in coords]
+def mercator(lon, lat):
+    """Web Mercator in world units: x and y run 0..1, y downwards, as map tiles use."""
+    y = math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+    return (lon + 180) / 360, (1 - y / math.pi) / 2
+
+
+def geojson_fit(coords, width=300, height=170, pad=10):
+    """The outline as an SVG path in a width x height box, and [k, ax, ay] with svg = (ax + k*x, ay + k*y) for Mercator x, y.
+
+    The transform lets the site lay satellite tiles under the same path."""
+    pts = [mercator(c[0], c[1]) for c in coords]
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-    span = max(max(xs) - min(xs), 1e-9), max(max(ys) - min(ys), 1e-9)
+    span = max(max(xs) - min(xs), 1e-12), max(max(ys) - min(ys), 1e-12)
     k = min((width - 2 * pad) / span[0], (height - 2 * pad) / span[1])
-    ox = (width - k * span[0]) / 2 - k * min(xs)
-    oy = (height - k * span[1]) / 2 + k * max(ys)
-    seg = [f"{ox + k * x:.1f} {oy - k * y:.1f}" for x, y in pts]
-    return "M" + " L".join(seg) + " Z"
+    ax = (width - k * span[0]) / 2 - k * min(xs)
+    ay = (height - k * span[1]) / 2 - k * min(ys)
+    seg = [f"{ax + k * x:.1f} {ay + k * y:.1f}" for x, y in pts]
+    return "M" + " L".join(seg) + " Z", [k, ax, ay]
 
 
-def build_tracks(geo_dir, circuit_names):
-    out, missing = {}, []
+def geojson_to_path(coords, width=300, height=170, pad=10):
+    return geojson_fit(coords, width, height, pad)[0]
+
+
+def _coords(f):
+    geom = json.loads(Path(f).read_text(encoding="utf8"))["features"][0]["geometry"]
+    return geom["coordinates"][0] if geom["type"] == "MultiLineString" else geom["coordinates"]
+
+
+def build_tracks(geo_dir, circuit_names, with_geo=False):
+    out, geo, missing = {}, {}, []
     for name in sorted(set(circuit_names)):
         cid = circuit_id(name)
         f = Path(geo_dir) / f"{cid}.geojson" if cid else None
         if not f or not f.exists():
             missing.append(name)
             continue
-        geom = json.loads(f.read_text(encoding="utf8"))["features"][0]["geometry"]
-        coords = geom["coordinates"][0] if geom["type"] == "MultiLineString" else geom["coordinates"]
-        out[name] = geojson_to_path(coords)
-    return out, missing
+        out[name], geo[name] = geojson_fit(_coords(f))
+    return (out, geo, missing) if with_geo else (out, missing)
+
+
+if __name__ == "__main__":
+    # python -m site_export.tracks <f1-circuits/circuits>: rebuild site/src/tracks.json and trackgeo.json for the circuits already listed
+    import sys
+
+    src = Path(__file__).resolve().parents[1] / "site" / "src"
+    names = list(json.loads((src / "tracks.json").read_text(encoding="utf8")))
+    paths, geo, missing = build_tracks(sys.argv[1], names, with_geo=True)
+    (src / "tracks.json").write_text(json.dumps(paths, ensure_ascii=False), encoding="utf8")
+    (src / "trackgeo.json").write_text(json.dumps(geo, indent=1, ensure_ascii=False) + "\n", encoding="utf8")
+    print(f"{len(paths)} circuits, missing: {missing}")

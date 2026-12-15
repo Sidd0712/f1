@@ -1,0 +1,41 @@
+import { expect, test } from "vitest";
+import { isNight, lapTime, sampleAt, tileUrl, tilesFor, trackGeo, type PosChunk } from "../replay/track";
+
+test("every drawn circuit has map coordinates", async () => {
+  const tracks = (await import("../tracks.json")).default as Record<string, string>;
+  for (const name of Object.keys(tracks)) expect(trackGeo(name), name).not.toBeNull();
+});
+
+test("tiles cover the box at a sensible zoom", () => {
+  const g = trackGeo("Circuit de Spa-Francorchamps")!;
+  const tiles = tilesFor(g, [-10, -10, 310, 180]);
+  expect(tiles[0].z).toBeGreaterThanOrEqual(14);
+  expect(tiles[0].z).toBeLessThanOrEqual(17);
+  expect(tiles.length).toBeLessThan(150);
+  expect(Math.min(...tiles.map((t) => t.sx))).toBeLessThanOrEqual(-10);
+  expect(Math.max(...tiles.map((t) => t.sx + t.size))).toBeGreaterThanOrEqual(310);
+});
+
+test("no imagery without a key; ArcGIS with one; a template wins", () => {
+  expect(tileUrl(15, 1, 2, {})).toBeNull();
+  expect(tileUrl(15, 1, 2, { VITE_ARCGIS_KEY: "k" })).toBe("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/15/2/1?token=k");
+  expect(tileUrl(15, 1, 2, { VITE_ARCGIS_KEY: "k", VITE_SAT_TILES: "https://t/{z}/{y}/{x}" })).toBe("https://t/15/2/1");
+});
+
+test("night races", () => {
+  expect(isNight("Marina Bay Street Circuit")).toBe(true);
+  expect(isNight("Las Vegas Strip Circuit")).toBe(true);
+  expect(isNight("Circuit de Spa-Francorchamps")).toBe(false);
+});
+
+test("lap times interpolate between laps", () => {
+  expect(lapTime([0, 90, 180], 1.5)).toBe(135);
+  expect(lapTime([0, 90, 180], 9)).toBe(180);
+});
+
+test("samples interpolate across the line and across chunks", () => {
+  const chunks: PosChunk[] = [{ chunk: 0, from: 0, cars: { AAA: [9900, 100, 300] } }, { chunk: 1, from: 2, cars: { AAA: [300, 500], BBB: [null, 10] } }];
+  expect(sampleAt(chunks, 1, 0.5).AAA).toBeCloseTo(0, 6);
+  expect(sampleAt(chunks, 1, 2.5).AAA).toBeCloseTo(0.04, 6);
+  expect(sampleAt(chunks, 1, 2.5).BBB).toBeUndefined();
+});

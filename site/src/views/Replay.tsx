@@ -106,7 +106,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
         </div>
       )}
 
-      <TrackMap circuit={meta.circuit} cars={laps[state.lap]?.cars ?? (state.lap > 0 ? [] : meta.grid.map((d, i) => ({ d, pos: i + 1, gap: null, lead: i * 0.6, cmp: null, age: null, pit: false, out: false })))} colors={colors} lap={state.lap} last={last} />
+      <TrackMap circuit={meta.circuit} cars={laps[state.lap]?.cars ?? (state.lap > 0 ? [] : meta.grid.map((d, i) => ({ d, pos: i + 1, gap: null, lead: i * 0.6, cmp: null, age: null, pit: false, out: false })))} colors={colors} lap={state.lap} last={last} slug={slug} playing={clock.playing && ready} speed={clock.speed} />
       <ChangerStrip latest={latest} lap={state.lap} />
 
       <Board
