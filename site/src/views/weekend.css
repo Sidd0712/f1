@@ -48,3 +48,17 @@
 .stopbars li { display: grid; grid-template-columns: 64px 1fr 40px; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
 .stopbars i { height: 10px; background: linear-gradient(90deg, #ffffff60, var(--ink)); display: block; border-radius: 0 2px 2px 0; animation: grow-x .7s var(--ease) both; transform-origin: left; }
 .stopbars b { text-align: right; font-family: var(--mono); font-size: 13px; }
+.dumb { margin: 12px 0 4px; }
+.dumb svg { width: 100%; height: auto; display: block; overflow: visible; }
+.dumb .tk { fill: var(--dim); font-size: 11px; font-family: var(--mono); }
+.dumb .lb { fill: var(--ink); font-size: 12px; font-weight: 700; font-family: var(--mono); }
+.dumb .drow { animation: fade .5s var(--ease) both; }
+.dumb .drow:hover rect:first-child { fill: #ffffff08; }
+.dumb figcaption { display: flex; gap: 16px; font-size: 12px; color: var(--dim); margin-top: 4px; }
+.dumb figcaption span { display: inline-flex; align-items: center; gap: 6px; }
+.dumb figcaption i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dumb figcaption i.o { background: #1aa3cc; }
+.dumb figcaption i.b { background: #8a8a9c; }
+.dumb figcaption i.band { width: 18px; height: 8px; border-radius: 4px; background: #8a8a9c55; }
+.claim .lead { font-family: var(--mono); font-size: 28px; font-weight: 800; color: var(--cyantext); letter-spacing: -.03em; margin: 0 0 4px; }
+.claim .lead small { font-size: 14px; color: var(--dim); font-weight: 400; letter-spacing: 0; }

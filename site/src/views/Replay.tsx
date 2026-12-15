@@ -5,7 +5,7 @@ import { Board, ChangerStrip } from "./Board";
 import { ValuePair } from "../components/ValuePair";
 import { Skeleton } from "../components/Skeleton";
 import { StartLights } from "../components/StartLights";
-import { TrackOutline } from "./SeasonBrowser";
+import { TrackMap } from "../components/TrackMap";
 import { markWatched } from "../weekend/state";
 import "./replay.css";
 
@@ -106,6 +106,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
         </div>
       )}
 
+      <TrackMap circuit={meta.circuit} cars={laps[state.lap]?.cars ?? (state.lap > 0 ? [] : meta.grid.map((d, i) => ({ d, pos: i + 1, gap: null, lead: i * 0.6, cmp: null, age: null, pit: false, out: false })))} colors={colors} lap={state.lap} last={last} />
       <ChangerStrip latest={latest} lap={state.lap} />
 
       <Board
@@ -155,7 +156,6 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
           {changers.length > 0 && <p className="sub">Race changers we flagged: {changers.map((c) => `lap ${c.lap} (${c.reason})`).join(", ")}.</p>}
         </div>
       )}
-      <TrackOutline circuit={meta.circuit} className="mini" />
     </section>
   );
 }

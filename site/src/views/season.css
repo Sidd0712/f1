@@ -1,7 +1,8 @@
-.wrap .hero { position: relative; overflow: hidden; min-height: 300px; display: flex; align-items: center; padding: 34px 32px; margin-bottom: 16px; border-radius: 6px; border: 1px solid var(--edge);
-  background: radial-gradient(600px 320px at 78% 50%, color-mix(in srgb, var(--tc) 26%, transparent), transparent 70%), linear-gradient(120deg, #15151d, #0c0c12 60%); box-shadow: inset 0 1px 0 var(--hi); }
+.wrap .hero { position: relative; overflow: hidden; min-height: 360px; display: flex; align-items: center; padding: 34px 32px; margin-bottom: 16px; border-radius: 6px; border: 1px solid var(--edge);
+  background: radial-gradient(600px 320px at 78% 60%, color-mix(in srgb, var(--tc) 24%, transparent), transparent 70%), radial-gradient(120% 60% at 60% 0%, #1b2a44, transparent 70%), linear-gradient(180deg, #0f1626, #08080c 80%); box-shadow: inset 0 1px 0 var(--hi); }
+.wrap .hero::before { content: ""; position: absolute; left: -20%; right: -20%; bottom: -50%; height: 100%; transform: perspective(500px) rotateX(62deg); transform-origin: top; background-image: linear-gradient(#ffffff0c 1px, transparent 1px), linear-gradient(90deg, #ffffff0c 1px, transparent 1px); background-size: 44px 44px; mask-image: linear-gradient(180deg, transparent, #000 40%); pointer-events: none; }
 .wrap .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--red), color-mix(in srgb, var(--tc) 80%, transparent) 60%, transparent); }
-.hero-track { position: absolute; right: 4%; top: 50%; width: min(52%, 560px); height: 92%; transform: translateY(-50%); color: var(--tc); opacity: .9; filter: drop-shadow(0 0 10px var(--tc)) drop-shadow(0 0 28px color-mix(in srgb, var(--tc) 50%, transparent)); }
+.hero-track { position: absolute; right: 3%; top: 50%; width: min(58%, 640px); height: 120%; transform: translateY(-50%) perspective(900px) rotateX(42deg) rotateZ(-8deg); color: var(--tc); opacity: .9; filter: drop-shadow(0 0 10px var(--tc)) drop-shadow(0 0 28px color-mix(in srgb, var(--tc) 50%, transparent)); }
 .hero-track path { stroke-width: 3.5; stroke-dasharray: 1600; animation: draw 2.4s var(--ease) both .2s; --len: 1600; }
 .hero-copy { position: relative; max-width: 520px; }
 .hero-copy h1.ev { font-size: 64px; margin: 6px 0 10px; }
