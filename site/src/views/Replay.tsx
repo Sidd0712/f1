@@ -4,11 +4,13 @@ import { clockReducer, raceChangers, type Laps } from "../replay/logic";
 import { Board, ChangerStrip } from "./Board";
 import { ValuePair } from "../components/ValuePair";
 import { Skeleton } from "../components/Skeleton";
+import { StartLights } from "../components/StartLights";
 import { TrackOutline } from "./SeasonBrowser";
 import { markWatched } from "../weekend/state";
 import "./replay.css";
 
 const CHUNK = 10;
+const calm = () => !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 type Key = number | "final";
 const chunkOf = (lap: number, last: number): Key => (lap >= last ? "final" : Math.floor(lap / CHUNK));
 const SPEEDS = [{ ms: 2000, label: "1 lap / 2s" }, { ms: 5000, label: "1 lap / 5s" }, { ms: 90000, label: "Real time" }];
@@ -24,6 +26,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   const seenChangers = useRef(0);
   const pending = useRef(new Set<Key>());
   const [resultError, setResultError] = useState(false);
+  const [lights, setLights] = useState(false);
 
   useEffect(() => {
     loadMeta(slug).then(setMeta, (e: Error) => setError(e.message));
@@ -110,7 +113,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
         controls={
           <div className="clock">
             <div className="lapnow">LAP <b data-testid="lap-now">{state.lap}</b><span> / {last}</span></div>
-            <button className="ctl primary" onClick={() => act({ type: clock.playing ? "pause" : "play" })}>{clock.playing ? "Pause" : state.lap === 0 ? "Start" : "Play"}</button>
+            <button className="ctl primary" onClick={() => (state.lap === 0 && !clock.playing && !lights && !calm() ? setLights(true) : act({ type: clock.playing ? "pause" : "play" }))}>{clock.playing ? "Pause" : state.lap === 0 ? "Start" : "Play"}</button>
             <button className="ctl" aria-label="Back a lap" onClick={() => act({ type: "step", delta: -1 })}>−1</button>
             <button className="ctl" aria-label="Forward a lap" onClick={() => act({ type: "step", delta: 1 })}>+1</button>
             <button className="ctl" onClick={() => act({ type: "jump" })}>+5 laps</button>
@@ -123,6 +126,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
         }
         notices={
           <>
+            {lights && <StartLights onDone={() => { setLights(false); act({ type: "play" }); }} />}
             {clock.needsConfirm != null && (
               <div className="confirm" role="alertdialog" aria-label="Skip ahead">
                 <span>This will show you laps you haven't seen.</span>

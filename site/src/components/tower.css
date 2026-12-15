@@ -20,3 +20,7 @@
 .vp small { font-family: var(--mono); color: var(--dim); font-size: 12px; margin-left: 2px; opacity: .8; }
 .vp small em { font-style: normal; font-size: 12px; }
 @media (max-width: 820px) { .tower .hide-sm { display: none; } .tower td { padding: 0 5px; } }
+.tower tbody tr { position: relative; }
+.tower .c { position: relative; }
+.tower .c .gain { position: absolute; inset: 0 -400px 0 -60px; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 45%, transparent), transparent 70%); animation: flash 1.4s ease-out both; }
+@keyframes flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
