@@ -62,7 +62,7 @@ export function Shell({ asOf, live = false, backdrop, children }: { asOf?: strin
     <div className="frame">
       {backdrop && route !== "weekend" && <Backdrop circuit={backdrop} />}
       <header className="bar">
-        <a className="brand" href="#/weekend"><i />Race Intelligence</a>
+        <a className="brand" href="#/weekend"><i />Undercut</a>
         <nav className="top" aria-label="Main">{routes.map((r) => link(r, r.label))}</nav>
         {asOf && <div className="asof">Data as of <b>{formatDay(asOf)}</b></div>}
       </header>
