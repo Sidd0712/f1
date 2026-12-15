@@ -1,10 +1,10 @@
 .frame { position: relative; background: var(--bg); overflow: clip; min-height: 100vh; }
-.bar { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 20px; padding: 0 clamp(16px, 3vw, 40px); height: 76px; background: linear-gradient(180deg, #0d0e11b0, #0d0e1100); }
+.bar { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 20px; padding: 0 clamp(16px, 3vw, 40px); height: 76px; background: linear-gradient(180deg, #000000b0, #00000000); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; text-decoration: none; }
 .brand i { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--red) 0 5px, transparent 6px), #ffffff14; border: 1px solid #ffffff30; }
-nav.top { display: flex; gap: 6px; margin-left: auto; padding: 5px; border-radius: 999px; background: #ffffff12; border: 1px solid #ffffff1f; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+nav.top { display: flex; gap: 2px; margin-left: auto; padding: 4px; border-radius: 999px; background: #1e1e1e8c; border: .5px solid #ffffff24; backdrop-filter: blur(40px) saturate(1.8); -webkit-backdrop-filter: blur(40px) saturate(1.8); }
 nav.top a, nav.bottom a { position: relative; display: flex; align-items: center; color: #ffffffc0; text-decoration: none; font-weight: 500; font-size: 14px; transition: color .2s, background-color .2s; }
-nav.top a { padding: 8px 16px; border-radius: 999px; }
+nav.top a { padding: 7px 16px; border-radius: 999px; font-size: 13px; transition: color .3s var(--ease), background-color .3s var(--ease); }
 nav.top a:hover { color: #fff; background: #ffffff14; }
 nav.top a.on { color: #111; background: #fff; }
 .asof { font-size: 13px; color: #ffffffa0; white-space: nowrap; }
@@ -18,7 +18,7 @@ nav.bottom { display: none; }
 
   .bar { height: 60px; padding: 0 14px; }
   nav.top, .asof { display: none; }
-  nav.bottom { display: flex; position: fixed; bottom: 0; left: 0; right: 0; background: #0d0e11e6; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--edge); z-index: 6; padding-bottom: env(safe-area-inset-bottom); }
+  nav.bottom { display: flex; position: fixed; bottom: 0; left: 0; right: 0; background: #000000e6; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--edge); z-index: 6; padding-bottom: env(safe-area-inset-bottom); }
   nav.bottom a { flex: 1; justify-content: center; padding: 14px 4px; font-size: 13px; min-height: 52px; }
   nav.bottom a.on { color: #fff; }
   nav.bottom a.on::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 2px; border-radius: 2px; background: #fff; }

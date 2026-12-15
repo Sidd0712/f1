@@ -8,7 +8,7 @@
 .slot { position: absolute; inset: 0; padding: 0; background: none; border: 0; cursor: pointer; border-radius: 8px; }
 .slot .car { position: absolute; right: 0; top: 9.1%; width: 47.4%; height: 81.8%; filter: drop-shadow(0 0 0 transparent); transition: filter .25s, transform .25s var(--ease); user-select: none; -webkit-user-drag: none; }
 .slot .chip { position: absolute; right: 49%; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 999px;
-  background: #0d0e11c4; border: 1px solid #ffffff1f; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); white-space: nowrap; font-size: 13px; color: #fff; transition: background-color .2s, border-color .2s; }
+  background: #000000c4; border: 1px solid #ffffff1f; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); white-space: nowrap; font-size: 13px; color: #fff; transition: background-color .2s, border-color .2s; }
 .slot .chip i { width: 8px; height: 8px; border-radius: 50%; }
 .slot .chip b { font-weight: 600; letter-spacing: .02em; }
 .slot .chip span { color: #ffffffb0; font-variant-numeric: tabular-nums; }
@@ -21,20 +21,20 @@
 .gview .detail { position: absolute; left: 24px; top: 20px; width: 260px; z-index: 2; }
 .gview .detail .who { margin: 0; }
 .gview .detail .who b { display: block; font-size: 20px; font-weight: 500; }
-.gview .hint { position: absolute; right: 20px; bottom: 16px; margin: 0; padding: 7px 12px; border-radius: 999px; font-size: 12px; color: #ffffffc0; background: #0d0e11a8; border: 1px solid #ffffff1a; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: none; }
+.gview .hint { position: absolute; right: 20px; bottom: 16px; margin: 0; padding: 7px 12px; border-radius: 999px; font-size: 12px; color: #ffffffc0; background: #000000a8; border: 1px solid #ffffff1a; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: none; }
 
 .whatif { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 20px 32px 0; max-width: 1440px; width: 100%; margin: 0 auto; }
-.whatif > * { background: var(--card); border: 1px solid var(--edge); border-radius: 20px; }
+.whatif > * { background: var(--card); border-radius: 22px; }
 .whatif .ph { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-.whatif h2 { margin: 0; font-size: 16px; font-weight: 500; }
+.whatif h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .whatif .note { padding: 14px 18px 0; margin: 0; line-height: 1.5; color: var(--body); }
 .whatif .legend { padding: 8px 18px 14px; margin: 0; color: var(--dim); font-size: 13px; }
 .whatif .total { display: flex; justify-content: space-between; padding: 12px 18px; margin-top: 12px; border-top: 1px solid var(--line); color: var(--dim); }
 .whatif .total b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
-.ghost { border-radius: 999px; transition: border-color .2s, background-color .2s; background: none; border: 1px solid #ffffff2a; padding: 8px 14px; cursor: pointer; min-height: 40px; font-weight: 500; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; }
-.ghost:hover { border-color: #ffffff66; background: #ffffff0d; }
+.ghost { border-radius: 999px; transition: border-color .2s, background-color .2s; background: #7676803d; border: 0; padding: 8px 14px; cursor: pointer; min-height: 40px; font-weight: 500; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; }
+.ghost:hover { background: #7676805c; }
 .why { padding: 14px 18px 4px; }
-.why h3 { margin: 0 0 4px; font-size: 16px; font-weight: 500; }
+.why h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
 .why .whyline { margin: 0 0 10px; color: var(--body); line-height: 1.45; font-size: 14px; }
 .why ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .why li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 42px; align-items: center; gap: 10px; font-size: 14px; }
