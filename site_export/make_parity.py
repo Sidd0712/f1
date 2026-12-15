@@ -1,4 +1,4 @@
-"""Write podium-model parity fixtures from the real Python model (app/future.py)."""
+"""Write podium-model parity fixtures from the real Python model (live/podium_model.py)."""
 
 import json
 import sys
@@ -7,8 +7,8 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "app"))
-from future import FutureModel  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from live.podium_model import FutureModel  # noqa: E402
 
 b = json.loads((ROOT / "site/public/data/podium.json").read_text(encoding="utf8"))
 m = FutureModel(b["model"], pd.DataFrame(b["drivers"]), pd.DataFrame(b["teams"]), pd.DataFrame(b["circuits"]), pd.DataFrame(b["recentGrids"]))

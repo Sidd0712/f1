@@ -46,10 +46,7 @@ def prior_from_meta(meta):
 
 def live_meta(index, year, round_, race, laps):
     # race-day meta: exported grid when qualifying is in, else the podium model's projected order; prior from the podium model
-    import sys
-
-    sys.path.insert(0, str(ROOT / "app"))
-    from future import FutureModel
+    from live.podium_model import FutureModel
 
     b = json.loads((DATA / "podium.json").read_text(encoding="utf8"))
     m = FutureModel(b["model"], pd.DataFrame(b["drivers"]), pd.DataFrame(b["teams"]), pd.DataFrame(b["circuits"]), pd.DataFrame(b["recentGrids"]))

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadScorecard, type Scorecard as Card, type ScoredRace, type SiteIndex } from "../data";
+import { Skeleton } from "../components/Skeleton";
 import "./scorecard.css";
 
 const pct = (v: number) => (v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
@@ -143,6 +144,6 @@ export function Scorecard({ index, now }: { index: SiteIndex; now?: Date }) {
   const [err, setErr] = useState(false);
   useEffect(() => { loadScorecard().then(setData, () => setErr(true)); }, []);
   if (err) return <p className="sub">The scorecard isn't available yet. It appears after the next data export.</p>;
-  if (!data) return <p className="sub">Loading…</p>;
+  if (!data) return <Skeleton />;
   return <ScorecardView data={data} index={index} now={now} />;
 }

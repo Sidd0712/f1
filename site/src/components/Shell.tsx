@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import "./shell.css";
 
 export const ROUTES = [
@@ -17,12 +18,25 @@ export function currentRoute(): Route {
   return (ROUTES.find((r) => r.path === p)?.path ?? "weekend") as Route;
 }
 
+const listeners = new Set<(h: string) => void>();
+function onHash() {
+  const next = window.location.hash;
+  const apply = () => listeners.forEach((f) => f(next));
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (doc.startViewTransition && !calm) doc.startViewTransition(() => flushSync(apply));
+  else apply();
+}
+
 export function useHash(): string {
   const [h, setH] = useState(window.location.hash);
   useEffect(() => {
-    const on = () => setH(window.location.hash);
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
+    if (!listeners.size) window.addEventListener("hashchange", onHash);
+    listeners.add(setH);
+    return () => {
+      listeners.delete(setH);
+      if (!listeners.size) window.removeEventListener("hashchange", onHash);
+    };
   }, []);
   return h;
 }
@@ -46,7 +60,7 @@ export function Shell({ asOf, live = false, children }: { asOf?: string; live?: 
   return (
     <>
       <header className="bar">
-        <div className="brand"><i />Race Intelligence</div>
+        <a className="brand" href="#/weekend"><i /><i />Race Intelligence</a>
         <nav className="top" aria-label="Main">{routes.map((r) => link(r, r.label))}</nav>
         {asOf && <div className="asof">Data as of <b>{formatDay(asOf)}</b></div>}
       </header>

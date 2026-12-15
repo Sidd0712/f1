@@ -20,7 +20,8 @@
 .whatif .legend { padding: 8px 14px 12px; margin: 0; color: var(--dim); font-size: 13px; }
 .whatif .total { display: flex; justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--dim); }
 .whatif .total b { color: var(--ink); }
-.ghost { background: none; border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; min-height: 40px; font-weight: 700; }
+.ghost:hover { border-color: var(--dim); background: #ffffff0a; }
+.ghost { border-radius: 3px; transition: border-color .2s, background-color .2s; background: none; border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; min-height: 40px; font-weight: 700; }
 @media (max-width: 820px) {
   .gbw { grid-template-columns: 1fr; }
   .track { padding: 10px 10px 14px; }
@@ -37,8 +38,8 @@
 .why li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 38px; align-items: center; gap: 8px; font-size: 13px; }
 .why .fb { position: relative; height: 8px; background: #ffffff10; }
 .why .fb i { position: absolute; top: 0; bottom: 0; }
-.why .fb i.up { left: 50%; background: var(--green); }
-.why .fb i.dn { right: 50%; background: var(--red); }
+.why .fb i.up { left: 50%; background: var(--green); animation: grow-x .6s var(--ease) both; transform-origin: left; }
+.why .fb i.dn { right: 50%; background: var(--red); animation: grow-x .6s var(--ease) both; transform-origin: right; }
 .why b { text-align: right; font-variant-numeric: tabular-nums; }
 .why b.up { color: var(--green); }
 .why b.dn { color: var(--redtext); }

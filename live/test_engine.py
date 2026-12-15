@@ -7,7 +7,7 @@ import numpy as np
 from live.engine import LiveRace, ReplaySource
 from live.test_features import prior, toy
 
-MODELS = Path(__file__).resolve().parent.parent / "site" / "public" / "data" / "livemodels"
+MODELS = Path(__file__).resolve().parent / "testdata" / "livemodels"  # small stand-ins, see testdata/make_livemodels.py
 
 
 def race():

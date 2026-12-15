@@ -1,0 +1,196 @@
+{
+ "model": {
+  "features": [
+   "LogGrid",
+   "SlotLogit",
+   "QualiGapPct",
+   "TeamPace",
+   "TeamQuali",
+   "TeamDnf",
+   "DriverEdge",
+   "CircuitMobility"
+  ],
+  "mu": {
+   "LogGrid": 0.0,
+   "SlotLogit": 0.0,
+   "QualiGapPct": 0.0,
+   "TeamPace": 0.0,
+   "TeamQuali": 0.0,
+   "TeamDnf": 0.0,
+   "DriverEdge": 0.0,
+   "CircuitMobility": 0.0
+  },
+  "sd": {
+   "LogGrid": 1.0,
+   "SlotLogit": 1.0,
+   "QualiGapPct": 1.0,
+   "TeamPace": 1.0,
+   "TeamQuali": 1.0,
+   "TeamDnf": 1.0,
+   "DriverEdge": 1.0,
+   "CircuitMobility": 1.0
+  },
+  "coef": [
+   -0.3,
+   1.1,
+   0.0,
+   0.8,
+   -0.5,
+   0.2,
+   0.1,
+   0.0
+  ],
+  "intercept": -1.0,
+  "ensemble": [
+   {
+    "coef": [
+     -0.3,
+     1.1,
+     0.0,
+     0.8,
+     -0.5,
+     0.2,
+     0.1,
+     0.0
+    ],
+    "intercept": -1.0
+   },
+   {
+    "coef": [
+     -0.3,
+     1.1,
+     0.0,
+     0.8,
+     -0.5,
+     0.2,
+     0.1,
+     0.0
+    ],
+    "intercept": -1.0
+   },
+   {
+    "coef": [
+     -0.3,
+     1.1,
+     0.0,
+     0.8,
+     -0.5,
+     0.2,
+     0.1,
+     0.0
+    ],
+    "intercept": -1.0
+   }
+  ],
+  "fills": {
+   "gap_global": 1.0,
+   "TeamPace": 2.0,
+   "TeamQuali": 4.0,
+   "TeamDnf": 0.3,
+   "DriverEdge": 0.0,
+   "CircuitMobility": 3.0
+  },
+  "gap_by_slot": {
+   "1": 0.2,
+   "2": 0.4,
+   "3": 0.6000000000000001,
+   "4": 0.8,
+   "5": 1.0,
+   "6": 1.2000000000000002
+  },
+  "slot_table": {
+   "1": 0.53,
+   "2": 0.41000000000000003,
+   "3": 0.29000000000000004,
+   "4": 0.17000000000000004,
+   "5": 0.050000000000000044,
+   "6": 0.02
+  }
+ },
+ "drivers": [
+  {
+   "Driver": "NOR",
+   "FullName": "Lando Norris",
+   "TeamKey": "McLaren",
+   "DriverEdge": 0.0,
+   "DriverRaces": 20,
+   "DriverNew": false,
+   "Current": true
+  },
+  {
+   "Driver": "PIA",
+   "FullName": "Oscar Piastri",
+   "TeamKey": "McLaren",
+   "DriverEdge": 0.0,
+   "DriverRaces": 20,
+   "DriverNew": false,
+   "Current": true
+  },
+  {
+   "Driver": "VER",
+   "FullName": "Max Verstappen",
+   "TeamKey": "Red Bull Racing",
+   "DriverEdge": 0.0,
+   "DriverRaces": 20,
+   "DriverNew": false,
+   "Current": true
+  },
+  {
+   "Driver": "TSU",
+   "FullName": "Yuki Tsunoda",
+   "TeamKey": "Red Bull Racing",
+   "DriverEdge": 0.0,
+   "DriverRaces": 20,
+   "DriverNew": false,
+   "Current": true
+  },
+  {
+   "Driver": "LEC",
+   "FullName": "Charles Leclerc",
+   "TeamKey": "Ferrari",
+   "DriverEdge": 0.0,
+   "DriverRaces": 20,
+   "DriverNew": false,
+   "Current": true
+  },
+  {
+   "Driver": "HAM",
+   "FullName": "Lewis Hamilton",
+   "TeamKey": "Ferrari",
+   "DriverEdge": 0.0,
+   "DriverRaces": 20,
+   "DriverNew": false,
+   "Current": true
+  }
+ ],
+ "teams": [
+  {
+   "TeamKey": "McLaren",
+   "TeamPace": 15.0,
+   "TeamQuali": 0.5,
+   "TeamDnf": 0.1,
+   "TeamNew": false
+  },
+  {
+   "TeamKey": "Red Bull Racing",
+   "TeamPace": 10.0,
+   "TeamQuali": 1.0,
+   "TeamDnf": 0.1,
+   "TeamNew": false
+  },
+  {
+   "TeamKey": "Ferrari",
+   "TeamPace": 8.0,
+   "TeamQuali": 1.5,
+   "TeamDnf": 0.1,
+   "TeamNew": false
+  }
+ ],
+ "circuits": [
+  {
+   "Location": "x",
+   "CircuitName": "X"
+  }
+ ],
+ "recentGrids": []
+}
