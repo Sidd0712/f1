@@ -5,6 +5,7 @@ import { GridBuilder } from "../components/GridBuilder";
 import { formatDay } from "../components/Shell";
 import { TrackOutline } from "./SeasonBrowser";
 import { markWatched, weekendState } from "../weekend/state";
+import { SeasonWrap } from "./SeasonWrap";
 import "./weekend.css";
 
 type Colors = Record<string, { color: string; accent: string }>;
@@ -42,13 +43,7 @@ export function Weekend({ index, model, now = new Date() }: { index: SiteIndex; 
     );
   }
 
-  if (st.kind === "done")
-    return (
-      <section>
-        <h1 className="ev">Season complete</h1>
-        <p className="sub">Every race is in <a href="#/replay">Replay</a>.</p>
-      </section>
-    );
+  if (st.kind === "done") return <SeasonWrap index={index} />;
 
   const next = st.next;
   const heading = (
