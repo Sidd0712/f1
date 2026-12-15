@@ -86,19 +86,10 @@
 .racecard:hover .outline { color: #fff; filter: drop-shadow(0 0 6px #e10600aa); }
 .racecard:hover .outline path { stroke-dasharray: 1000; animation: draw 1.1s var(--ease) both; --len: 1000; }
 .racecard .seen { position: absolute; top: 10px; right: 10px; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; color: var(--green); border: 1px solid #3ddc8455; background: #3ddc8414; padding: 2px 6px; border-radius: 3px; }
-.racecard:nth-child(-n+12) { animation: rise .45s var(--ease) both; }
-.racecard:nth-child(1) { animation-delay: 30ms; }
-.racecard:nth-child(2) { animation-delay: 60ms; }
-.racecard:nth-child(3) { animation-delay: 90ms; }
-.racecard:nth-child(4) { animation-delay: 120ms; }
-.racecard:nth-child(5) { animation-delay: 150ms; }
-.racecard:nth-child(6) { animation-delay: 180ms; }
-.racecard:nth-child(7) { animation-delay: 210ms; }
-.racecard:nth-child(8) { animation-delay: 240ms; }
-.racecard:nth-child(9) { animation-delay: 270ms; }
-.racecard:nth-child(10) { animation-delay: 300ms; }
-.racecard:nth-child(11) { animation-delay: 330ms; }
-.racecard:nth-child(12) { animation-delay: 360ms; }
+/* Cards rise as they scroll into view (SeasonBrowser adds .in). "backwards" fill so the
+   finished animation doesn't pin transform and block the hover lift. */
+.races.reveal .racecard { opacity: 0; }
+.races.reveal .racecard.in { opacity: 1; animation: rise .45s var(--ease) backwards; animation-delay: var(--d, 0ms); }
 .trackmap { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 200px; align-items: center; min-height: 320px; margin-bottom: 14px; border-radius: 6px; border: 1px solid var(--edge);
   background:
     radial-gradient(120% 70% at 50% 0%, #1b2a44 0%, #0f1626 35%, transparent 70%),

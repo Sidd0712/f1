@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import tracks from "../tracks.json";
 import type { SiteIndex } from "../data";
 import { formatDay } from "../components/Shell";
@@ -14,10 +14,35 @@ export function TrackOutline({ circuit, className }: { circuit: string; classNam
   );
 }
 
+// Reveal cards as they enter the viewport, staggering each batch that appears together,
+// so every round gets the rise, not just the ones on the first screen.
+function useReveal(key: unknown) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box || typeof IntersectionObserver === "undefined") return;
+    const cards = [...box.children] as HTMLElement[];
+    cards.forEach((c) => { c.classList.remove("in"); c.style.removeProperty("--d"); });
+    box.classList.add("reveal");
+    const io = new IntersectionObserver((entries) => {
+      entries.filter((e) => e.isIntersecting).forEach((e, i) => {
+        const el = e.target as HTMLElement;
+        el.style.setProperty("--d", `${Math.min(i, 11) * 30}ms`);
+        el.classList.add("in");
+        io.unobserve(el);
+      });
+    }, { rootMargin: "0px 0px -40px 0px" });
+    cards.forEach((c) => io.observe(c));
+    return () => { io.disconnect(); box.classList.remove("reveal"); };
+  }, [key]);
+  return ref;
+}
+
 export function SeasonBrowser({ index }: { index: SiteIndex }) {
   const races = index.races.filter((r) => r.hasLaps);
   const years = [...new Set(races.map((r) => r.year))].sort((a, b) => b - a);
   const [year, setYear] = useState(years[0]);
+  const racesRef = useReveal(year);
   return (
     <section>
       <h1 className="ev">Replay <span>Any race since 2018, results hidden until you reach the flag</span></h1>
@@ -26,7 +51,7 @@ export function SeasonBrowser({ index }: { index: SiteIndex }) {
           <button key={y} role="tab" aria-selected={y === year} className={y === year ? "on" : ""} onClick={() => setYear(y)}>{y}</button>
         ))}
       </div>
-      <div className="races">
+      <div className="races" ref={racesRef}>
         {races.filter((r) => r.year === year).map((r) => (
           <a key={r.slug} className="racecard" href={`#/replay/${r.slug}`}>
             <TrackOutline circuit={r.circuit} className="outline" />
