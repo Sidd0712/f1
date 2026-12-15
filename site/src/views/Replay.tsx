@@ -3,6 +3,7 @@ import { loadLaps, loadMeta, loadResult, type LapState, type RaceMeta, type Race
 import { clockReducer, raceChangers, type Laps } from "../replay/logic";
 import { Board, ChangerStrip } from "./Board";
 import { ValuePair } from "../components/ValuePair";
+import { Skeleton } from "../components/Skeleton";
 import { TrackOutline } from "./SeasonBrowser";
 import { markWatched } from "../weekend/state";
 import "./replay.css";
@@ -83,7 +84,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   }, [changers, pauseOnChanger]);
 
   if (error && !meta) return <p className="sub" role="alert">{error}</p>;
-  if (!meta) return <p className="sub">Loading…</p>;
+  if (!meta) return <Skeleton />;
 
   const entry = index.races.find((r) => r.slug === slug);
   const colors = Object.fromEntries(meta.drivers.map((d) => [d.code, d.color]));

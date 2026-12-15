@@ -1,17 +1,22 @@
 .tower { width: 100%; border-collapse: collapse; }
-.tower th { font-size: 12px; color: var(--dim); font-weight: 600; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.tower th { font-size: 11px; color: var(--dim); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .tower td { height: var(--row); padding: 0 8px; border-bottom: 1px solid #ffffff08; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tower td.r { font-family: var(--mono); font-size: 13px; }
+.tower tbody tr { transition: background-color .25s; }
+.tower tbody tr:hover td { background: #ffffff06; }
+.tower tbody tr:nth-child(-n+3) .p { color: var(--ink); }
 .tower td:first-child, .tower th:first-child { padding-left: 12px; }
 .tower td:last-child, .tower th:last-child { padding-right: 14px; }
 .tower .r { text-align: right; }
 .tower .p { width: 30px; text-align: right; font-weight: 900; font-style: italic; color: var(--dim); }
 .tower .s { width: 4px; padding: 0; }
-.tower .s i { display: block; width: 4px; height: 18px; }
+.tower .s i { display: block; width: 4px; height: 18px; border-radius: 1px; box-shadow: 0 0 8px currentColor; }
 .tower .c { font-weight: 900; letter-spacing: .04em; width: 46px; }
 .tower tr.out td { opacity: .45; }
 .tower tr.hot td { background: #e1060018; }
 .vp { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
-.vp b { font-weight: 900; font-size: 15px; min-width: 34px; text-align: right; }
-.vp small { color: var(--dim); font-size: 13px; margin-left: 2px; }
+.vp b { font-family: var(--mono); font-weight: 800; font-size: 14px; min-width: 38px; text-align: right; color: var(--cyantext); letter-spacing: -.02em; }
+.vp.lo b { color: #ffffff40; }
+.vp small { font-family: var(--mono); color: var(--dim); font-size: 12px; margin-left: 2px; opacity: .8; }
 .vp small em { font-style: normal; font-size: 12px; }
 @media (max-width: 820px) { .tower .hide-sm { display: none; } .tower td { padding: 0 5px; } }

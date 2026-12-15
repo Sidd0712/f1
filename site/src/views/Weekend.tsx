@@ -81,7 +81,7 @@ export function Weekend({ index, model, now = new Date() }: { index: SiteIndex; 
         {disagree.map((p) => {
           const diff = Math.round((p.p - p.baseline) * 100);
           return (
-            <div className="dc" key={p.driver} data-testid="disagree" data-code={p.driver} style={{ borderTopColor: colors[p.driver]?.color ?? "#888" }}>
+            <div className="dc" key={p.driver} data-testid="disagree" data-code={p.driver} style={{ borderTopColor: colors[p.driver]?.color ?? "#888", ["--tc" as string]: colors[p.driver]?.color ?? "#888" }}>
               <div className="who"><b>{p.driver}</b><span>{p.team}</span></div>
               <div className="nums">
                 <span className="big">{Math.round(p.p * 100)}%</span>
