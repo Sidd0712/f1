@@ -6,6 +6,7 @@ export const ROUTES = [
   { path: "race", label: "Race", short: "Race" },
   { path: "replay", label: "Replay", short: "Replay" },
   { path: "lab", label: "Lab", short: "Lab" },
+  { path: "scorecard", label: "Scorecard", short: "Score" },
   { path: "about", label: "How we know", short: "About" },
 ] as const;
 

@@ -233,15 +233,31 @@ def _write(path, obj):
     path.write_text(dump(obj), encoding="utf8")
 
 
-def write_site_data(tables, calendar, out_dir, as_of):
+def write_site_data(tables, calendar, out_dir, as_of, now=None):
+    import datetime as dt
     from pathlib import Path
+
+    from site_export import scorecard as sc
 
     out = Path(out_dir)
     t = tables
     state, results, live, pairs, prior = t["f1_replay_lap_state"], t["f1_race_results"], t["f1_live_predictions"], t["f1_battle_pairs"], t["f1_podium_prior_oof"]
     idx = race_index(results, state, live, prior)
-    _write(out / "index.json", dict(asOf=as_of, races=idx, calendar=calendar, teams=team_table(state), runningOrder=running_order_table(state, results), weekendGrid=weekend_grid(pd.concat([results, t.get("f1_quali_results", pd.DataFrame())]), calendar, as_of)))
-    _write(out / "podium.json", podium_bundle(t["f1_podium_model"]["Json"].iloc[0], t["f1_podium_driver_form"], t["f1_podium_team_form"], t["f1_podium_circuits"], t["f1_podium_recent_grids"]))
+    wgrid = weekend_grid(pd.concat([results, t.get("f1_quali_results", pd.DataFrame())]), calendar, as_of)
+    _write(out / "index.json", dict(asOf=as_of, races=idx, calendar=calendar, teams=team_table(state), runningOrder=running_order_table(state, results), weekendGrid=wgrid))
+    bundle = podium_bundle(t["f1_podium_model"]["Json"].iloc[0], t["f1_podium_driver_form"], t["f1_podium_team_form"], t["f1_podium_circuits"], t["f1_podium_recent_grids"])
+    _write(out / "podium.json", bundle)
+    # lock this weekend's prediction once, between qualifying and the race; the caller appends it to f1_prediction_ledger
+    ledger = sc.ledger_rows(t.get("f1_prediction_ledger"))
+    try:
+        frozen = sc.freeze(_clean(bundle), wgrid, calendar, now or dt.datetime.now(dt.timezone.utc))
+    except Exception as e:  # never let the scorecard stop the export
+        print("scorecard: could not freeze this weekend's prediction:", repr(e))
+        frozen = None
+    if frozen and any((e["year"], e["round"]) == (frozen["year"], frozen["round"]) for e in ledger):
+        frozen = None
+    # loaded only by the Scorecard page, never up front: it holds results
+    _write(out / "scorecard.json", sc.build(prior, results, ledger + ([frozen] if frozen else [])))
     _write(out / "howweknow.json", how_we_know(t["f1_live_backtest"], t["f1_podium_backtest"], t["f1_battle_bands"]))
     _write(out / "strategy.json", strategy_profiles(state))
     files, n = 3, 0
@@ -258,4 +274,4 @@ def write_site_data(tables, calendar, out_dir, as_of):
             files += 1
         files += 2
         n += 1
-    return dict(races=n, files=files)
+    return dict(races=n, files=files, frozen=frozen)

@@ -9,6 +9,7 @@ import { SeasonBrowser } from "./views/SeasonBrowser";
 import { Replay } from "./views/Replay";
 import { Race } from "./views/Race";
 import { Lab, type Profile } from "./views/Lab";
+import { Scorecard } from "./views/Scorecard";
 import { nextRace } from "./data";
 import { useLiveHere } from "./live";
 import "./app.css";
@@ -38,6 +39,7 @@ export function App({ now = new Date() }: { now?: Date }) {
       {index && route === "about" && (how ? <HowWeKnow data={how} /> : <p className="sub">Loading…</p>)}
       {index && route === "race" && <Race index={index} />}
       {index && route === "lab" && (strat ? <Lab data={strat} initial={nextRace(index.calendar, now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} /> : <p className="sub">Loading…</p>)}
+      {index && route === "scorecard" && <Scorecard index={index} now={now} />}
       <Footer />
     </Shell>
   );
