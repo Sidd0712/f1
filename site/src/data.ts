@@ -1,3 +1,4 @@
+import { raceEnd } from "./season/calendar";
 export type RaceEntry = { slug: string; year: number; round: number; race: string; circuit: string; location: string; date: string; laps: number | null; hasLaps: boolean; hasLive: boolean; hasPrior: boolean };
 export type CalendarEntry = { year: number; round: number; race: string; location: string; circuit: string; circuitId?: string | null; sessions: { quali: string | null; sprint: string | null; race: string | null } };
 export type Team = { color: string; accent: string; drivers: string[] };
@@ -29,8 +30,8 @@ export const loadResult = (slug: string) => get<RaceResult>(`races/${slug}/resul
 export const loadPodium = () => get<PodiumBundle>("podium.json");
 
 export function nextRace(calendar: CalendarEntry[], now: Date): CalendarEntry | null {
-  const upcoming = calendar.filter((c) => c.sessions.race && new Date(c.sessions.race).getTime() + 3 * 3600e3 > now.getTime());
-  return upcoming.sort((a, b) => a.round - b.round)[0] ?? null;
+  const upcoming = calendar.filter((c) => (raceEnd(c) ?? -Infinity) > now.getTime());
+  return upcoming.sort((a, b) => a.year - b.year || a.round - b.round)[0] ?? null;
 }
 
 export const loadHowWeKnow = () => get<{ live: Record<string, any>[]; podium: Record<string, any>[]; bands: Record<string, any>[] }>("howweknow.json");

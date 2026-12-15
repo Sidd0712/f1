@@ -1,0 +1,58 @@
+/* the season-ahead page and the confidence tags it shares with Grid Lab */
+.basis { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: var(--body); white-space: nowrap; }
+.basis i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px #e6c34a26; }
+.basis.set i { background: var(--cyan); box-shadow: 0 0 0 3px #3ad6ff26; }
+.basis.done i { background: var(--dim); box-shadow: none; }
+.ahead .conf { margin: 6px 0 2px; font-size: 44px; font-weight: 300; letter-spacing: -.04em; line-height: 1.05; color: var(--amber); }
+.ahead .dc .big small { font-size: 15px; }
+
+.cars { display: grid; }
+.cr { display: grid; grid-template-columns: minmax(200px, 1.4fr) minmax(160px, 1.4fr) 120px 120px 130px; align-items: center; gap: 16px; padding: 12px 18px; border-top: 1px solid var(--line); font-size: 14px; }
+.cr.head { border-top: none; color: var(--dim); font-size: 12px; padding-top: 14px; padding-bottom: 10px; }
+.cr .tm { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cr .tm .rk { width: 18px; color: var(--dim); font-weight: 500; font-variant-numeric: tabular-nums; }
+.cr .tm > i { width: 4px; height: 28px; border-radius: 2px; flex: none; }
+.cr .tm span { display: grid; min-width: 0; }
+.cr .tm b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr .tm small { color: var(--dim); font-size: 12px; }
+.cr .pace { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 10px; }
+.cr .pace .pb { height: 6px; border-radius: 3px; background: #ffffff10; overflow: hidden; }
+.cr .pace .pb i { display: block; height: 100%; border-radius: 3px; animation: grow-x .7s var(--ease) both; transform-origin: left; }
+.cr .pace b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.cr .wait { color: var(--dim); font-size: 13px; }
+.foot { margin: 10px 2px 0; color: var(--dim); font-size: 13px; line-height: 1.5; max-width: 760px; }
+
+.explist { padding: 0; max-width: 760px; }
+.explist li { grid-template-columns: 170px 1fr 44px; }
+.explist .bar i { background: var(--cyan); }
+
+.rlist { list-style: none; margin: 0; padding: 0; border-radius: 20px; background: var(--card); border: 1px solid var(--edge); overflow: hidden; }
+.rr { display: grid; grid-template-columns: 64px minmax(170px, 1.3fr) 64px 90px minmax(150px, 1.2fr) minmax(130px, 1fr) 96px; align-items: center; gap: 16px; padding: 12px 18px; border-top: 1px solid var(--line); font-size: 14px; transition: background-color .2s; }
+.rr:first-child { border-top: none; }
+.rr:hover { background: #ffffff06; }
+.rr.done { opacity: .5; }
+.rr small { display: block; color: var(--dim); font-size: 12px; }
+.rr .rd b { font-weight: 600; }
+.rr .nm b { font-size: 17px; font-weight: 400; letter-spacing: -.01em; }
+.rr .nm small { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.rr .mv b, .rr .pl b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.rr .pl b { font-size: 13px; }
+.rr-o { width: 60px; height: 40px; color: #ffffffa8; }
+.chip-s { padding: 1px 7px; border-radius: 999px; border: 1px solid #ffffff26; color: var(--body); font-size: 11px; font-style: normal; }
+.chip-s.risk { border-color: #e6c34a59; color: var(--amber); }
+.rr .top3 { display: flex; gap: 10px; flex-wrap: wrap; color: var(--cyantext); font-size: 13px; }
+.rr .top3 i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
+.rr > a { justify-self: end; font-size: 13px; color: var(--ink); text-decoration: none; border-bottom: 1px solid #ffffff40; padding: 6px 0; white-space: nowrap; }
+.rr > a:hover { border-color: #fff; }
+
+@media (max-width: 820px) {
+  .cr { grid-template-columns: minmax(0, 1fr) 120px; }
+  .cr > :nth-child(n + 3) { display: none; }
+  .explist li { grid-template-columns: 120px 1fr 40px; }
+  .ahead .conf { font-size: 34px; }
+  .rr { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 6px 12px; }
+  .rr-o, .rr .pl { display: none; }
+  .rr .mv { grid-column: 3; grid-row: 1; text-align: right; }
+  .rr .cl { grid-column: 2; }
+  .rr > a { grid-column: 3; }
+}

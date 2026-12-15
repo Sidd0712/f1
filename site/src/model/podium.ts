@@ -134,6 +134,15 @@ export class PodiumModel {
     return up ? "Recent race results beat his qualifying spots." : "Recent qualifying spots flatter his race results.";
   }
 
+  /** each current team's recent form, best race pace first */
+  teamForm(): { team: string; pace: number | null; quali: number | null; dnf: number | null; races: number | null; isNew: boolean }[] {
+    const current = new Set(this.b.drivers.filter((d) => d.Current).map((d) => d.TeamKey as string));
+    return this.b.teams
+      .filter((t) => current.has(t.TeamKey as string))
+      .map((t) => ({ team: t.TeamKey as string, pace: num(t.TeamPace), quali: num(t.TeamQuali), dnf: num(t.TeamDnf), races: num(t.SeasonRaces), isNew: Boolean(t.TeamNew) }))
+      .sort((a, b) => (b.pace ?? -1) - (a.pace ?? -1));
+  }
+
   projectedGrid(): Entry[] {
     const cur = this.b.drivers.filter((d) => d.Current);
     const grids = [...this.b.recentGrids].sort((a, b) => (b.Year as number) - (a.Year as number) || (b.Round as number) - (a.Round as number));
