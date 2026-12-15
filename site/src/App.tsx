@@ -34,7 +34,7 @@ export function App({ now = new Date() }: { now?: Date }) {
     <Shell asOf={index?.asOf} live={live}>
       {error && <p className="sub" role="alert">The data didn't load: {error}. Try reloading.</p>}
       {!index && !error && <Skeleton />}
-      {index && route === "weekend" && <Weekend index={index} model={model} now={now} />}
+      {index && route === "weekend" && <Weekend index={index} model={model} now={now} strat={strat} />}
       {index && route === "replay" && (slug ? <Replay key={slug} slug={slug} index={index} /> : <SeasonBrowser index={index} />)}
       {index && route === "about" && (how ? <HowWeKnow data={how} /> : <Skeleton />)}
       {index && route === "race" && <Race index={index} />}

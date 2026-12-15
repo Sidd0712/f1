@@ -3,15 +3,20 @@ import { TrackOutline } from "./SeasonBrowser";
 import "./weekend.css";
 
 export type Profile = { races: number; years: number[]; laps: number; stops: Record<string, number>; plans: { seq: string; stops: number; share: number; stints: number[] }[] };
-const NAME: Record<string, string> = { S: "Soft", M: "Medium", H: "Hard", I: "Inter", W: "Wet" };
-const COLOR: Record<string, string> = { S: "var(--soft)", M: "var(--med)", H: "var(--hard)", I: "var(--inter)", W: "var(--wet)" };
+export const NAME: Record<string, string> = { S: "Soft", M: "Medium", H: "Hard", I: "Inter", W: "Wet" };
+export const COLOR: Record<string, string> = { S: "var(--soft)", M: "var(--med)", H: "var(--hard)", I: "var(--inter)", W: "var(--wet)" };
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 const plain = (n: string) => n.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
+export function findProfile(data: Record<string, Profile>, initial: { circuit: string; location: string; circuitId?: string | null }, locations: Record<string, string>): string | undefined {
+  if (data[initial.circuit]) return initial.circuit;
+  return Object.keys(data).find((n) => locations[n] && [initial.circuitId ?? "", initial.location].some((v) => v && plain(locations[n]) === plain(v)));
+}
+
 export function Lab({ data, initial, locations }: { data: Record<string, Profile>; initial?: { circuit: string; location: string; circuitId?: string | null }; locations: Record<string, string> }) {
   const names = Object.keys(data).sort((a, b) => a.localeCompare(b));
-  const start = initial ? (data[initial.circuit] ? initial.circuit : names.find((n) => locations[n] && [initial.circuitId ?? "", initial.location].some((v) => v && plain(locations[n]) === plain(v)))) : undefined;
+  const start = initial ? findProfile(data, initial, locations) : undefined;
   const [circ, setCirc] = useState(start ?? names[0]);
   const p = data[circ];
   return (

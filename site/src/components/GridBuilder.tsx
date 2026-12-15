@@ -1,26 +1,52 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import type { Entry, PodiumModel } from "../model/podium";
-import { Car } from "./Car";
-import { ValuePair } from "./ValuePair";
+import { teamSprite } from "./sprites";
 import "./grid.css";
 
 type Colors = Record<string, { color: string; accent: string }>;
 const GREY = { color: "#888888", accent: "#444444" };
 
+// The plate is a top-down render of a 22-slot grid. World metres: x -6..186 left to right, y +22 (pit wall side) .. -14 (grass).
+// P1's box front sits at x 172 on the upper lane; each slot is 8 m further back, lanes alternate 4 m either side of the centre line.
+const W = 192, H = 36;
+const fx = (i: number) => 172 - 8 * i;
+const fy = (i: number) => (i % 2 ? -4 : 4);
+const SLOT_W = 15.2, SLOT_H = 4.4; // button covers the chip and the car
+const slotStyle = (i: number) => ({ left: `${((fx(i) + 0.6 - SLOT_W + 6) / W) * 100}%`, top: `${((22 - fy(i) - SLOT_H / 2) / H) * 100}%` });
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const pts = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v) < 1 ? Math.abs(v).toFixed(1) : Math.round(Math.abs(v))}`;
+
 export function GridBuilder({ model, entries, colors, mobility, children }: { model: PodiumModel; entries: Entry[]; colors: Colors; mobility: number | null; children?: ReactNode }) {
   const start = useMemo(() => [...entries].sort((a, b) => a.grid - b.grid), [entries]);
   const [order, setOrder] = useState(start);
   const [sel, setSel] = useState<number | null>(null);
-  const [note, setNote] = useState("Tap a car, then tap another slot to swap them.");
+  const [note, setNote] = useState("Tap a car, then another, to swap their slots.");
   const [focus, setFocus] = useState(0);
   const placed = useMemo(() => order.map((e, i) => ({ ...e, grid: i + 1, gap: null })), [order]);
   const preds = useMemo(() => model.predict(placed, mobility), [model, placed, mobility]);
   const factors = useMemo(() => model.explain(placed, focus, mobility), [model, placed, focus, mobility]);
   const top = Math.max(...factors.map((f) => Math.abs(f.pts)), 1e-9);
   const fd = placed[focus];
+  const fp = preds[focus];
+  const fc = colors[fd.driver] ?? GREY;
   const total = preds.reduce((a, p) => a + p.p, 0);
+  const stage = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; l: number; moved: boolean } | null>(null);
+
+  // open on the front of the grid
+  useEffect(() => {
+    const s = stage.current;
+    if (!s) return;
+    const toFront = () => { s.scrollLeft = s.scrollWidth; };
+    toFront();
+    const img = s.querySelector("img");
+    img?.addEventListener("load", toFront);
+    return () => img?.removeEventListener("load", toFront);
+  }, []);
 
   const tap = (i: number) => {
+    if (drag.current?.moved) return;
     setFocus(i);
     if (sel === null) return setSel(i);
     if (sel !== i) {
@@ -29,63 +55,89 @@ export function GridBuilder({ model, entries, colors, mobility, children }: { mo
       const moved = next[i].driver;
       const after = model.predict(next.map((e, k) => ({ ...e, grid: k + 1, gap: null })), mobility);
       setOrder(next);
-      setNote(`${moved} to P${i + 1}: podium chance now ${Math.round(after[i].p * 100)}%. Everyone else rebalances so the field still adds up to 3.`);
+      setNote(`${moved} to P${i + 1}: podium chance now ${pct(after[i].p)}. Everyone else rebalances so the field still adds up to 3.`);
     }
     setSel(null);
   };
 
   return (
     <div className="gbw">
-      <div className="track">
-        <div className="cheq" aria-hidden="true" />
-        <div className="gg" role="list" aria-label="Starting grid">
-          {order.map((e, i) => {
-            const c = colors[e.driver] ?? GREY;
-            const p = preds[i];
-            return (
-              <div role="listitem" key={e.driver} className="cell">
-                <button
-                  className={`slot${sel === i ? " sel" : ""}`}
-                  data-code={e.driver}
-                  aria-pressed={sel === i}
-                  aria-label={`P${i + 1} ${e.driver}, podium chance ${Math.round(p.p * 100)}%, grid slot alone ${Math.round(p.baseline * 100)}%`}
-                  onClick={() => tap(i)}
-                  onKeyDown={(ev) => ev.key === "Escape" && setSel(null)}
-                >
-                  <span className="n">P{i + 1}</span>
-                  <span className="carbox"><Car className="car" color={c.color} accent={c.accent} /></span>
-                  <span className="code" style={{ borderLeftColor: c.color }}>{e.driver}</span>
-                  <ValuePair model={p.p} base={p.baseline} />
-                </button>
-              </div>
-            );
-          })}
+      <div className="gview">
+        <div
+          className="stage"
+          ref={stage}
+          onPointerDown={(e) => { if (e.pointerType === "mouse") drag.current = { x: e.clientX, l: e.currentTarget.scrollLeft, moved: false }; }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d) return;
+            if (Math.abs(e.clientX - d.x) > 6) d.moved = true;
+            if (d.moved) e.currentTarget.scrollLeft = d.l - (e.clientX - d.x);
+          }}
+          onPointerUp={() => setTimeout(() => (drag.current = null))}
+          onPointerLeave={() => (drag.current = null)}
+        >
+          <div className="plate" role="list" aria-label="Starting grid">
+            <img src={`${import.meta.env.BASE_URL}img/grid/plate.jpg`} alt="" draggable={false} />
+            {order.slice(0, 22).map((e, i) => {
+              const c = colors[e.driver] ?? GREY;
+              const p = preds[i];
+              return (
+                <motion.div role="listitem" key={e.driver} className="cell" layout transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }} style={slotStyle(i)}>
+                  <button
+                    className={`slot${sel === i ? " sel" : ""}${focus === i ? " focus" : ""}`}
+                    data-code={e.driver}
+                    aria-pressed={sel === i}
+                    aria-label={`P${i + 1} ${e.driver}, podium chance ${pct(p.p)}, grid slot alone ${pct(p.baseline)}`}
+                    onClick={() => tap(i)}
+                    onKeyDown={(ev) => ev.key === "Escape" && setSel(null)}
+                  >
+                    <span className="chip"><i style={{ background: c.color }} /><b>{e.driver}</b><span>{pct(p.p)}</span></span>
+                    <img className="car" src={teamSprite(e.team)} alt="" draggable={false} />
+                  </button>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
+        <div className="detail glass" aria-live="polite">
+          <div className="who">
+            <span className="ring" style={{ ["--tc" as string]: fc.color }}>{fd.driver}</span>
+            <span><b>P{focus + 1}</b><span>{fd.team}</span></span>
+          </div>
+          <div className="split">
+            <div><span>Podium chance</span><b>{pct(fp.p)}</b></div>
+            <div><span>P{focus + 1} slot alone</span><b>{pct(fp.baseline)}</b></div>
+          </div>
+        </div>
+        <p className="hint">Drag or scroll sideways for the back of the grid</p>
       </div>
-      <aside className="panel whatif">
-        <div className="ph">
-          <h2>Your what-if</h2>
-          <button className="ghost" onClick={() => { setOrder(start); setSel(null); setFocus(0); setNote("Back to the starting grid."); }}>Reset grid</button>
+
+      <div className="whatif">
+        <div className="wi-a">
+          <div className="ph">
+            <h2>Your what-if</h2>
+            <button className="ghost" onClick={() => { setOrder(start); setSel(null); setFocus(0); setNote("Back to the starting grid."); }}>Reset grid</button>
+          </div>
+          <p className="note">{note}</p>
+          <div className="total"><span>Field total</span><b>{total.toFixed(2)} podium places</b></div>
+          <p className="legend">The number by each car is our podium chance. Tap any car to see why.</p>
         </div>
-        <p className="note" aria-live="polite">{note}</p>
-        <p className="legend">Bold is our podium chance. Grey is what that grid slot alone has given since 2019.</p>
-        <div className="total"><span>Field total</span><b>{total.toFixed(2)} podium places</b></div>
         <section className="why" aria-label={`Why ${fd.driver}`}>
-          <h3>Why {fd.driver} is on {Math.round(preds[focus].p * 100)}%</h3>
+          <h3>Why {fd.driver} is on {pct(fp.p)}</h3>
           <p className="whyline">{model.why(placed, focus, mobility)}</p>
           <ul>
             {factors.map((f) => (
               <li key={f.key}>
                 <span className="fl">{f.detail}</span>
                 <span className="fb"><i className={f.pts >= 0 ? "up" : "dn"} style={{ width: `${(Math.abs(f.pts) / top) * 50}%` }} /></span>
-                <b className={f.pts >= 0 ? "up" : "dn"}>{f.pts >= 0 ? "+" : "−"}{Math.abs(f.pts) < 1 ? Math.abs(f.pts).toFixed(1) : Math.round(Math.abs(f.pts))}</b>
+                <b className={f.pts >= 0 ? "up" : "dn"}>{pts(f.pts)}</b>
               </li>
             ))}
           </ul>
-          <p className="legend">Points of podium chance each factor adds or takes away compared with an average car in this field. Tap any car to see its breakdown.</p>
+          <p className="legend">Points of podium chance each factor adds or takes away compared with an average car in this field.</p>
         </section>
         {children}
-      </aside>
+      </div>
     </div>
   );
 }

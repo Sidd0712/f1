@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadMeta, loadResult, type SiteIndex } from "../data";
 import { summarize, type SeasonSummary } from "../weekend/season";
-import { TrackOutline } from "./SeasonBrowser";
+import { Hero } from "../components/Hero";
 import { Skeleton } from "../components/Skeleton";
 import { formatDay } from "../components/Shell";
 import "./season.css";
@@ -28,22 +28,26 @@ export function SeasonWrap({ index }: { index: SiteIndex }) {
   const pc = (a: number, b: number) => `${Math.round((100 * a) / Math.max(b, 1))}%`;
 
   return (
-    <section className="wrap">
-      <div className="hero" style={{ ["--tc" as string]: lastWin?.color ?? "var(--red)" }}>
-        <TrackOutline circuit={lastRace?.circuit ?? ""} className="hero-track" />
-        <div className="hero-copy">
-          <span className="kicker">Season {year} · {races.length} races in the data</span>
-          <h1 className="ev">Season wrap</h1>
-          {lastRace && lastWin && (
-            <p className="hero-sub">Last race in the data: <b>{lastRace.race}</b>, {formatDay(lastRace.date)}, won by <b style={{ color: lastWin.color }}>{lastWin.winner}</b>.</p>
-          )}
-          <div className="row">
-            <a className="btn" href="#/replay">Replay any race</a>
-            <a className="ghost" href="#/lab">Strategy Lab</a>
+    <section className="wrap wk">
+      <Hero
+        circuit={lastRace?.circuit ?? ""}
+        title="Season wrap"
+        subtitle={`Season ${year} · ${races.length} races in the data`}
+        aside={
+          <div className="glass">
+            {lastRace && lastWin ? (
+              <p className="hero-sub2">Last race in the data: <b>{lastRace.race}</b>, {formatDay(lastRace.date)}, won by <b>{lastWin.winner}</b>.</p>
+            ) : (
+              <p className="hero-sub2">Every race of {year} is in the data.</p>
+            )}
+            <div className="row">
+              <a className="btn" href="#/replay">Replay any race</a>
+              <a className="ghost" href="#/lab">Strategy Lab</a>
+            </div>
           </div>
-        </div>
-      </div>
-
+        }
+      />
+      <div className="wrapx wbody">
       {failed && <p className="sub" role="alert">Couldn't load this season's results. Try reloading.</p>}
       {!sum && !failed && <Skeleton label="Loading the season" />}
 
@@ -89,6 +93,7 @@ export function SeasonWrap({ index }: { index: SiteIndex }) {
           </p>
         </>
       )}
+      </div>
     </section>
   );
 }

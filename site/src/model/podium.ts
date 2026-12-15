@@ -116,6 +116,12 @@ export class PodiumModel {
     return hit ? num(hit.CircuitMobility) : null;
   }
 
+  /** average circuit mobility across every circuit in the bundle */
+  mobilityAvg(): number | null {
+    const v = this.b.circuits.map((c) => num(c.CircuitMobility)).filter((x): x is number => x !== null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  }
+
   reason(driver: string, team: string, up: boolean): string {
     const d = this.drivers.get(driver);
     const edge = d ? num(d.DriverEdge) : null;

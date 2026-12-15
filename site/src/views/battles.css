@@ -4,14 +4,14 @@
 .bc-tally b { color: var(--ink); font-weight: 600; }
 .bc-sc { display: flex; flex-direction: column; gap: 2px; background: #2a2410; border: 1px solid var(--amber); color: var(--amber); padding: 8px 12px; font-size: 14px; }
 .bc-sc span { font-size: 12px; color: var(--ink); }
-.bc { background: var(--card); border: 1px solid var(--edge); border-left: 4px solid var(--line); border-radius: 3px; animation: rise .35s var(--ease) both; }
+.bc { background: var(--card); border: 1px solid var(--edge); border-left: 4px solid var(--line); border-radius: 16px; animation: rise .35s var(--ease) both; }
 .bc-row { display: flex; align-items: stretch; }
 .bc-main { flex: 1; min-width: 0; background: none; border: 0; text-align: left; padding: 10px 4px 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
 .bc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .bc-pair { font-size: 19px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
 .bc-pair small { font-size: 13px; color: var(--dim); font-weight: 600; }
 .bc-pair i { font-style: normal; color: var(--dim); font-weight: 400; }
-.bc-gap { font-family: var(--mono); font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.bc-gap { font-family: var(--mono); font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
 .bc-head { font-size: 16px; font-weight: 600; }
 .bc.pass .bc-head { color: var(--amber); }
 .bc.paused .bc-head { color: var(--dim); }
@@ -22,7 +22,7 @@
 .bc-pin { width: 44px; flex: 0 0 44px; background: none; border: 0; cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; }
 .bc-more { border-top: 1px solid var(--line); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .bc-more p { margin: 4px 0 0; color: var(--dim); }
-.bc-label { color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 4px; }
+.bc-label { color: var(--dim); font-size: 12px; letter-spacing: 0.08em; margin-top: 4px; }
 .bc-bar { display: flex; align-items: center; gap: 8px; }
 .bc-bar > span:first-child { width: 40px; color: var(--dim); }
 .bc-bar > span:last-child { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -36,7 +36,7 @@
 .bc-switch b { color: var(--ink); }
 .bc-switch button { min-height: 36px; padding: 0 10px; font-size: 12px; }
 .feedlost { background: #2a1210; border: 2px solid var(--redtext); color: var(--redtext); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
-.feedlost b { font-weight: 900; font-size: 16px; letter-spacing: 0.04em; }
+.feedlost b { font-weight: 600; font-size: 16px; letter-spacing: 0.04em; }
 .feedlost span { font-size: 13px; color: var(--ink); }
 .lapnow.lost b { color: var(--redtext); }
 .mybs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }

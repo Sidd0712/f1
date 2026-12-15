@@ -1,46 +1,55 @@
-.gbw { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
-.track { background: linear-gradient(90deg, #26272c, #30313a 50%, #26272c); border-left: 10px solid; border-right: 10px solid;
-  border-image: repeating-linear-gradient(180deg, #c40000 0 18px, #eee 18px 36px) 10; padding: 12px 22px 16px; }
-.cheq { height: 10px; margin-bottom: 10px; background-image: repeating-linear-gradient(90deg, #fff 0 10px, #111 10px 20px), repeating-linear-gradient(90deg, #111 0 10px, #fff 10px 20px);
-  background-size: 100% 5px; background-position: 0 0, 0 5px; background-repeat: no-repeat; }
-.gg { display: grid; grid-template-columns: 1fr 1fr; column-gap: 34px; row-gap: 2px; }
-.cell:nth-child(even) { margin-top: 18px; }
-.slot { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px 0 36px; background: none; border: none;
-  border-top: 2px solid #ffffffc0; text-align: left; cursor: pointer; }
-.slot:hover { background: #ffffff0a; }
-.slot.sel { background: #e6c34a22; outline: 2px solid var(--amber); }
-.slot .n { position: absolute; left: 4px; top: 6px; font-weight: 900; font-style: italic; color: #ffffffd8; font-size: 14px; }
-.slot .carbox { position: relative; width: 48px; height: 20px; flex: none; }
-.slot .car { position: absolute; left: 15px; top: -14px; width: 18px; height: 48px; transform: rotate(-90deg); }
-.slot .code { font-weight: 900; letter-spacing: .04em; border-left: 3px solid; padding-left: 6px; }
-.slot .vp { margin-left: auto; }
-.whatif .ph { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-.whatif h2 { margin: 0; font-size: 15px; }
-.whatif .note { padding: 12px 14px 0; margin: 0; line-height: 1.5; color: #d0d0da; }
-.whatif .legend { padding: 8px 14px 12px; margin: 0; color: var(--dim); font-size: 13px; }
-.whatif .total { display: flex; justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--dim); }
-.whatif .total b { color: var(--ink); }
-.ghost:hover { border-color: var(--dim); background: #ffffff0a; }
-.ghost { border-radius: 3px; transition: border-color .2s, background-color .2s; background: none; border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; min-height: 40px; font-weight: 700; }
-@media (max-width: 820px) {
-  .gbw { grid-template-columns: 1fr; }
-  .track { padding: 10px 10px 14px; }
-  .gg { column-gap: 12px; }
-  .slot { padding-left: 38px; gap: 6px; }
-  .slot .carbox { display: none; }
-}
-.slot .vp { gap: 8px; }
-.slot .vp b { font-size: 15px; }
-.why { border-top: 1px solid var(--line); padding: 10px 14px 4px; }
-.why h3 { margin: 0 0 4px; font-size: 14px; }
-.why .whyline { margin: 0 0 8px; color: #d0d0da; line-height: 1.45; font-size: 13px; }
-.why ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.why li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 38px; align-items: center; gap: 8px; font-size: 13px; }
-.why .fb { position: relative; height: 8px; background: #ffffff10; }
-.why .fb i { position: absolute; top: 0; bottom: 0; }
+.gbw { display: grid; grid-template-columns: minmax(0, 1fr); }
+.gview { position: relative; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #1b1c1f; }
+.stage { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: #444 transparent; cursor: grab; overscroll-behavior-x: contain; }
+.stage:active { cursor: grabbing; }
+.plate { position: relative; height: min(78vh, 780px); aspect-ratio: 5760 / 1080; }
+.plate > img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.cell { position: absolute; width: calc(15.2 / 192 * 100%); height: calc(4.4 / 36 * 100%); }
+.slot { position: absolute; inset: 0; padding: 0; background: none; border: 0; cursor: pointer; border-radius: 8px; }
+.slot .car { position: absolute; right: 0; top: 9.1%; width: 47.4%; height: 81.8%; filter: drop-shadow(0 0 0 transparent); transition: filter .25s, transform .25s var(--ease); user-select: none; -webkit-user-drag: none; }
+.slot .chip { position: absolute; right: 49%; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 999px;
+  background: #0d0e11c4; border: 1px solid #ffffff1f; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); white-space: nowrap; font-size: 13px; color: #fff; transition: background-color .2s, border-color .2s; }
+.slot .chip i { width: 8px; height: 8px; border-radius: 50%; }
+.slot .chip b { font-weight: 600; letter-spacing: .02em; }
+.slot .chip span { color: #ffffffb0; font-variant-numeric: tabular-nums; }
+.slot:hover .car { transform: translateX(2%); }
+.slot:hover .chip, .slot.focus .chip { border-color: #ffffff60; }
+.slot.sel .chip { background: #fff; color: #111; border-color: #fff; }
+.slot.sel .chip span { color: #111a; }
+.slot.sel .car { filter: drop-shadow(0 0 10px #ffffffaa); }
+.slot:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.gview .detail { position: absolute; left: 24px; top: 20px; width: 260px; z-index: 2; }
+.gview .detail .who { margin: 0; }
+.gview .detail .who b { display: block; font-size: 20px; font-weight: 500; }
+.gview .hint { position: absolute; right: 20px; bottom: 16px; margin: 0; padding: 7px 12px; border-radius: 999px; font-size: 12px; color: #ffffffc0; background: #0d0e11a8; border: 1px solid #ffffff1a; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: none; }
+
+.whatif { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 20px 32px 0; max-width: 1300px; width: 100%; margin: 0 auto; }
+.whatif > * { background: var(--card); border: 1px solid var(--edge); border-radius: 20px; }
+.whatif .ph { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.whatif h2 { margin: 0; font-size: 16px; font-weight: 500; }
+.whatif .note { padding: 14px 18px 0; margin: 0; line-height: 1.5; color: var(--body); }
+.whatif .legend { padding: 8px 18px 14px; margin: 0; color: var(--dim); font-size: 13px; }
+.whatif .total { display: flex; justify-content: space-between; padding: 12px 18px; margin-top: 12px; border-top: 1px solid var(--line); color: var(--dim); }
+.whatif .total b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.ghost { border-radius: 999px; transition: border-color .2s, background-color .2s; background: none; border: 1px solid #ffffff2a; padding: 8px 14px; cursor: pointer; min-height: 40px; font-weight: 500; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; }
+.ghost:hover { border-color: #ffffff66; background: #ffffff0d; }
+.why { padding: 14px 18px 4px; }
+.why h3 { margin: 0 0 4px; font-size: 16px; font-weight: 500; }
+.why .whyline { margin: 0 0 10px; color: var(--body); line-height: 1.45; font-size: 14px; }
+.why ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.why li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 42px; align-items: center; gap: 10px; font-size: 14px; }
+.why .fb { position: relative; height: 6px; border-radius: 3px; background: #ffffff10; }
+.why .fb i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
 .why .fb i.up { left: 50%; background: var(--green); animation: grow-x .6s var(--ease) both; transform-origin: left; }
 .why .fb i.dn { right: 50%; background: var(--red); animation: grow-x .6s var(--ease) both; transform-origin: right; }
-.why b { text-align: right; font-variant-numeric: tabular-nums; }
+.why b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
 .why b.up { color: var(--green); }
 .why b.dn { color: var(--redtext); }
-.why .legend { padding: 8px 0 6px; }
+.why .legend { padding: 10px 0 10px; }
+@media (max-width: 820px) {
+  .plate { height: 270px; }
+  .slot .chip { font-size: 11px; padding: 3px 7px 3px 6px; gap: 4px; }
+  .gview .detail { position: static; width: auto; margin: 12px; }
+  .gview .hint { display: none; }
+  .whatif { grid-template-columns: 1fr; padding: 12px 12px 0; }
+}

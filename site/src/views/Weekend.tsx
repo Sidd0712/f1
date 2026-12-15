@@ -1,9 +1,11 @@
 import { useState } from "react";
-import type { SiteIndex } from "../data";
-import type { PodiumModel } from "../model/podium";
+import type { CalendarEntry, SiteIndex } from "../data";
+import type { Entry, PodiumModel, Pred } from "../model/podium";
 import { GridBuilder } from "../components/GridBuilder";
+import { Hero } from "../components/Hero";
 import { formatDay } from "../components/Shell";
 import { TrackOutline } from "./SeasonBrowser";
+import { COLOR, NAME, findProfile, type Profile } from "./Lab";
 import { markWatched, weekendState } from "../weekend/state";
 import { SeasonWrap } from "./SeasonWrap";
 import "./weekend.css";
@@ -18,8 +20,11 @@ export function driverColors(index: SiteIndex): Colors {
 }
 
 const day = (iso: string | null) => (iso ? formatDay(iso.slice(0, 10)) : "");
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const GREY = "#888";
+const place = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function Weekend({ index, model, now = new Date() }: { index: SiteIndex; model: PodiumModel | null; now?: Date }) {
+export function Weekend({ index, model, now = new Date(), strat = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null }) {
   const [, bump] = useState(0);
   const st = weekendState(index.calendar, index.races, index.weekendGrid, now);
   const colors = driverColors(index);
@@ -27,18 +32,22 @@ export function Weekend({ index, model, now = new Date() }: { index: SiteIndex; 
   if (st.kind === "gate") {
     const r = st.gated;
     return (
-      <section>
-        <h1 className="ev">{r.location} <span>{r.race} · {formatDay(r.date)}</span></h1>
-        <div className="gate">
-          <div>
-            <h2>Haven't watched the {r.race} yet?</h2>
-            <p>Start at the grid and step through the race. Results, key moments and the podium stay hidden until you reach them.</p>
-            <div className="row">
-              <a className="btn" href={`#/replay/${r.slug}`}>Start at lap 0</a>
-              <button className="ghost" onClick={() => { markWatched(r.slug); bump((n) => n + 1); }}>I've seen it</button>
+      <section className="wk">
+        <Hero
+          circuit={r.circuit}
+          title={place(r.location)}
+          subtitle={`${r.race} · ${formatDay(r.date)}`}
+          aside={
+            <div className="glass gatecard">
+              <h2>Haven't watched the {r.race} yet?</h2>
+              <p>Start at the grid and step through the race. Results, key moments and the podium stay hidden until you reach them.</p>
+              <div className="row">
+                <a className="btn" href={`#/replay/${r.slug}`}>Start at lap 0</a>
+                <button className="ghost" onClick={() => { markWatched(r.slug); bump((n) => n + 1); }}>I've seen it</button>
+              </div>
             </div>
-          </div>
-        </div>
+          }
+        />
       </section>
     );
   }
@@ -46,56 +55,184 @@ export function Weekend({ index, model, now = new Date() }: { index: SiteIndex; 
   if (st.kind === "done") return <SeasonWrap index={index} />;
 
   const next = st.next;
-  const heading = (
-    <h1 className="ev">{next.location} <span>Round {next.round} · {next.race} · race {day(next.sessions.race)}</span></h1>
-  );
-  if (!model) return <section>{heading}<p className="sub">Loading the podium model…</p></section>;
-  const mobility = model.mobility(next.circuit, next.location);
-
-  if (st.kind === "grid")
+  const subtitle = `${next.circuit} · Round ${next.round} · ${next.race} · race ${day(next.sessions.race)}`;
+  if (!model)
     return (
-      <section>
-        {heading}
-        <p className="sub">Grid set. Tap a car, then another slot, to play what-if.</p>
-        <GridBuilder model={model} entries={st.grid.grid} colors={colors} mobility={mobility}>
-          <div className="trackcard">
-            <TrackOutline circuit={next.circuit} className="outline" />
-            <p className="howto">{next.circuit}. <a href="#/about">How sure are we?</a></p>
-          </div>
-        </GridBuilder>
+      <section className="wk">
+        <Hero circuit={next.circuit} title={place(next.location)} subtitle={subtitle} />
+        <p className="sub wrapx">Loading the podium model…</p>
       </section>
     );
 
-  const preds = model.predict(model.projectedGrid(), mobility);
+  const mobility = model.mobility(next.circuit, next.location);
+  const entries: Entry[] = st.kind === "grid" ? st.grid.grid : model.projectedGrid();
+  const preds = model.predict([...entries].sort((a, b) => a.grid - b.grid), mobility);
+  const fav = [...preds].sort((a, b) => b.p - a.p)[0];
   const disagree = [...preds].sort((a, b) => Math.abs(b.p - b.baseline) - Math.abs(a.p - a.baseline)).slice(0, 3);
+  const locations = Object.fromEntries(index.races.map((r) => [r.circuit, r.location]));
+  const profName = strat ? findProfile(strat, next, locations) : undefined;
+  const prof = profName && strat ? strat[profName] : undefined;
+  const set = st.kind === "grid";
+
   return (
-    <section>
-      {heading}
-      <p className="sub">Qualifying {day(next.sessions.quali)}. Here's where our podium read differs most from what recent grid spots alone would say.</p>
-      <div className="dis">
-        {disagree.map((p) => {
-          const diff = Math.round((p.p - p.baseline) * 100);
-          return (
-            <div className="dc" key={p.driver} data-testid="disagree" data-code={p.driver} style={{ borderTopColor: colors[p.driver]?.color ?? "#888", ["--tc" as string]: colors[p.driver]?.color ?? "#888" }}>
-              <div className="who"><b>{p.driver}</b><span>{p.team}</span></div>
-              <div className="nums">
-                <span className="big">{Math.round(p.p * 100)}%</span>
-                <span className={diff > 0 ? "up" : "dn"}>{diff > 0 ? "+" : ""}{diff} pts</span>
-                <small>grid alone {Math.round(p.baseline * 100)}%</small>
-              </div>
-              <p>{model.reason(p.driver, p.team, diff > 0)}</p>
-            </div>
-          );
-        })}
-      </div>
-      <h2 className="gh">Projected grid</h2>
-      <p className="sub">From each driver's last four qualifying spots, until the real grid is set. Tap cars to play what-if.</p>
-      <GridBuilder model={model} entries={model.projectedGrid()} colors={colors} mobility={mobility}>
-        <div className="trackcard">
-          <TrackOutline circuit={next.circuit} className="outline" />
-          <p className="howto">{next.circuit}. <a href="#/about">How sure are we?</a></p>
+    <section className="wk">
+      <Hero
+        circuit={next.circuit}
+        title={place(next.location)}
+        subtitle={subtitle}
+        aside={<Favourite p={fav} color={colors[fav.driver]?.color} set={set} />}
+        dock={disagree.map((p) => <Call key={p.driver} p={p} color={colors[p.driver]?.color} reason={model.reason(p.driver, p.team, p.p > p.baseline)} />)}
+      />
+
+      <section className="band" aria-labelledby="grid-h">
+        <div className="wrapx sh">
+          <div>
+            <h2 id="grid-h">{set ? "Starting grid" : "Projected grid"}</h2>
+            <p>
+              {set ? "Qualifying is done. " : `Qualifying ${day(next.sessions.quali)}. Until then, the order comes from each driver's last four qualifying spots. `}
+              Tap one car, then another, to swap their slots. The odds re-run on every move.
+            </p>
+          </div>
         </div>
-      </GridBuilder>
+        <GridBuilder model={model} entries={entries} colors={colors} mobility={mobility} />
+      </section>
+
+      <section className="band" aria-labelledby="circuit-h">
+        <div className="wrapx">
+          <div className="sh">
+            <div>
+              <h2 id="circuit-h">{next.circuit}</h2>
+              <p>How much the grid order moves here, and what the race usually looks like.</p>
+            </div>
+          </div>
+          <Circuit next={next} mobility={mobility} avg={model.mobilityAvg()} prof={prof} />
+        </div>
+      </section>
+
+      <section className="band" aria-labelledby="odds-h">
+        <div className="wrapx">
+          <div className="sh">
+            <div>
+              <h2 id="odds-h">Strategy and odds</h2>
+              <p>What has worked here before, and who the model puts on the podium from this grid.</p>
+            </div>
+          </div>
+          <div className="two">
+            <Plans prof={prof} />
+            <Podium preds={preds} colors={colors} />
+          </div>
+        </div>
+      </section>
     </section>
+  );
+}
+
+function Favourite({ p, color, set }: { p: Pred; color?: string; set: boolean }) {
+  return (
+    <div className="glass">
+      <div className="k"><span>Favourite for the podium</span><span>{set ? "from the real grid" : "projected grid"}</span></div>
+      <div className="who">
+        <span className="ring" style={{ ["--tc" as string]: color ?? GREY }}>{p.driver}</span>
+        <span><b>{p.team}</b> <span>starts P{p.grid}</span></span>
+      </div>
+      <div className="split">
+        <div><span>Model podium</span><b>{pct(p.p)}</b></div>
+        <div><span>P{p.grid} slot alone</span><b>{pct(p.baseline)}</b></div>
+      </div>
+    </div>
+  );
+}
+
+function Call({ p, color, reason }: { p: Pred; color?: string; reason: string }) {
+  const diff = Math.round((p.p - p.baseline) * 100);
+  return (
+    <div className="glass dc" data-testid="disagree" data-code={p.driver}>
+      <div className="k"><span>{diff > 0 ? "Beats" : "Trails"} the grid slot</span><span>grid alone {pct(p.baseline)}</span></div>
+      <span className="big">{pct(p.p)}<small className={diff > 0 ? "up" : "dn"}>{diff > 0 ? "+" : ""}{diff} pts</small></span>
+      <div className="who">
+        <span className="ring" style={{ ["--tc" as string]: color ?? GREY }}>{p.driver}</span>
+        <span><b>{p.team}</b> <span>P{p.grid}</span></span>
+      </div>
+      <p>{reason}</p>
+    </div>
+  );
+}
+
+function Circuit({ next, mobility, avg, prof }: { next: CalendarEntry; mobility: number | null; avg: number | null; prof?: Profile }) {
+  const ratio = mobility != null && avg ? mobility / avg : null;
+  const stops = prof ? Object.entries(prof.stops).sort((a, b) => b[1] - a[1])[0] : undefined;
+  const plan = prof?.plans[0];
+  return (
+    <div className="trackgrid">
+      <div className="map">
+        <TrackOutline circuit={next.circuit} className="outline" />
+      </div>
+      <div className="facts">
+        {ratio != null && (
+          <div className="fact">
+            <span className="k">Overtaking here</span>
+            <b className="big">{ratio.toFixed(1)}<small>× avg</small></b>
+            <p>{ratio >= 1.1 ? "Grid order moves more here than at most tracks, so a bad start can be undone." : ratio <= 0.9 ? "Grid order moves less here than at most tracks, so qualifying matters more." : "About as much movement through the field as an average track."}</p>
+          </div>
+        )}
+        {prof && (
+          <div className="fact">
+            <span className="k">Race distance</span>
+            <b className="big">{prof.laps}<small>laps</small></b>
+            <p>{prof.races} races here in our data, {prof.years[0]}–{prof.years[1]}.</p>
+          </div>
+        )}
+        {stops && (
+          <div className="fact">
+            <span className="k">Usual stops</span>
+            <b className="big">{stops[0]}<small>stop{stops[0] === "1" ? "" : "s"}</small></b>
+            <p>{pct(stops[1])} of top-10 finishers.</p>
+          </div>
+        )}
+        {plan && (
+          <div className="fact">
+            <span className="k">Most used plan</span>
+            <b className="mid">{plan.seq.split("-").map((c) => NAME[c] ?? c).join(" → ")}</b>
+            <p>{pct(plan.share)} of top-10 finishers.</p>
+          </div>
+        )}
+        {ratio == null && !prof && <p className="sub">No history for this circuit in our data yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+function Plans({ prof }: { prof?: Profile }) {
+  return (
+    <div className="panel">
+      <div className="ph"><h2>Plans that worked here</h2>{prof && <span className="meta">{prof.laps} laps</span>}</div>
+      {!prof && <p className="sub pad">No past races at this circuit in our data. The <a href="#/lab">Strategy Lab</a> has every other track.</p>}
+      {prof?.plans.slice(0, 4).map((pl) => (
+        <div className="plan" key={pl.seq}>
+          <div className="plan-h"><b>{pl.seq.split("-").map((c) => NAME[c] ?? c).join(" → ")}</b><span>{pct(pl.share)} of top-10 finishers</span></div>
+          <div className="stints" aria-hidden="true">
+            {pl.stints.map((len, i) => <i key={i} style={{ flex: len, background: COLOR[pl.seq.split("-")[i]] ?? "var(--dim)" }}>{Math.round(len)}</i>)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Podium({ preds, colors }: { preds: Pred[]; colors: Colors }) {
+  const top = [...preds].sort((a, b) => b.p - a.p).slice(0, 8);
+  return (
+    <div className="panel">
+      <div className="ph"><h2>Podium chances</h2><span className="meta">tick = grid slot alone</span></div>
+      <ul className="podlist">
+        {top.map((p) => (
+          <li key={p.driver}>
+            <span className="who"><i style={{ background: colors[p.driver]?.color ?? GREY }} /><b>{p.driver}</b><small>P{p.grid}</small></span>
+            <span className="bar"><i style={{ width: pct(p.p) }} /><em style={{ left: pct(p.baseline) }} /></span>
+            <b className="v">{pct(p.p)}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
