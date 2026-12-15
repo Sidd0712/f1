@@ -138,9 +138,10 @@ def _slug(year, rnd):
     return f"{int(year)}-{int(rnd):02d}"
 
 
-def build(prior, results, ledger, calendar=None):
-    """scorecard.json: graded races, season totals and a calibration table. ledger: list of frozen entries (dicts)."""
-    entries = _backtest_races(prior, results)
+def build(prior, results, ledger, backtest=None):
+    """scorecard.json: graded races, season totals and a calibration table. ledger: list of frozen entries (dicts).
+    backtest: ready-made backtest entries to use instead of deriving them from prior."""
+    entries = {(e["year"], e["round"]): dict(e, source="backtest") for e in backtest} if backtest is not None else _backtest_races(prior, results)
     for e in ledger:
         entries[(e["year"], e["round"])] = dict(e, source="frozen")
     fin = {}

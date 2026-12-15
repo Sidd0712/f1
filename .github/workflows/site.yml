@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-    paths: ["site/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "site_export/**", ".github/workflows/site.yml"]
   schedule:
     - cron: "17 6 * * 1"
 
@@ -36,6 +36,10 @@ jobs:
           mkdir -p site/public/data
           databricks fs cp -r dbfs:/Volumes/workspace/default/f1_data/site_data site/public/data --overwrite
           test -f site/public/data/index.json
+      - name: Scorecard fallback (until the export writes scorecard.json)
+        run: |
+          pip install --quiet pandas numpy
+          python3 -m site_export.scorecard_from_site site/public/data
       - name: Build
         working-directory: site
         run: |
