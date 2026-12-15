@@ -1,0 +1,18 @@
+.labtabs { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 14px; border-radius: 999px; background: #ffffff12; border: 1px solid #ffffff1f; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.labtabs a { padding: 7px 14px; border-radius: 999px; color: #ffffffc0; text-decoration: none; font-size: 13px; font-weight: 500; transition: color .2s, background-color .2s; }
+.labtabs a:hover { color: #fff; background: #ffffff14; }
+.labtabs a.on { color: #111; background: #fff; }
+.glpick .labtabs { display: flex; margin: 0 0 4px; background: #0d0e1166; }
+.glpick .labtabs a { flex: 1; text-align: center; }
+.gl .glpick { display: grid; gap: 10px; }
+.gl .glpick select, .placer select { width: 100%; border-radius: 12px; background: #0d0e1199; border: 1px solid #ffffff2a; color: var(--ink); padding: 10px; font-family: inherit; font-size: 15px; min-height: 44px; }
+.placer select { width: auto; background: var(--panel2); margin-left: 6px; }
+.gl .glpick p { margin: 0; }
+.gltools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.placer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; color: var(--dim); }
+.placer .btn { min-height: 44px; }
+.placer .btn:disabled { opacity: .4; cursor: default; }
+.wkgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.seg .ghost { border: 1px solid #ffffff2a; border-radius: 999px; padding: 8px 16px; min-height: 44px; background: none; color: var(--ink); font-weight: 500; cursor: pointer; }
+.seg .ghost:hover { border-color: #ffffff66; background: #ffffff0d; }

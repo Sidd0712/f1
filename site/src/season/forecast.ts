@@ -1,0 +1,57 @@
+import type { CalendarEntry } from "../data";
+import type { Entry, PodiumModel, Pred } from "../model/podium";
+import type { WeekendGrid } from "../weekend/state";
+import { AT_RISK, TESTING, raceEnd } from "./calendar";
+
+/** how much the call for a race rests on: last season's form, or this weekend's real grid */
+export type Basis = "form" | "grid" | "done";
+export type RaceCall = { race: CalendarEntry; basis: Basis; atRisk: boolean; preds: Pred[]; top: Pred[]; mobility: number | null };
+
+export function basisFor(c: CalendarEntry, grid: WeekendGrid | null | undefined, now: Date): Basis {
+  if ((raceEnd(c) ?? Infinity) <= now.getTime()) return "done";
+  if (grid && grid.year === c.year && grid.round === c.round && grid.grid.length) return "grid";
+  return "form";
+}
+
+export function raceCall(model: PodiumModel, c: CalendarEntry, grid: WeekendGrid | null | undefined, now: Date, projected?: Entry[]): RaceCall {
+  const basis = basisFor(c, grid, now);
+  const entries = basis === "grid" ? grid!.grid : projected ?? model.projectedGrid();
+  const mobility = model.mobility(c.circuit, c.location);
+  const preds = model.predict([...entries].sort((a, b) => a.grid - b.grid), mobility);
+  return { race: c, basis, atRisk: (AT_RISK[c.year] ?? []).includes(c.circuitId ?? ""), preds, top: [...preds].sort((a, b) => b.p - a.p).slice(0, 3), mobility };
+}
+
+export function seasonCalls(model: PodiumModel, calendar: CalendarEntry[], year: number, grid: WeekendGrid | null | undefined, now: Date): RaceCall[] {
+  const projected = model.projectedGrid();
+  return calendar.filter((c) => c.year === year).sort((a, b) => a.round - b.round).map((c) => raceCall(model, c, grid, now, projected));
+}
+
+/** expected podiums over the races still to run: the sum of each race's podium chance */
+export function expectedPodiums(calls: RaceCall[]): { driver: string; team: string; podiums: number }[] {
+  const by = new Map<string, { driver: string; team: string; podiums: number }>();
+  for (const c of calls) {
+    if (c.basis === "done") continue;
+    for (const p of c.preds) {
+      const t = by.get(p.driver) ?? { driver: p.driver, team: p.team, podiums: 0 };
+      t.podiums += p.p;
+      by.set(p.driver, t);
+    }
+  }
+  return [...by.values()].sort((a, b) => b.podiums - a.podiums);
+}
+
+/** the season the 2027 page is about: the first one with a race still to run */
+export function aheadYear(calendar: CalendarEntry[], now: Date): number | null {
+  const left = calendar.filter((c) => (raceEnd(c) ?? -Infinity) > now.getTime()).map((c) => c.year);
+  return left.length ? Math.min(...left) : null;
+}
+
+export type Phase = { kind: "before"; days: number; from: string; place: string } | { kind: "testing" | "after"; from: string; place: string } | { kind: "none" };
+
+export function testingPhase(year: number, now: Date): Phase {
+  const t = TESTING[year];
+  if (!t) return { kind: "none" };
+  const from = Date.parse(t.from), to = Date.parse(t.to) + 864e5;
+  if (now.getTime() < from) return { kind: "before", days: Math.ceil((from - now.getTime()) / 864e5), from: t.from, place: t.place };
+  return { kind: now.getTime() < to ? "testing" : "after", from: t.from, place: t.place };
+}
