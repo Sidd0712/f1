@@ -3,11 +3,11 @@ import type { LapState, RaceMeta, SiteIndex } from "../data";
 import { raceChangers, type Laps } from "../replay/logic";
 import { Board, ChangerStrip } from "./Board";
 import { AlertsSetup } from "./AlertsSetup";
+import { liveUrl as url } from "../live";
 import "./weekend.css";
 import "./battles.css";
 
 type LiveState = { meta: RaceMeta; later: boolean; updatedAt: number | null; laps: Record<string, LapState> };
-const url = () => `${import.meta.env.BASE_URL}live/state.json`;
 
 export function Race({ index, every = 5000 }: { index: SiteIndex; every?: number }) {
   const [st, setSt] = useState<LiveState | null>(null);

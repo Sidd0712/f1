@@ -1,5 +1,6 @@
 """
-Future-race podium probability for the App: pure numpy/pandas, no Spark or Streamlit.
+Pre-race podium probability: pure numpy/pandas, used by live/serve.py and
+site_export/make_parity.py (the site runs the same model in site/src/model/podium.ts).
 
 Mirrors predict_field in notebooks/phase_3_podium.ipynb: logistic score on grid and
 recent form, shifted per race so the field's podium probabilities sum to 3, with an
@@ -10,12 +11,6 @@ import json
 
 import numpy as np
 import pandas as pd
-
-
-TEAM_COLORS = {
-    "Mercedes": "#27F4D2", "Ferrari": "#E80020", "McLaren": "#FF8000", "Red Bull Racing": "#3671C6", "Racing Bulls": "#6692FF",
-    "Aston Martin": "#229971", "Alpine": "#0093CC", "Williams": "#64C4FF", "Haas F1 Team": "#B6BABD", "Audi": "#52E252", "Cadillac": "#9aa0a6",
-}
 
 
 def norm3(z):
@@ -116,48 +111,3 @@ class FutureModel:
     @staticmethod
     def _ordinal(n):
         return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
-
-
-CSS = """
-<style>
-.fu-row{background:var(--surface,#17171C);border:1px solid var(--border,#2A2A32);border-left:5px solid var(--tc,#6b6b76);margin:.35rem 0}
-.fu-row.focus{border-color:var(--f1-red,#E10600);box-shadow:0 0 0 1px var(--f1-red,#E10600)}
-.fu-row summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:2.4rem 1fr 7.5rem;gap:.2rem .7rem;align-items:center;padding:.45rem .7rem}
-.fu-row summary::-webkit-details-marker{display:none}
-.fu-grid{font-weight:900;font-size:1.2rem;text-align:center}
-.fu-name b{letter-spacing:.03em}.fu-name span{display:block;color:var(--text-dim,#9A9AA5);font-size:.75rem}
-.fu-p{text-align:right;font-weight:900;font-size:1.35rem;font-variant-numeric:tabular-nums}
-.fu-p small{display:block;font-weight:400;font-size:.7rem;color:var(--text-dim,#9A9AA5)}
-.fu-bar{grid-column:2 / 4;height:.35rem;background:#1F1F26;position:relative}
-.fu-bar i{position:absolute;top:0;bottom:0;background:var(--tc,#6b6b76)}
-.fu-bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.8}
-.fu-detail{padding:.2rem .9rem .6rem 3.4rem;font-size:.8rem;color:var(--text-dim,#9A9AA5)}
-.fu-detail li{margin:.15rem 0}
-.fu-flag{display:inline-block;font-size:.62rem;font-weight:700;padding:0 .3rem;margin-left:.3rem;border:1px solid #FFD400;color:#FFD400;text-transform:uppercase}
-@media (max-width:640px){.fu-row summary{grid-template-columns:2rem 1fr 6rem;padding:.4rem .5rem}}
-</style>
-"""
-
-
-def render_results(rows, colors, names, focus=None):
-    import html as _h
-
-    out = []
-    for r in sorted(rows, key=lambda x: -x["p"]):
-        flags = ""
-        if r["new_team"]:
-            flags += '<span class="fu-flag">new team, wide range</span>'
-        if r["new_driver"]:
-            flags += '<span class="fu-flag">few races, wide range</span>'
-        why = "".join(f"<li>{_h.escape(b)}</li>" for b in r["why"])
-        color = colors.get(r["team"], "#6b6b76")
-        out.append(
-            f'<details class="fu-row{" focus" if focus == r["driver"] else ""}" style="--tc:{color}"><summary>'
-            f'<div class="fu-grid" title="Grid position">P{r["grid"]}</div>'
-            f'<div class="fu-name"><b>{_h.escape(r["driver"])}</b> {_h.escape(names.get(r["driver"], ""))}{flags}<span>{_h.escape(r["team"])}</span></div>'
-            f'<div class="fu-p">{r["p"] * 100:.0f}%<small>{r["lo"] * 100:.0f}&ndash;{r["hi"] * 100:.0f}% model range</small></div>'
-            f'<div class="fu-bar"><i style="left:{r["lo"] * 100:.1f}%;width:{max((r["hi"] - r["lo"]) * 100, 0.8):.1f}%;opacity:.45"></i>'
-            f'<u style="left:{r["p"] * 100:.1f}%" title="Model estimate"></u></div></summary>'
-            f'<div class="fu-detail"><ul>{why}<li>Grid-slot-only baseline: {r["baseline"] * 100:.0f}%.</li></ul></div></details>'
-        )
-    return "".join(out)

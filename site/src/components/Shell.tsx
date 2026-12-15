@@ -49,8 +49,10 @@ export function formatDay(iso: string) {
   return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-export function Shell({ asOf, children }: { asOf?: string; children: ReactNode }) {
+export function Shell({ asOf, live = false, children }: { asOf?: string; live?: boolean; children: ReactNode }) {
   const route = useRoute();
+  // the Race tab shows only where the laptop's live server answers (home Wi-Fi); #/race still opens by direct link for alert setup
+  const routes = ROUTES.filter((r) => r.path !== "race" || live);
   const link = (r: (typeof ROUTES)[number], text: string) => (
     <a key={r.path} href={`#/${r.path}`} aria-current={route === r.path ? "page" : undefined} className={route === r.path ? "on" : ""}>{text}</a>
   );
@@ -58,11 +60,11 @@ export function Shell({ asOf, children }: { asOf?: string; children: ReactNode }
     <>
       <header className="bar">
         <a className="brand" href="#/weekend"><i /><i />Race Intelligence</a>
-        <nav className="top" aria-label="Main">{ROUTES.map((r) => link(r, r.label))}</nav>
+        <nav className="top" aria-label="Main">{routes.map((r) => link(r, r.label))}</nav>
         {asOf && <div className="asof">Data as of <b>{formatDay(asOf)}</b></div>}
       </header>
       <main className="page">{children}</main>
-      <nav className="bottom" aria-label="Main">{ROUTES.map((r) => link(r, r.short))}</nav>
+      <nav className="bottom" aria-label="Main">{routes.map((r) => link(r, r.short))}</nav>
     </>
   );
 }

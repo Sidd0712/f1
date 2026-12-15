@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-import future as fu
+from live import podium_model as fu
 
 
 def make_model():
@@ -24,7 +24,6 @@ def test_future():
     assert out[0]["p"] > out[3]["p"] > 0
     assert out[4]["new_team"] and out[5]["new_driver"]
     assert all(o["lo"] <= o["p"] <= o["hi"] for o in out)
-    assert "<details" in fu.render_results(out, fu.TEAM_COLORS, {})
 
 
 if __name__ == "__main__":
