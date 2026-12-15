@@ -1,5 +1,5 @@
 self.addEventListener("push", (e) => {
-  const d = e.data ? e.data.json() : { title: "Race Intelligence", body: "", url: "./" };
+  const d = e.data ? e.data.json() : { title: "Undercut", body: "", url: "./" };
   e.waitUntil(self.registration.showNotification(d.title, { body: d.body, data: { url: d.url } }));
 });
 self.addEventListener("notificationclick", (e) => {

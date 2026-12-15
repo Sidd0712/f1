@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { Backdrop } from "./Hero";
 import "./shell.css";
 
 export const ROUTES = [
@@ -51,7 +52,7 @@ export function formatDay(iso: string) {
   return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-export function Shell({ asOf, live = false, ahead, children }: { asOf?: string; live?: boolean; ahead?: number | null; children: ReactNode }) {
+export function Shell({ asOf, live = false, ahead, backdrop, children }: { asOf?: string; live?: boolean; ahead?: number | null; backdrop?: string; children: ReactNode }) {
   const route = useRoute();
   // the Race tab shows only where the laptop's live server answers (home Wi-Fi); #/race still opens by direct link for alert setup
   const routes = ROUTES.filter((r) => r.path !== "race" || live);
@@ -61,14 +62,16 @@ export function Shell({ asOf, live = false, ahead, children }: { asOf?: string; 
     <a key={r.path} href={`#/${r.path}`} aria-current={route === r.path ? "page" : undefined} className={route === r.path ? "on" : ""}>{text}</a>
     );
   };
+  const flush = route === "weekend" || route === "season" || /^#\/lab\/grid/.test(window.location.hash);
   return (
     <div className="frame">
+      {backdrop && !flush && <Backdrop circuit={backdrop} />}
       <header className="bar">
-        <a className="brand" href="#/weekend"><i />Race Intelligence</a>
+        <a className="brand" href="#/weekend"><i />Undercut</a>
         <nav className="top" aria-label="Main">{routes.map((r) => link(r, r.label))}</nav>
         {asOf && <div className="asof">Data as of <b>{formatDay(asOf)}</b></div>}
       </header>
-      <main className={route === "weekend" || route === "season" || /^#\/lab\/grid/.test(window.location.hash) ? "page flush" : "page"}>{children}</main>
+      <main className={flush ? "page flush" : "page"}>{children}</main>
       <nav className="bottom" aria-label="Main">{routes.map((r) => link(r, r.short))}</nav>
     </div>
   );

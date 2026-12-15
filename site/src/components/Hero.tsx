@@ -16,3 +16,12 @@ export function Hero({ circuit, title, subtitle, aside, dock }: { circuit: strin
     </div>
   );
 }
+
+/** The same circuit photo as the hero, as a backdrop behind the top of any other page. */
+export function Backdrop({ circuit }: { circuit: string }) {
+  return (
+    <div className="backdrop" aria-hidden="true">
+      <img src={circuitPhoto(circuit).src} alt="" />
+    </div>
+  );
+}
