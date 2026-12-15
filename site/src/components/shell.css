@@ -1,5 +1,5 @@
-.frame { position: relative; max-width: 1360px; margin: 24px auto; background: var(--bg); border-radius: 28px; overflow: clip; box-shadow: 0 30px 80px #14161c47, 0 6px 18px #14161c2e; min-height: calc(100vh - 48px); }
-.bar { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 20px; padding: 0 24px; height: 76px; background: linear-gradient(180deg, #0d0e11b0, #0d0e1100); }
+.frame { position: relative; background: var(--bg); overflow: clip; min-height: 100vh; }
+.bar { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 20px; padding: 0 clamp(16px, 3vw, 40px); height: 76px; background: linear-gradient(180deg, #0d0e11b0, #0d0e1100); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; text-decoration: none; }
 .brand i { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--red) 0 5px, transparent 6px), #ffffff14; border: 1px solid #ffffff30; }
 nav.top { display: flex; gap: 6px; margin-left: auto; padding: 5px; border-radius: 999px; background: #ffffff12; border: 1px solid #ffffff1f; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
@@ -12,10 +12,10 @@ nav.top a.on { color: #111; background: #fff; }
 .page { padding: 96px 0 0; }
 .page.flush { padding-top: 0; }
 .page.flush > :first-child:not(.wk) { margin-top: 96px; }
-.page > section:not(.wk), .page > p, .page > .skel { max-width: 1300px; margin-left: auto; margin-right: auto; padding-left: 32px; padding-right: 32px; }
+.page > section:not(.wk), .page > p, .page > .skel { max-width: 1440px; margin-left: auto; margin-right: auto; padding-left: 32px; padding-right: 32px; }
 nav.bottom { display: none; }
 @media (max-width: 820px) {
-  .frame { margin: 0; border-radius: 0; min-height: 100vh; box-shadow: none; }
+
   .bar { height: 60px; padding: 0 14px; }
   nav.top, .asof { display: none; }
   nav.bottom { display: flex; position: fixed; bottom: 0; left: 0; right: 0; background: #0d0e11e6; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--edge); z-index: 6; padding-bottom: env(safe-area-inset-bottom); }

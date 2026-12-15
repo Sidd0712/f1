@@ -10,7 +10,7 @@
   --mono: "Inter Tight", system-ui, sans-serif;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --card: linear-gradient(180deg, #17181c, #131417);
-  --page: #dfe0e2;
+  --page: #0d0e11;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--page); color: var(--ink); font-family: "Inter Tight", system-ui, sans-serif; font-size: 15px; font-feature-settings: "tnum" 1, "ss01" 1; -webkit-font-smoothing: antialiased; }

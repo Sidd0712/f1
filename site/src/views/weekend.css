@@ -14,7 +14,7 @@
 .wk .gatecard h2 { margin: 0 0 6px; font-size: 22px; font-weight: 400; letter-spacing: -.01em; }
 .wk .dc .big small { font-size: 14px; }
 .wk .dc .who { margin-top: 6px; }
-.wrapx { max-width: 1300px; margin: 0 auto; padding: 0 32px; }
+.wrapx { max-width: 1440px; margin: 0 auto; padding: 0 32px; }
 .band { padding: 56px 0 0; }
 .band + .band { margin-top: 56px; border-top: 1px solid var(--line); }
 .sh { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
