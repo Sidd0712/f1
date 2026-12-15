@@ -37,6 +37,10 @@ export class PodiumModel {
     this.gapBySlot = new Map(Object.entries(this.m.gap_by_slot as Record<string, number>).map(([k, v]) => [Number(k), v]));
   }
 
+  get bundle(): PodiumBundle {
+    return this.b;
+  }
+
   slotRate(g: number): number {
     return this.slot.get(g) ?? Math.min(...this.slot.values());
   }

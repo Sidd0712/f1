@@ -6,6 +6,7 @@ import { nextRace } from "../data";
 import { FALLBACK, fullCalendar } from "../season/calendar";
 import { aheadYear, basisFor, expectedPodiums, seasonCalls, testingPhase } from "../season/forecast";
 import { markWatched, weekendState } from "../weekend/state";
+import { forecaster } from "../season/pace";
 import { Season } from "../views/Season";
 import { GridLab } from "../views/GridLab";
 import { Weekend } from "../views/Weekend";
@@ -35,7 +36,7 @@ test("next race crosses into the new season by date, not by round number", () =>
 
 test("every future race is a low-confidence call until its grid is set", () => {
   const cal = fullCalendar([abuDhabi]);
-  const calls = seasonCalls(model, cal, 2027, null, december);
+  const calls = seasonCalls(forecaster(model, null), cal, 2027, null, december);
   expect(calls).toHaveLength(24);
   expect(calls.every((c) => c.basis === "form")).toBe(true);
   expect(calls.every((c) => c.top.length === 3)).toBe(true);
@@ -46,7 +47,7 @@ test("every future race is a low-confidence call until its grid is set", () => {
 });
 
 test("expected podiums add up to three per race left", () => {
-  const calls = seasonCalls(model, fullCalendar([abuDhabi]), 2027, null, december);
+  const calls = seasonCalls(forecaster(model, null), fullCalendar([abuDhabi]), 2027, null, december);
   const total = expectedPodiums(calls).reduce((a, d) => a + d.podiums, 0);
   expect(total).toBeCloseTo(72, 6);
 });

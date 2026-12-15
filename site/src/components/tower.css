@@ -1,5 +1,5 @@
 .tower { width: 100%; border-collapse: collapse; }
-.tower th { font-size: 11px; color: var(--dim); font-weight: 700; letter-spacing: .08em; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.tower th { font-size: 11px; color: var(--dim); font-weight: 600; letter-spacing: .01em; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .tower td { height: var(--row); padding: 0 8px; border-bottom: 1px solid #ffffff08; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tower td.r { font-family: var(--mono); font-size: 13px; }
 .tower tbody tr { transition: background-color .25s; }

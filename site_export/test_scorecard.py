@@ -92,3 +92,15 @@ def test_export_does_not_refreeze_a_locked_race(tmp_path):
     assert s2["frozen"] is None
     card = json.loads((tmp_path / "b" / "scorecard.json").read_text(encoding="utf8"))
     assert card["pending"][0]["round"] == 22 and card["pending"][0]["frozenAt"] == "2026-11-20T12:00:00Z"
+
+
+def test_from_exported_site_folder(tmp_path):
+    from site_export import scorecard_from_site as sfs
+
+    ex.write_site_data(tables(), ex.calendar_from_jolpica(jolpica_payload()), str(tmp_path), "2026-11-16")
+    exported = json.loads((tmp_path / "scorecard.json").read_text(encoding="utf8"))
+    (tmp_path / "scorecard.json").unlink()
+    rebuilt = sfs.from_folder(tmp_path)
+    assert [r["slug"] for r in rebuilt["races"]] == [r["slug"] for r in exported["races"]]
+    a, b = rebuilt["races"][0], exported["races"][0]
+    assert a["picks"] == b["picks"] and a["hits"] == b["hits"] and abs(a["brier"] - b["brier"]) < 1e-3  # meta.json rounds to 4 dp

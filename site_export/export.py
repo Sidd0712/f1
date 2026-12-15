@@ -256,6 +256,13 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None):
         frozen = None
     if frozen and any((e["year"], e["round"]) == (frozen["year"], frozen["round"]) for e in ledger):
         frozen = None
+    # testing and practice pace for the season-ahead page; absent until the cars run
+    from site_export import pace as pc
+
+    team_of = {d["Driver"]: d["TeamKey"] for d in bundle["drivers"] if d.get("Current")}
+    pace = pc.pace_json(t.get("f1_session_pace"), calendar, dt.date.fromisoformat(as_of), team_of)
+    if pace:
+        _write(out / "pace.json", pace)
     # loaded only by the Scorecard page, never up front: it holds results
     _write(out / "scorecard.json", sc.build(prior, results, ledger + ([frozen] if frozen else [])))
     _write(out / "howweknow.json", how_we_know(t["f1_live_backtest"], t["f1_podium_backtest"], t["f1_battle_bands"]))

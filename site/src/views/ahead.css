@@ -2,8 +2,12 @@
 .basis { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: var(--body); white-space: nowrap; }
 .basis i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px #e6c34a26; }
 .basis.set i { background: var(--cyan); box-shadow: 0 0 0 3px #3ad6ff26; }
+.basis.mid i { background: #9fd36a; box-shadow: 0 0 0 3px #9fd36a26; }
+.basis.hi i { background: var(--green); box-shadow: 0 0 0 3px #3ddc8426; }
 .basis.done i { background: var(--dim); box-shadow: none; }
 .ahead .conf { margin: 6px 0 2px; font-size: 44px; font-weight: 300; letter-spacing: -.04em; line-height: 1.05; color: var(--amber); }
+.ahead .conf.mid { color: #9fd36a; }
+.cr .gapc { color: var(--cyantext); }
 .ahead .dc .big small { font-size: 15px; }
 
 .cars { display: grid; }

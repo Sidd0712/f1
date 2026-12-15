@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Shell, useHash, useRoute } from "./components/Shell";
-import { loadHowWeKnow, loadStrategy, loadIndex, loadPodium, type SiteIndex } from "./data";
+import { loadHowWeKnow, loadStrategy, loadIndex, loadPodium, loadPace, type SiteIndex } from "./data";
 import { HowWeKnow, type HowData } from "./views/HowWeKnow";
 import { Footer } from "./components/Footer";
 import { Skeleton } from "./components/Skeleton";
@@ -18,11 +18,13 @@ import { Season } from "./views/Season";
 import { GridLab } from "./views/GridLab";
 import { fullCalendar } from "./season/calendar";
 import { aheadYear } from "./season/forecast";
+import type { Pace } from "./season/pace";
 import "./app.css";
 
 export function App({ now = new Date() }: { now?: Date }) {
   const [index, setIndex] = useState<SiteIndex | null>(null);
   const [model, setModel] = useState<PodiumModel | null>(null);
+  const [pace, setPace] = useState<Pace | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [how, setHow] = useState<HowData | null>(null);
   const [strat, setStrat] = useState<Record<string, Profile> | null>(null);
@@ -36,18 +38,19 @@ export function App({ now = new Date() }: { now?: Date }) {
     loadIndex().then(setIndex, (e: Error) => setError(e.message));
     loadPodium().then((b) => setModel(new PodiumModel(b)), () => setModel(null));
     loadHowWeKnow().then(setHow, () => setHow(null));
+    loadPace().then(setPace, () => setPace(null));
     loadStrategy().then(setStrat, () => setStrat(null));
   }, []);
   return (
     <Shell asOf={index?.asOf} live={live} ahead={ahead} backdrop={index ? heroCircuit(index.calendar, index.races, index.weekendGrid, now) : undefined}>
       {error && <p className="sub" role="alert">The data didn't load: {error}. Try reloading.</p>}
       {!index && !error && <Skeleton />}
-      {index && route === "weekend" && <Weekend index={index} model={model} now={now} strat={strat} />}
+      {index && route === "weekend" && <Weekend index={index} model={model} now={now} strat={strat} pace={pace} />}
       {index && route === "replay" && (slug ? <Replay key={slug} slug={slug} index={index} /> : <SeasonBrowser index={index} />)}
       {index && route === "about" && (how ? <HowWeKnow data={how} /> : <Skeleton />)}
       {index && route === "race" && <Race index={index} />}
-      {index && route === "season" && <Season index={index} model={model} now={now} strat={strat} />}
-      {index && route === "lab" && labPage === "grid" && <GridLab index={index} model={model} now={now} strat={strat} pick={hash.split("/")[3]} />}
+      {index && route === "season" && <Season index={index} model={model} now={now} strat={strat} pace={pace} />}
+      {index && route === "lab" && labPage === "grid" && <GridLab index={index} model={model} now={now} strat={strat} pick={hash.split("/")[3]} pace={pace} />}
       {index && route === "lab" && labPage !== "grid" && (strat ? <Lab data={strat} initial={nextRace(fullCalendar(index.calendar), now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} /> : <Skeleton />)}
       {index && route === "scorecard" && <Scorecard index={index} now={now} />}
       <Footer />

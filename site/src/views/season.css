@@ -1,7 +1,7 @@
 
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .stat { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; }
-.stat .k { font-size: 11px; color: var(--dim); letter-spacing: .1em; font-weight: 700; }
+.stat .k { font-size: 11px; color: var(--dim); letter-spacing: .01em; font-weight: 600; }
 .stat b { font-size: 40px; font-weight: 500; line-height: 1.1; letter-spacing: -.04em; }
 .stat b em { font-style: normal; font-size: 20px; color: var(--dim); }
 .stat small { color: var(--dim); font-size: 13px; }

@@ -8,6 +8,7 @@ import { findProfile, type Profile } from "./Lab";
 import { Circuit, Plans, Podium, driverColors } from "./Weekend";
 import { fullCalendar, raceEnd } from "../season/calendar";
 import { basisFor } from "../season/forecast";
+import { forecaster, type Pace } from "../season/pace";
 import { BasisTag } from "./Season";
 import { LabTabs } from "./LabTabs";
 import "./weekend.css";
@@ -40,12 +41,15 @@ function saveGrid(key: string, order: Entry[] | null) {
 
 const renumber = (xs: Entry[]) => xs.map((e, i) => ({ ...e, grid: i + 1 }));
 
-export function GridLab({ index, model, now = new Date(), strat = null, pick }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null; pick?: string }) {
+export function GridLab({ index, model: baseModel, now = new Date(), strat = null, pick, pace = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null; pick?: string; pace?: Pace | null }) {
   const races = useMemo(() => fullCalendar(index.calendar).filter((c) => (raceEnd(c) ?? -Infinity) > now.getTime()).sort((a, b) => a.year - b.year || a.round - b.round), [index, now]);
   const race: CalendarEntry | undefined = races.find((c) => raceKey(c) === pick) ?? races[0];
   const key = race ? raceKey(race) : "";
   const real = index.weekendGrid && race && index.weekendGrid.year === race.year && index.weekendGrid.round === race.round ? index.weekendGrid.grid : null;
-  const base = useMemo(() => (model ? renumber(real ?? model.projectedGrid()) : []), [model, real]);
+  const fcFor = useMemo(() => (baseModel ? forecaster(baseModel, pace) : null), [baseModel, pace]);
+  const fc = fcFor && race ? fcFor(race) : null;
+  const model = fc?.model ?? null;
+  const base = useMemo(() => (fc ? renumber(real ?? fc.grid) : []), [fc, real]);
   const [order, setOrder] = useState<Entry[]>(base);
   const [note, setNote] = useState<string | undefined>();
   const [mover, setMover] = useState("");
@@ -88,7 +92,7 @@ export function GridLab({ index, model, now = new Date(), strat = null, pick }: 
   const locations = Object.fromEntries(index.races.map((r) => [r.circuit, r.location]));
   const profName = strat ? findProfile(strat, race, locations) : undefined;
   const prof = profName && strat ? strat[profName] : undefined;
-  const basis = basisFor(race, index.weekendGrid, now);
+  const basis = basisFor(race, index.weekendGrid, now, fc?.stage);
   const choose = (k: string) => { window.location.hash = `#/lab/grid/${k}`; };
 
   return (
@@ -109,7 +113,7 @@ export function GridLab({ index, model, now = new Date(), strat = null, pick }: 
               ))}
             </select>
             <BasisTag basis={basis} />
-            <p>{basis === "grid" ? "Starts from the real grid. Move anyone you like." : "No car has run yet, so the starting order is your call. The odds use each team's 2026 form."}</p>
+            <p>{basis === "grid" ? "Starts from the real grid. Move anyone you like." : basis === "practice" ? "Practice is in. The projected grid and the odds lean on this weekend's pace." : basis === "testing" ? "The projected grid and the odds blend last season's form with testing pace. The starting order is your call." : `No car has run yet, so the starting order is your call. The odds use each team's ${race.year - 1} form.`}</p>
           </div>
         }
         dock={top.map((p, i) => (
