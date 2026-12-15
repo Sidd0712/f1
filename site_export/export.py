@@ -182,8 +182,13 @@ def strategy_profiles(state):
             first = x[x["LapNumber"] >= 1]
             if first.empty:
                 continue
-            pits = first[first["HasPit"] == 1]["LapNumber"].tolist()
-            seq = [compound_letter(first["Compound"].iloc[0])] + [compound_letter(c) for c in first[first["HasPit"] == 1]["Compound"]]
+            stops = first[first["HasPit"] == 1]
+            # a tyre change on lap 1-2 is a red-flag or first-lap-damage swap, not a strategy: start on what it fitted
+            early = stops[stops["LapNumber"] <= 2]
+            start = compound_letter(early["Compound"].iloc[-1]) if not early.empty else compound_letter(first["Compound"].iloc[0])
+            stops = stops[stops["LapNumber"] > 2]
+            pits = stops["LapNumber"].tolist()
+            seq = [start] + [compound_letter(c) for c in stops["Compound"]]
             if None in seq:
                 continue
             bounds = [1.0] + pits + [last + 1]
@@ -196,6 +201,9 @@ def strategy_profiles(state):
         for seq, h in g.groupby("Seq"):
             n = len(h["Stints"].iloc[0])
             st = [float(np.median([s[i] for s in h["Stints"] if len(s) == n])) for i in range(n)]
+            # medians of each stint needn't add up to the race; scale them so the plan covers the full distance
+            laps = float(g["Laps"].median())
+            st = [x * laps / sum(st) for x in st] if sum(st) > 0 else st
             plans.append(dict(seq=seq, stops=int(h["Stops"].iloc[0]), share=round(len(h) / len(g), 4), stints=st))
         plans.sort(key=lambda p: -p["share"])
         stops = (g["Stops"].value_counts(normalize=True).sort_index().round(4))

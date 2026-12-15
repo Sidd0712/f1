@@ -112,3 +112,11 @@ test("this weekend's grid is look-only and points to Grid Lab", () => {
   expect(screen.getAllByRole("button", { name: /^P\d+ / })[0].getAttribute("data-code")).toBe(a);
   expect(screen.getByRole("link", { name: "Build your own grid" })).toHaveAttribute("href", "#/lab/grid/2026-23");
 });
+
+test("grid lab survives the model arriving after the page opens, with no race picked", () => {
+  const { rerender } = render(<GridLab index={index} model={null} now={december} />);
+  expect(screen.getByText(/Loading the podium model/)).toBeInTheDocument();
+  rerender(<GridLab index={index} model={model} now={december} />);
+  expect(screen.getAllByRole("button", { name: /^P\d+ / })).toHaveLength(22);
+  expect((screen.getByLabelText("Race") as HTMLSelectElement).value).toBe("2027-1");
+});

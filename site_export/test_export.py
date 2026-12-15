@@ -230,6 +230,21 @@ def test_strategy_profiles():
     assert top["stints"] == [4.5, 5.5]
 
 
+def test_strategy_ignores_lap_one_tyre_swaps_and_covers_the_distance():
+    s = strat_state()
+    # CCC changes to hards under a lap-2 red flag and runs to the end: that's a no-stop hard race, not "M-H, 1 lap"
+    ccc = s.Driver == "CCC"
+    s.loc[ccc & (s.LapNumber >= 2), "Compound"] = "HARD"
+    s.loc[ccc & (s.LapNumber == 2), "HasPit"] = 1
+    # BBB's stints get uneven medians; plans still add up to the 10 laps
+    s.loc[(s.Driver == "BBB") & (s.Race == "B GP") & (s.LapNumber == 6), "HasPit"] = 0
+    s.loc[(s.Driver == "BBB") & (s.Race == "B GP") & (s.LapNumber == 8), "HasPit"] = 1
+    p = ex.strategy_profiles(s)["Monza"]
+    seqs = {pl["seq"]: pl for pl in p["plans"]}
+    assert "H" in seqs and seqs["H"]["stints"] == [10.0]
+    assert all(abs(sum(pl["stints"]) - p["laps"]) < 1e-9 for pl in p["plans"])
+
+
 def test_strategy_skips_unknown_compounds():
     s = strat_state()
     s.loc[(s.Driver == "AAA") & (s.LapNumber >= 5), "Compound"] = None
