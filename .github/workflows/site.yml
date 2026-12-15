@@ -42,6 +42,9 @@ jobs:
           python3 -m site_export.scorecard_from_site site/public/data
       - name: Build
         working-directory: site
+        env:
+          # ArcGIS Location Platform key for satellite imagery; public in the page, so restrict it to the site's referrer
+          VITE_ARCGIS_KEY: ${{ vars.ARCGIS_KEY }}
         run: |
           npm ci
           npx vitest --run
