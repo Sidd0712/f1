@@ -35,3 +35,15 @@ export function nextRace(calendar: CalendarEntry[], now: Date): CalendarEntry | 
 
 export const loadHowWeKnow = () => get<{ live: Record<string, any>[]; podium: Record<string, any>[]; bands: Record<string, any>[] }>("howweknow.json");
 export const loadStrategy = () => get<Record<string, import("./views/Lab").Profile>>("strategy.json");
+
+export type Pick = { driver: string; p: number; finish: number | null };
+export type ScoredRace = { slug: string; year: number; round: number; race: string; date: string | null; source: "backtest" | "frozen"; frozenAt: string | null; picks: Pick[];
+  podium: (Pick & { grid: number | null })[]; hits: number; brier: number; baseBrier: number; surprise: Pick | null };
+export type Scorecard = {
+  races: ScoredRace[];
+  pending: { slug: string; year: number; round: number; race: string; frozenAt: string | null; picks: { driver: string; p: number }[] }[];
+  seasons: { year: number; races: number; hits: number; brier: number; baseBrier: number; frozen: number }[];
+  calibration: { lo: number; hi: number; predicted: number; observed: number; n: number }[];
+};
+// holds results, so only the Scorecard page loads it
+export const loadScorecard = () => get<Scorecard>("scorecard.json");
