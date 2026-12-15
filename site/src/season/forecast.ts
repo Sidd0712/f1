@@ -1,29 +1,30 @@
 import type { CalendarEntry } from "../data";
-import type { Entry, PodiumModel, Pred } from "../model/podium";
+import type { Pred } from "../model/podium";
 import type { WeekendGrid } from "../weekend/state";
 import { AT_RISK, TESTING, raceEnd } from "./calendar";
+import type { Forecaster, Stage } from "./pace";
 
-/** how much the call for a race rests on: last season's form, or this weekend's real grid */
-export type Basis = "form" | "grid" | "done";
+/** how much the call for a race rests on: last season's form, testing or practice pace, or this weekend's real grid */
+export type Basis = Stage | "grid" | "done";
 export type RaceCall = { race: CalendarEntry; basis: Basis; atRisk: boolean; preds: Pred[]; top: Pred[]; mobility: number | null };
 
-export function basisFor(c: CalendarEntry, grid: WeekendGrid | null | undefined, now: Date): Basis {
+export function basisFor(c: CalendarEntry, grid: WeekendGrid | null | undefined, now: Date, stage: Stage = "form"): Basis {
   if ((raceEnd(c) ?? Infinity) <= now.getTime()) return "done";
   if (grid && grid.year === c.year && grid.round === c.round && grid.grid.length) return "grid";
-  return "form";
+  return stage;
 }
 
-export function raceCall(model: PodiumModel, c: CalendarEntry, grid: WeekendGrid | null | undefined, now: Date, projected?: Entry[]): RaceCall {
-  const basis = basisFor(c, grid, now);
-  const entries = basis === "grid" ? grid!.grid : projected ?? model.projectedGrid();
+export function raceCall(fc: Forecaster, c: CalendarEntry, grid: WeekendGrid | null | undefined, now: Date): RaceCall {
+  const basis = basisFor(c, grid, now, fc.stage);
+  const model = basis === "grid" ? fc.base : fc.model;
+  const entries = basis === "grid" ? grid!.grid : fc.grid;
   const mobility = model.mobility(c.circuit, c.location);
   const preds = model.predict([...entries].sort((a, b) => a.grid - b.grid), mobility);
   return { race: c, basis, atRisk: (AT_RISK[c.year] ?? []).includes(c.circuitId ?? ""), preds, top: [...preds].sort((a, b) => b.p - a.p).slice(0, 3), mobility };
 }
 
-export function seasonCalls(model: PodiumModel, calendar: CalendarEntry[], year: number, grid: WeekendGrid | null | undefined, now: Date): RaceCall[] {
-  const projected = model.projectedGrid();
-  return calendar.filter((c) => c.year === year).sort((a, b) => a.round - b.round).map((c) => raceCall(model, c, grid, now, projected));
+export function seasonCalls(fc: (c: CalendarEntry) => Forecaster, calendar: CalendarEntry[], year: number, grid: WeekendGrid | null | undefined, now: Date): RaceCall[] {
+  return calendar.filter((c) => c.year === year).sort((a, b) => a.round - b.round).map((c) => raceCall(fc(c), c, grid, now));
 }
 
 /** expected podiums over the races still to run: the sum of each race's podium chance */
