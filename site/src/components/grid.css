@@ -23,7 +23,7 @@
 .gview .detail .who b { display: block; font-size: 20px; font-weight: 500; }
 .gview .hint { position: absolute; right: 20px; bottom: 16px; margin: 0; padding: 7px 12px; border-radius: 999px; font-size: 12px; color: #ffffffc0; background: #0d0e11a8; border: 1px solid #ffffff1a; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: none; }
 
-.whatif { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 20px 32px 0; max-width: 1300px; width: 100%; margin: 0 auto; }
+.whatif { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 20px 32px 0; max-width: 1440px; width: 100%; margin: 0 auto; }
 .whatif > * { background: var(--card); border: 1px solid var(--edge); border-radius: 20px; }
 .whatif .ph { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .whatif h2 { margin: 0; font-size: 16px; font-weight: 500; }
