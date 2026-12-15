@@ -50,19 +50,19 @@ export function GridLab({ index, model: baseModel, now = new Date(), strat = nul
   const fc = fcFor && race ? fcFor(race) : null;
   const model = fc?.model ?? null;
   const base = useMemo(() => (fc ? renumber(real ?? fc.grid) : []), [fc, real]);
-  const [order, setOrder] = useState<Entry[]>(base);
+  // the edited grid belongs to one race and one field; until it matches both, show the saved or projected grid
+  const [mine, setMine] = useState<{ key: string; base: Entry[]; order: Entry[] } | null>(null);
+  const order = useMemo(() => (mine && mine.key === key && mine.base === base ? mine.order : loadGrid(key, base) ?? base), [mine, key, base]);
+  const setOrder = (o: Entry[]) => setMine({ key, base, order: o });
   const [note, setNote] = useState<string | undefined>();
   const [mover, setMover] = useState("");
   const [slot, setSlot] = useState(1);
 
-  useEffect(() => {
-    setOrder(loadGrid(key, base) ?? base);
-    setNote(undefined);
-  }, [key, base]);
+  useEffect(() => setNote(undefined), [key]);
 
   const colors = driverColors(index);
   if (!race) return <section><LabTabs on="grid" /><p className="sub">No races left on the calendar in our data.</p></section>;
-  if (!model) return <section><LabTabs on="grid" /><p className="sub">Loading the podium model…</p></section>;
+  if (!model || !order.length) return <section><LabTabs on="grid" /><p className="sub">Loading the podium model…</p></section>;
 
   const change = (next: Entry[], msg?: string) => {
     const n = renumber(next);
