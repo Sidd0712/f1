@@ -2,6 +2,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from live import battles as bt
 
@@ -56,8 +57,12 @@ def test_outcome_labels():
     assert bt.outcome(s, 6, "BBB", "AAA", 5) is None
 
 
+EXPORT_2026_20 = ROOT / "site" / "public" / "data" / "races" / "2026-20"
+
+
+@pytest.mark.skipif(not (EXPORT_2026_20 / "meta.json").exists(), reason="needs the 2026-20 race export from Databricks (site/public/data is gitignored)")
 def test_parity_with_bench2():
-    laps, meta = bt.load_export(ROOT / "site" / "public" / "data" / "races" / "2026-20")
+    laps, meta = bt.load_export(EXPORT_2026_20)
     got = pd.DataFrame(bt.training_rows(laps, meta, "2026-20")).sort_values(["Lap", "C"]).reset_index(drop=True)
     want = pd.read_csv(ROOT / "live" / "testdata" / "pairs_2026_20.csv").sort_values(["Lap", "C"]).reset_index(drop=True)
     assert len(got) == len(want)

@@ -20,8 +20,10 @@ def test_normal_data_path_resolves():
     assert resolve("/f1/data/index.json") == (serve.DATA / "index.json").resolve()
 
 
-def test_live_meta_uses_exported_grid_and_model_prior():
+def test_live_meta_uses_exported_grid_and_model_prior(monkeypatch):
     import json
+    # small stand-ins for the Databricks site export, which is gitignored
+    monkeypatch.setattr(serve, "DATA", Path(__file__).resolve().parent / "testdata" / "site_data")
     idx = json.loads((serve.DATA / "index.json").read_text(encoding="utf8"))
     grid = [dict(driver=d, team=t, grid=i + 1) for i, (d, t) in enumerate([("NOR", "McLaren"), ("VER", "Red Bull Racing"), ("LEC", "Ferrari")])]
     idx["weekendGrid"] = dict(year=2026, round=22, grid=grid)

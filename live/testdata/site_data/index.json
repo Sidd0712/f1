@@ -1,0 +1,27 @@
+{
+ "teams": {
+  "2026": {
+   "McLaren": {
+    "color": "#FF8000",
+    "drivers": [
+     "NOR",
+     "PIA"
+    ]
+   },
+   "Red Bull Racing": {
+    "color": "#3671C6",
+    "drivers": [
+     "VER",
+     "TSU"
+    ]
+   },
+   "Ferrari": {
+    "color": "#E8002D",
+    "drivers": [
+     "LEC",
+     "HAM"
+    ]
+   }
+  }
+ }
+}
