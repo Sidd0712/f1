@@ -36,3 +36,11 @@ export function weekendState(calendar: CalendarEntry[], races: RaceEntry[], week
   if (weekendGrid && weekendGrid.year === next.year && weekendGrid.round === next.round && weekendGrid.grid.length) return { kind: "grid", next, grid: weekendGrid };
   return { kind: "pre", next };
 }
+
+/** The circuit the This weekend hero shows, so every page can share its photo. */
+export function heroCircuit(calendar: CalendarEntry[], races: RaceEntry[], weekendGrid: WeekendGrid | null | undefined, now: Date): string {
+  const st = weekendState(calendar, races, weekendGrid, now);
+  if (st.kind === "gate") return st.gated.circuit;
+  if (st.kind === "done") return races.filter((r) => r.hasLaps).sort((a, b) => b.year - a.year || b.round - a.round)[0]?.circuit ?? "";
+  return st.next.circuit;
+}

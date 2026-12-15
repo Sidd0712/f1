@@ -13,6 +13,7 @@ import { Lab, type Profile } from "./views/Lab";
 import { Scorecard } from "./views/Scorecard";
 import { nextRace } from "./data";
 import { useLiveHere } from "./live";
+import { heroCircuit } from "./weekend/state";
 import "./app.css";
 
 export function App({ now = new Date() }: { now?: Date }) {
@@ -32,7 +33,7 @@ export function App({ now = new Date() }: { now?: Date }) {
     loadStrategy().then(setStrat, () => setStrat(null));
   }, []);
   return (
-    <Shell asOf={index?.asOf} live={live}>
+    <Shell asOf={index?.asOf} live={live} backdrop={index ? heroCircuit(index.calendar, index.races, index.weekendGrid, now) : undefined}>
       {error && <p className="sub" role="alert">The data didn't load: {error}. Try reloading.</p>}
       {!index && !error && <Skeleton />}
       {index && route === "weekend" && <Weekend index={index} model={model} now={now} strat={strat} />}

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { Backdrop } from "./Hero";
 import "./shell.css";
 
 export const ROUTES = [
@@ -50,7 +51,7 @@ export function formatDay(iso: string) {
   return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-export function Shell({ asOf, live = false, children }: { asOf?: string; live?: boolean; children: ReactNode }) {
+export function Shell({ asOf, live = false, backdrop, children }: { asOf?: string; live?: boolean; backdrop?: string; children: ReactNode }) {
   const route = useRoute();
   // the Race tab shows only where the laptop's live server answers (home Wi-Fi); #/race still opens by direct link for alert setup
   const routes = ROUTES.filter((r) => r.path !== "race" || live);
@@ -59,6 +60,7 @@ export function Shell({ asOf, live = false, children }: { asOf?: string; live?: 
   );
   return (
     <div className="frame">
+      {backdrop && route !== "weekend" && <Backdrop circuit={backdrop} />}
       <header className="bar">
         <a className="brand" href="#/weekend"><i />Race Intelligence</a>
         <nav className="top" aria-label="Main">{routes.map((r) => link(r, r.label))}</nav>
