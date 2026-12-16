@@ -187,14 +187,14 @@ def weekend_grid(results, calendar, as_of):
     return dict(year=nxt["year"], round=nxt["round"], grid=[dict(driver=x.Driver, team=x.TeamKey, grid=i + 1) for i, x in enumerate(r.itertuples())])
 
 
-def strategy_profiles(state):
-    # what top-10 finishers actually did at each circuit: stop counts, compound order, stint lengths
+def plan_rows(state, top=10):
+    """What each top-10 finisher actually did in each race: compound order, pit laps and stint lengths."""
     rows = []
     for (year, race, circ), g in state.groupby(["Year", "Race", "Circuit"]):
         last = g["LapNumber"].max()
         for drv, x in g.sort_values("LapNumber").groupby("Driver"):
             end = x[x["LapNumber"] == x["LapNumber"].max()]
-            if x["LapNumber"].max() < last or end["Position"].isna().all() or end["Position"].iloc[0] > 10:
+            if x["LapNumber"].max() < last or end["Position"].isna().all() or end["Position"].iloc[0] > top:
                 continue
             first = x[x["LapNumber"] >= 1]
             if first.empty:
@@ -209,9 +209,14 @@ def strategy_profiles(state):
             if None in seq:
                 continue
             bounds = [1.0] + pits + [last + 1]
-            rows.append(dict(Circuit=circ, Year=int(year), Race=race, Laps=float(last), Seq="-".join(seq), Stops=len(pits),
-                             Stints=[bounds[i + 1] - bounds[i] for i in range(len(bounds) - 1)]))
-    df = pd.DataFrame(rows)
+            rows.append(dict(Circuit=circ, Year=int(year), Race=race, Driver=drv, Finish=int(end["Position"].iloc[0]), Laps=float(last), Seq="-".join(seq),
+                             Stops=len(pits), Pits=[int(p) for p in pits], Stints=[bounds[i + 1] - bounds[i] for i in range(len(bounds) - 1)]))
+    return pd.DataFrame(rows)
+
+
+def strategy_profiles(state, rows=None):
+    # what top-10 finishers actually did at each circuit: stop counts, compound order, stint lengths
+    df = plan_rows(state) if rows is None else rows
     out = {}
     if df.empty:
         return out
@@ -480,7 +485,8 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
     # loaded only by the Scorecard page, never up front: it holds results
     _write(out / "scorecard.json", sc.build(prior, results, ledger + ([frozen] if frozen else [])))
     _write(out / "howweknow.json", how_we_know(t["f1_live_backtest"], t["f1_podium_backtest"], t["f1_battle_bands"], prior))
-    strat = strategy_profiles(state)
+    plans = plan_rows(state)
+    strat = strategy_profiles(state, plans.copy())
     for circ, c in race_conditions(state).items():
         if circ in strat:
             strat[circ]["conditions"] = c
@@ -488,6 +494,11 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
     _write(out / "strategy.json", strat)
     files, n = 3, 0
     by_race = dict(tuple(state.groupby(KEY)))
+    # post-race debriefs: what we said against what happened (loaded only by the debrief page: they hold results)
+    from site_export import debrief as db
+
+    calls = db.entries(prior, results, ledger)
+    steps = db.safe_steps(results, state)
     for r in idx:
         if not r["hasLaps"]:
             continue
@@ -496,6 +507,12 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
         meta = race_meta(r["year"], r["race"], s, results, prior)
         _write(d / "meta.json", meta)
         _write(d / "result.json", race_result(r["year"], r["race"], results))
+        try:
+            _write(d / "debrief.json", db.build(r["year"], r["race"], r["round"], meta["circuit"] or r["circuit"], results, live, pairs,
+                                                calls.get((r["year"], r["round"])), plans, steps))
+            files += 1
+        except Exception as e:  # one race's debrief must never stop the export
+            print("debrief failed for", r["slug"], repr(e))
         for c in lap_chunks(s, pairs, live, grid=meta["grid"]):
             _write(d / f"laps-{c['chunk']}.json", c)
             files += 1
