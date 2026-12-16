@@ -21,7 +21,8 @@ export const SPRINT_POINTS = [8, 7, 6, 5, 4, 3, 2, 1];
 
 export type DriverOdds = { driver: string; team: string; now: number; mean: number; lo: number; hi: number; title: number; alive: boolean };
 export type TeamOdds = { team: string; now: number; mean: number; lo: number; hi: number; title: number; alive: boolean };
-export type Spread = { team: number; driver: number; drift: number };
+/** team: log-strength spread of each team's season pace; byTeam: per-team multiplier on it (testing measured some cars better) */
+export type Spread = { team: number; driver: number; drift: number; byTeam?: Record<string, number> };
 export type Championship = {
   year: number;
   sims: number;
@@ -49,6 +50,12 @@ export function spreadFor(stage: Stage, racesRun: number): Spread {
   return { team: base * shrink, driver: 0.35 * shrink, drift: 0.06 };
 }
 
+/** byTeam multipliers are relative to the average team, whose spread spreadFor already sets for the stage */
+function meanDoubt(by: Record<string, number>): number {
+  const v = Object.values(by);
+  return v.length ? v.reduce((a, x) => a + x, 0) / v.length : 1;
+}
+
 const DNF = 0.07;
 const SPRINT_DNF = 0.04;
 
@@ -67,7 +74,7 @@ function sameTeam(a: string, b: string): boolean {
   return !!x && !!y && (x === y || x.startsWith(y) || y.startsWith(x));
 }
 
-export function championship(calls: RaceCall[], standings: Standings | null | undefined, opts: { sims?: number; seed?: number; spread?: Spread } = {}): Championship | null {
+export function championship(calls: RaceCall[], standings: Standings | null | undefined, opts: { sims?: number; seed?: number; spread?: Spread; doubt?: Record<string, number> } = {}): Championship | null {
   if (!calls.length) return null;
   const year = calls[0].race.year;
   const table = standings && standings.year === year ? standings : null;
@@ -91,7 +98,8 @@ export function championship(calls: RaceCall[], standings: Standings | null | un
     return row ? row.points : drivers.reduce((a, _, i) => a + (teamOf[i] === k ? startPts[i] : 0), 0);
   });
 
-  const spread = opts.spread ?? spreadFor(left[0]?.basis === "grid" || left[0]?.basis === "done" ? "practice" : (left[0]?.basis ?? "form"), fromRound);
+  const spread0 = opts.spread ?? spreadFor(left[0]?.basis === "grid" || left[0]?.basis === "done" ? "practice" : (left[0]?.basis ?? "form"), fromRound);
+  const spread: Spread = opts.doubt ? { ...spread0, byTeam: opts.doubt } : spread0;
   const sims = opts.sims ?? 4000;
   const rand = rng(opts.seed ?? 2027);
 
@@ -111,6 +119,11 @@ export function championship(calls: RaceCall[], standings: Standings | null | un
   const maxLeft = races.length * POINTS[0] + sprintsLeft * SPRINT_POINTS[0];
 
   const T = teamNames.length;
+  // before testing every team is equally unknown; after it, a car with plenty of clean long runs is less of a guess
+  const teamMult = teamNames.map((t) => {
+    const k = spread.byTeam && Object.keys(spread.byTeam).find((x) => sameTeam(x, t));
+    return k ? spread.byTeam![k] / meanDoubt(spread.byTeam!) : 1;
+  });
   const pts = new Float64Array(n), wins = new Float64Array(n), tpts = new Float64Array(T);
   const finalPts = Array.from({ length: n }, () => new Float64Array(sims));
   const finalTeam = Array.from({ length: T }, () => new Float64Array(sims));
@@ -132,7 +145,7 @@ export function championship(calls: RaceCall[], standings: Standings | null | un
 
   for (let s = 0; s < sims; s++) {
     pts.set(startPts); wins.set(startWins); tpts.set(teamStart);
-    for (let t = 0; t < T; t++) teamOff[t] = spread.team * gauss(rand);
+    for (let t = 0; t < T; t++) teamOff[t] = spread.team * teamMult[t] * gauss(rand);
     for (let i = 0; i < n; i++) drvOff[i] = spread.driver * gauss(rand);
     for (const r of races) {
       if (r.sprint) run(r.logw, SPRINT_POINTS, SPRINT_DNF, false);

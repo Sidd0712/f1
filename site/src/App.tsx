@@ -17,6 +17,7 @@ import { useLiveHere } from "./live";
 import { heroCircuit } from "./weekend/state";
 import { Season } from "./views/Season";
 import { GridLab } from "./views/GridLab";
+import { Testing, testingTab } from "./views/Testing";
 import { fullCalendar } from "./season/calendar";
 import { aheadYear } from "./season/forecast";
 import type { Pace } from "./season/pace";
@@ -45,7 +46,7 @@ export function App({ now = new Date() }: { now?: Date }) {
     loadStrategy().then(setStrat, () => setStrat(null));
   }, []);
   return (
-    <Shell asOf={index?.asOf} live={live} ahead={ahead} backdrop={index ? raceCircuit ?? heroCircuit(index.calendar, index.races, index.weekendGrid, now) : undefined} satellite={!!raceCircuit}>
+    <Shell asOf={index?.asOf} live={live} ahead={ahead} backdrop={index ? raceCircuit ?? heroCircuit(index.calendar, index.races, index.weekendGrid, now) : undefined} satellite={!!raceCircuit} testing={testingTab(index, now)}>
       {error && <p className="sub" role="alert">The data didn't load: {error}. Try reloading.</p>}
       {!index && !error && <Skeleton />}
       {index && route === "weekend" && <Weekend index={index} model={model} now={now} strat={strat} pace={pace} />}
@@ -57,6 +58,7 @@ export function App({ now = new Date() }: { now?: Date }) {
       {index && route === "lab" && labPage !== "grid" && (strat ? <Lab data={strat} initial={nextRace(fullCalendar(index.calendar), now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} /> : <Skeleton />)}
       {index && route === "scorecard" && <Scorecard index={index} now={now} />}
       {index && route === "drivers" && <Drivers index={index} />}
+      {index && route === "testing" && <Testing index={index} model={model} pace={pace} now={now} />}
       <Footer />
     </Shell>
   );
