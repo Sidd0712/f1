@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { CalendarEntry, SiteIndex } from "../data";
 import type { Entry, PodiumModel, Pred } from "../model/podium";
 import { GridBuilder } from "../components/GridBuilder";
@@ -6,6 +6,13 @@ import { Hero } from "../components/Hero";
 import { formatDay } from "../components/Shell";
 import { TrackOutline } from "./SeasonBrowser";
 import { COLOR, NAME, findProfile, type Profile } from "./Lab";
+import { ChanceSplit, MODEL_HELP, slotHelp } from "../components/Chance";
+import { outcomes } from "../model/outcomes";
+const OUTCOME_HELP = "Worked out from our podium chances: we run the race 12,000 times with each car's strength set so its podium odds match ours, and a 7% chance of retiring. An estimate, not a separately tested model.";
+import { Info } from "../components/Info";
+import { Glance } from "../weekend/Glance";
+import { conditionLines, isThin, racesWord, sampleSize, usualPlanLabel } from "../strategy";
+const seqName = (seq: string) => seq.split("-").map((c) => NAME[c] ?? c).join(" → ");
 import { markWatched, weekendState } from "../weekend/state";
 import { SeasonWrap } from "./SeasonWrap";
 import { fullCalendar } from "../season/calendar";
@@ -78,6 +85,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
   const profName = strat ? findProfile(strat, next, locations) : undefined;
   const prof = profName && strat ? strat[profName] : undefined;
   const set = st.kind === "grid";
+  const pole = [...entries].sort((a, b) => a.grid - b.grid)[0];
 
   return (
     <section className="wk">
@@ -85,9 +93,10 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
         circuit={next.circuit}
         title={placeName(next.location)}
         subtitle={subtitle}
-        aside={<Favourite p={fav} color={colors[fav.driver]?.color} set={set} />}
-        dock={disagree.map((p) => <Call key={p.driver} p={p} color={colors[p.driver]?.color} reason={model.reason(p.driver, p.team, p.p > p.baseline)} />)}
+        aside={<Favourite p={fav} color={colors[fav.driver]?.color} set={set} name={model.displayName(fav.driver)} />}
+        dock={disagree.map((p) => <Call key={p.driver} p={p} color={colors[p.driver]?.color} name={model.displayName(p.driver)} reason={model.reason(p.driver, p.team, p.p > p.baseline)} />)}
       />
+      <Glance race={next} now={now} gridSet={set} pole={set && pole ? { code: pole.driver, name: model.displayName(pole.driver) } : null} favourite={{ code: fav.driver, p: fav.p }} />
 
       <section className="band" aria-labelledby="grid-h">
         <div className="wrapx sh">
@@ -101,18 +110,6 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
           <a className="btn" href={`#/lab/grid/${next.year}-${next.round}`}>Build your own grid</a>
         </div>
         <GridBuilder model={model} entries={entries} colors={colors} mobility={mobility} readOnly />
-      </section>
-
-      <section className="band" aria-labelledby="circuit-h">
-        <div className="wrapx">
-          <div className="sh">
-            <div>
-              <h2 id="circuit-h">{next.circuit}</h2>
-              <p>How much the grid order moves here, and what the race usually looks like.</p>
-            </div>
-          </div>
-          <Circuit next={next} mobility={mobility} avg={model.mobilityAvg()} prof={prof} />
-        </div>
       </section>
 
       <section className="band" aria-labelledby="odds-h">
@@ -129,35 +126,44 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
           </div>
         </div>
       </section>
+      <section className="band" aria-labelledby="circuit-h">
+        <div className="wrapx">
+          <div className="sh">
+            <div>
+              <h2 id="circuit-h">{next.circuit}</h2>
+              <p>How much the grid order moves here, and what the race usually looks like.</p>
+            </div>
+          </div>
+          <Circuit next={next} mobility={mobility} avg={model.mobilityAvg()} prof={prof} />
+        </div>
+      </section>
+
     </section>
   );
 }
 
-function Favourite({ p, color, set }: { p: Pred; color?: string; set: boolean }) {
+function Favourite({ p, color, set, name }: { p: Pred; color?: string; set: boolean; name: string }) {
   return (
     <div className="glass">
       <div className="k"><span>Favourite for the podium</span><span>{set ? "from the real grid" : "projected grid"}</span></div>
       <div className="who">
         <span className="ring" style={{ ["--tc" as string]: color ?? GREY }}>{p.driver}</span>
-        <span><b>{p.team}</b> <span>starts P{p.grid}</span></span>
+        <span className="nm"><b>{name}</b><small>{p.team} · starts P{p.grid}</small></span>
       </div>
-      <div className="split">
-        <div><span>Model podium</span><b>{pct(p.p)}</b></div>
-        <div><span>P{p.grid} slot alone</span><b>{pct(p.baseline)}</b></div>
-      </div>
+      <ChanceSplit p={p.p} baseline={p.baseline} grid={p.grid} />
     </div>
   );
 }
 
-function Call({ p, color, reason }: { p: Pred; color?: string; reason: string }) {
+function Call({ p, color, reason, name }: { p: Pred; color?: string; reason: string; name: string }) {
   const diff = Math.round((p.p - p.baseline) * 100);
   return (
     <div className="glass dc" data-testid="disagree" data-code={p.driver}>
-      <div className="k"><span>{diff > 0 ? "Beats" : "Trails"} the grid slot</span><span>Grid alone {pct(p.baseline)}</span></div>
-      <span className="big">{pct(p.p)}<small className={diff > 0 ? "up" : "dn"}>{diff > 0 ? "+" : ""}{diff} pts</small></span>
+      <div className="k"><span>{diff > 0 ? "Better" : "Worse"} than the usual from P{p.grid}<Info label="this card">{`Podium chance ${pct(p.p)}, against ${pct(p.baseline)} for an average car starting P${p.grid}. ${slotHelp(p.grid)}`}</Info></span><span>Usual {pct(p.baseline)}</span></div>
+      <span className="big">{pct(p.p)}<small className={diff > 0 ? "up" : "dn"}>{diff > 0 ? "+" : "−"}{Math.abs(diff)} vs usual</small></span>
       <div className="who">
         <span className="ring" style={{ ["--tc" as string]: color ?? GREY }}>{p.driver}</span>
-        <span><b>{p.team}</b> <span>P{p.grid}</span></span>
+        <span className="nm"><b>{name}</b><small>{p.team} · P{p.grid}</small></span>
       </div>
       <p>{reason}</p>
     </div>
@@ -185,23 +191,30 @@ export function Circuit({ next, mobility, avg, prof }: { next: CalendarEntry; mo
           <div className="fact">
             <span className="k">Race distance</span>
             <b className="big">{prof.laps}<small>laps</small></b>
-            <p>{prof.races} races here in our data, {prof.years[0]}–{prof.years[1]}.</p>
+            <p>{racesWord(prof.races)} here in our data, {prof.years[0]}–{prof.years[1]}{prof.wet?.years?.length ? `, ${prof.wet.years.length} of them wet` : ""}.</p>
           </div>
         )}
         {stops && (
           <div className="fact">
             <span className="k">Usual stops</span>
             <b className="big">{stops[0]}<small>stop{stops[0] === "1" ? "" : "s"}</small></b>
-            <p>{pct(stops[1])} of top-10 finishers.</p>
+            <p>{pct(stops[1])} of top-10 finishers{prof?.dryRaces != null ? " in dry races" : ""}.</p>
           </div>
         )}
-        {plan && (
+        {prof && (
           <div className="fact">
-            <span className="k">Most used plan</span>
-            <b className="mid">{plan.seq.split("-").map((c) => NAME[c] ?? c).join(" → ")}</b>
-            <p>{pct(plan.share)} of top-10 finishers.</p>
+            <span className="k">Most used plan · dry</span>
+            <b className="mid">{usualPlanLabel(prof, seqName)}</b>
+            <p>{plan ? `${pct(plan.share)} of top-10 finishers${plan.races != null ? `, in ${racesWord(plan.races)}` : ""}.` : "No dry race here yet."}{isThin(prof) && plan ? ` Only ${racesWord(sampleSize(prof))} to go on.` : ""}</p>
           </div>
         )}
+        {conditionLines(prof).filter((c) => c.k === "Safety car" || c.k === "A pit stop costs").map((c) => (
+          <div className="fact" key={c.k}>
+            <span className="k">{c.k}</span>
+            <b className="big">{c.v.replace(/ s$/, "")}<small>{c.v.endsWith(" s") ? "seconds" : "of races"}</small></b>
+            <p>{c.note}</p>
+          </div>
+        ))}
         {ratio == null && !prof && <p className="sub">No history for this circuit in our data yet.</p>}
       </div>
     </div>
@@ -211,11 +224,12 @@ export function Circuit({ next, mobility, avg, prof }: { next: CalendarEntry; mo
 export function Plans({ prof }: { prof?: Profile }) {
   return (
     <div className="panel">
-      <div className="ph"><h2>Plans that worked here</h2>{prof && <span className="meta">{prof.laps} laps</span>}</div>
+      <div className="ph"><h2>Plans that worked here</h2>{prof && <span className="meta">{prof.laps} laps · {racesWord(sampleSize(prof))}{prof.plans.length ? " in the dry" : ""}</span>}</div>
       {!prof && <p className="sub pad">No past races at this circuit in our data. The <a href="#/lab">Strategy Lab</a> has every other track.</p>}
+      {prof && !prof.plans.length && <p className="sub pad">{usualPlanLabel(prof, seqName)}. Wet plans are in the <a href="#/lab">Strategy Lab</a>.</p>}
       {prof?.plans.slice(0, 4).map((pl) => (
         <div className="plan" key={pl.seq}>
-          <div className="plan-h"><b>{pl.seq.split("-").map((c) => NAME[c] ?? c).join(" → ")}</b><span>{pct(pl.share)} of top-10 finishers</span></div>
+          <div className="plan-h"><b>{seqName(pl.seq)}</b><span>{pct(pl.share)} of top-10 finishers{pl.races != null ? ` · ${racesWord(pl.races)}` : ""}</span></div>
           <div className="stints" aria-hidden="true">
             {pl.stints.map((len, i) => <i key={i} style={{ flex: len, background: COLOR[pl.seq.split("-")[i]] ?? "var(--dim)" }}>{Math.round(len)}</i>)}
           </div>
@@ -225,20 +239,37 @@ export function Plans({ prof }: { prof?: Profile }) {
   );
 }
 
+const MODES = [
+  { k: "win", label: "Win", help: "Chance of winning the race." },
+  { k: "podium", label: "Podium", help: "" },
+  { k: "top10", label: "Top 10", help: "Chance of finishing in the points, top 10." },
+  { k: "points", label: "Points", help: "Championship points we expect from this race, on average (25 for a win down to 1 for 10th, no sprint)." },
+] as const;
+type Mode = (typeof MODES)[number]["k"];
+
 export function Podium({ preds, colors }: { preds: Pred[]; colors: Colors }) {
-  const top = [...preds].sort((a, b) => b.p - a.p).slice(0, 8);
+  const [mode, setMode] = useState<Mode>("podium");
+  const odds = useMemo(() => outcomes(preds.map((p) => p.p)), [preds]);
+  const rows = preds.map((p, i) => ({ p, o: odds[i] })).sort((a, b) => b.o[mode] - a.o[mode]).slice(0, mode === "top10" || mode === "points" ? 12 : 8);
+  const max = mode === "points" ? Math.max(...rows.map((r) => r.o.points), 1) : 1;
+  const val = (v: number) => (mode === "points" ? v.toFixed(1) : pct(v));
+  const help = mode === "podium" ? `${MODEL_HELP} The tick on each bar is the usual podium rate for that driver's grid slot.` : `${MODES.find((m) => m.k === mode)!.help} ${OUTCOME_HELP}`;
   return (
     <div className="panel">
-      <div className="ph"><h2>Podium chances</h2><span className="meta">Tick = grid slot alone</span></div>
+      <div className="ph"><h2>{mode === "points" ? "Expected points" : `${MODES.find((m) => m.k === mode)!.label} chances`}<Info label="these odds">{help}</Info></h2>{mode === "podium" && <span className="meta">Tick = usual for the slot</span>}</div>
+      <div className="oseg" role="tablist" aria-label="Odds">
+        {MODES.map((m) => <button key={m.k} role="tab" aria-selected={mode === m.k} className={mode === m.k ? "on" : ""} onClick={() => setMode(m.k)}>{m.label}</button>)}
+      </div>
       <ul className="podlist">
-        {top.map((p) => (
+        {rows.map(({ p, o }) => (
           <li key={p.driver}>
             <span className="who"><i style={{ background: colors[p.driver]?.color ?? GREY }} /><b>{p.driver}</b><small>P{p.grid}</small></span>
-            <span className="bar"><i style={{ width: pct(p.p) }} /><em style={{ left: pct(p.baseline) }} /></span>
-            <b className="v">{pct(p.p)}</b>
+            <span className="bar"><i style={{ width: `${(o[mode] / max) * 100}%` }} />{mode === "podium" && <em style={{ left: pct(p.baseline) }} />}</span>
+            <b className="v">{val(o[mode])}</b>
           </li>
         ))}
       </ul>
+      <p className="podnote">Not track-specific yet: these odds come from the grid and each team's and driver's recent form, the same at every circuit. Only how much overtaking a track allows changes them.</p>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { basisFor } from "../season/forecast";
 import { forecaster, type Pace } from "../season/pace";
 import { BasisTag } from "./Season";
 import { LabTabs } from "./LabTabs";
+import { ShareTake, gridFromCodes } from "../components/ShareTake";
 import "./weekend.css";
 import "./gridlab.css";
 
@@ -41,7 +42,7 @@ function saveGrid(key: string, order: Entry[] | null) {
 
 const renumber = (xs: Entry[]) => xs.map((e, i) => ({ ...e, grid: i + 1 }));
 
-export function GridLab({ index, model: baseModel, now = new Date(), strat = null, pick, pace = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null; pick?: string; pace?: Pace | null }) {
+export function GridLab({ index, model: baseModel, now = new Date(), strat = null, pick, shared, pace = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null; pick?: string; shared?: string; pace?: Pace | null }) {
   const races = useMemo(() => fullCalendar(index.calendar).filter((c) => (raceEnd(c) ?? -Infinity) > now.getTime()).sort((a, b) => a.year - b.year || a.round - b.round), [index, now]);
   const race: CalendarEntry | undefined = races.find((c) => raceKey(c) === pick) ?? races[0];
   const key = race ? raceKey(race) : "";
@@ -52,13 +53,14 @@ export function GridLab({ index, model: baseModel, now = new Date(), strat = nul
   const base = useMemo(() => (fc ? renumber(real ?? fc.grid) : []), [fc, real]);
   // the edited grid belongs to one race and one field; until it matches both, show the saved or projected grid
   const [mine, setMine] = useState<{ key: string; base: Entry[]; order: Entry[] } | null>(null);
-  const order = useMemo(() => (mine && mine.key === key && mine.base === base ? mine.order : loadGrid(key, base) ?? base), [mine, key, base]);
+  const fromLink = useMemo(() => gridFromCodes(shared, base), [shared, base]);
+  const order = useMemo(() => (mine && mine.key === key && mine.base === base ? mine.order : fromLink ?? loadGrid(key, base) ?? base), [mine, key, base, fromLink]);
   const setOrder = (o: Entry[]) => setMine({ key, base, order: o });
   const [note, setNote] = useState<string | undefined>();
   const [mover, setMover] = useState("");
   const [slot, setSlot] = useState(1);
 
-  useEffect(() => setNote(undefined), [key]);
+  useEffect(() => setNote(fromLink ? "Someone shared this grid with you. Change anything; your version saves in this browser." : undefined), [key, fromLink]);
 
   const colors = driverColors(index);
   if (!race) return <section><LabTabs on="grid" /><p className="sub">No races left on the calendar in our data.</p></section>;
@@ -122,7 +124,7 @@ export function GridLab({ index, model: baseModel, now = new Date(), strat = nul
             <span className="big">{pct(p.p)}</span>
             <div className="who">
               <span className="ring" style={{ ["--tc" as string]: colors[p.driver]?.color ?? "#888" }}>{p.driver}</span>
-              <span><b>{p.team}</b> <span>P{p.grid} slot alone {pct(p.baseline)}</span></span>
+              <span className="nm"><b>{model.displayName(p.driver)}</b><small>{p.team} · usual from P{p.grid}: {pct(p.baseline)}</small></span>
             </div>
           </div>
         ))}
@@ -153,6 +155,7 @@ export function GridLab({ index, model: baseModel, now = new Date(), strat = nul
           </div>
         </div>
         <GridBuilder key={key} model={model} entries={base} colors={colors} mobility={mobility} value={order} onChange={(n) => change(n)} note={note} />
+        <div className="wrapx"><ShareTake race={race.race} raceKey={key} sub={`${race.year} · Round ${race.round} · ${formatDay(race.sessions.race!.slice(0, 10))}`} order={order} preds={preds} colors={colors} /></div>
       </section>
 
       <section className="band" aria-labelledby="gl-odds-h">

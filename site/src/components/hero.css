@@ -38,3 +38,9 @@
 .scrim { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: #000; opacity: calc(.12 + .68 * var(--scrolled, 0)); }
 .backdrop .scrim { z-index: 0; opacity: calc(.6 + .25 * var(--scrolled, 0)); }
 .page > section > .hero2 { animation: none; } /* a transform here would unpin the fixed hero photo */
+.glass .split .same b { color: #ffffff80; }
+.glass .split span { display: flex; align-items: center; }
+.glass .split span { white-space: nowrap; }
+.glass .who .nm { display: grid; gap: 1px; min-width: 0; }
+.glass .who .nm b { color: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.glass .who .nm small { color: #ffffffa0; font-size: 13px; }

@@ -34,3 +34,15 @@
 }
 .wbody { padding-top: 32px; }
 .hero-sub2 { margin: 0; color: #ffffffd8; font-size: 15px; line-height: 1.5; }
+.standings { margin-bottom: 16px; }
+.stand { list-style: none; margin: 0; padding: 6px 0; }
+.stand li { display: grid; grid-template-columns: 26px 3px minmax(0, 1fr) auto 56px; align-items: center; gap: 12px; padding: 9px 18px; }
+.stand li + li { border-top: 1px solid var(--line); }
+.stand .p { color: var(--dim); text-align: right; }
+.stand i { align-self: stretch; border-radius: 2px; background: var(--tc); }
+.stand .n { display: grid; min-width: 0; }
+.stand .n b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stand .n small { color: var(--dim); font-size: 12px; }
+.stand .w { color: var(--dim); font-size: 13px; }
+.stand > li > b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stand li:first-child .n b { font-size: 17px; }

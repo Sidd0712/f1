@@ -43,22 +43,35 @@ export function SeasonBrowser({ index }: { index: SiteIndex }) {
   const years = [...new Set(races.map((r) => r.year))].sort((a, b) => b - a);
   const [year, setYear] = useState(years[0]);
   const racesRef = useReveal(year);
+  const latest = [...races].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0];
+  const seen = latest ? readWatched(latest.slug) : false;
   return (
     <section>
       <h1 className="ev">Replay <span>Any race since 2018, results hidden until you reach the flag</span></h1>
+      {latest && (
+        <a className="latest" href={`#/replay/${latest.slug}`}>
+          <TrackOutline circuit={latest.circuit} className="outline" />
+          <span className="lt">
+            <span className="rnd">Latest · Round {latest.round} · {formatDay(latest.date)}</span>
+            <b>{latest.race}</b>
+            <span className="cir">{latest.circuit}</span>
+          </span>
+          <span className="go">{seen ? "Watch again" : "Start at lap 0"}</span>
+        </a>
+      )}
       <div className="years" role="tablist" aria-label="Season">
         {years.map((y) => (
           <button key={y} role="tab" aria-selected={y === year} className={y === year ? "on" : ""} onClick={() => setYear(y)}>{y}</button>
         ))}
       </div>
       <div className="races" ref={racesRef}>
-        {races.filter((r) => r.year === year).map((r) => (
+        {races.filter((r) => r.year === year).sort((a, b) => b.round - a.round).map((r) => (
           <a key={r.slug} className="racecard" href={`#/replay/${r.slug}`}>
             <TrackOutline circuit={r.circuit} className="outline" />
-            {readWatched(r.slug) && <span className="seen">Watched</span>}
-            <span className="rnd">Round {r.round} · {formatDay(r.date)}</span>
-            <b>{r.race}</b>
-            <span className="cir">{r.circuit}</span>
+            <span className="rt">
+              <span className="rnd">R{r.round} · {formatDay(r.date)}{readWatched(r.slug) && <em className="seen">Watched</em>}</span>
+              <b>{r.race.replace(/ Grand Prix$/, "")}</b>
+            </span>
           </a>
         ))}
       </div>

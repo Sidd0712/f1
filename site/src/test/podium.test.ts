@@ -40,6 +40,16 @@ test("explain gives each factor's effect in points, biggest first", () => {
   expect(f.every((x) => x.detail.length > 0)).toBe(true);
 });
 
+test("explain steps add up from an average car to the shown chance", () => {
+  const g = m.projectedGrid();
+  for (const i of [0, 3, 10]) {
+    const p = m.predict(g, null)[i].p;
+    const sum = m.explain(g, i, null).reduce((a, x) => a + x.pts, 0) / 100;
+    expect(m.explainBase(g, i, null) + sum).toBeCloseTo(p, 9);
+    expect(m.explainBase(g, i, null)).toBeGreaterThan(0);
+  }
+});
+
 test("explain is zero for a factor equal to the field average", () => {
   const g = m.projectedGrid().map((e) => ({ ...e, team: "Ferrari" }));
   expect(Math.abs(m.explain(g, 5, null).find((x) => x.key === "teamPace")!.pts)).toBeLessThan(1e-9);

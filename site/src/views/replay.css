@@ -90,3 +90,25 @@
    finished animation doesn't pin transform and block the hover lift. */
 .races.reveal .racecard { opacity: 0; }
 .races.reveal .racecard.in { opacity: 1; animation: rise .45s var(--ease) backwards; animation-delay: var(--d, 0ms); }
+
+/* pinned latest race, then compact rows, newest first */
+.latest { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; align-items: center; gap: 18px; margin: 4px 0 22px; padding: 14px 20px 14px 14px;
+  border-radius: 20px; background: var(--card); text-decoration: none; color: var(--ink); box-shadow: inset 0 1px 0 #ffffff14; transition: background-color .2s; }
+.latest:hover { background: #2c2c2e; }
+.latest .outline { width: 120px; height: 68px; color: var(--ink); }
+.latest .lt { display: grid; gap: 2px; min-width: 0; }
+.latest .rnd, .latest .cir { color: var(--dim); font-size: 13px; }
+.latest b { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+.latest .go { border-radius: 999px; background: var(--blue, #0a84ff); color: #fff; padding: 10px 18px; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.races { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.racecard { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; }
+.racecard .outline { width: 64px; height: 40px; flex: none; margin: 0; }
+.racecard .rt { display: grid; gap: 1px; min-width: 0; }
+.racecard b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.racecard .seen { position: static; margin-left: 8px; font-family: inherit; font-style: normal; font-size: 12px; color: var(--green); border: 0; background: none; padding: 0; }
+@media (max-width: 640px) {
+  .latest { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; }
+  .latest .outline { width: 72px; height: 44px; }
+  .latest b { font-size: 18px; }
+  .latest .go { grid-column: 1 / -1; text-align: center; }
+}

@@ -19,3 +19,11 @@ test("summarize tallies wins, podiums and how our pre-race picks did against the
   // Race 1: ours AAA,BBB,CCC = 3 hits, favourite won. Race 2: ours AAA,BBB,CCC vs podium BBB,AAA,DDD = 2 hits; grid AAA,CCC,BBB = 2 hits.
   expect(s.score).toEqual({ races: 2, favWon: 1, podiumHits: 5, gridHits: 5, slots: 6 });
 });
+
+test("podium count range covers the middle 90% of outcomes", async () => {
+  const { countRange } = await import("../season/forecast");
+  expect(countRange([])).toEqual([0, 0]);
+  expect(countRange(Array(20).fill(1))).toEqual([20, 20]);
+  const [a, b] = countRange(Array(24).fill(0.5));
+  expect(a).toBeGreaterThanOrEqual(7); expect(b).toBeLessThanOrEqual(17); expect(a).toBeLessThan(12); expect(b).toBeGreaterThan(12);
+});

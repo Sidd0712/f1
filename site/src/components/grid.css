@@ -53,3 +53,51 @@
   .gview .hint { display: none; }
   .whatif { grid-template-columns: 1fr; padding: 12px 12px 0; }
 }
+.why li.sum { color: var(--body); }
+.why li.sum b { color: var(--ink); font-weight: 600; }
+.why li.end { border-top: 1px solid var(--line); padding-top: 8px; }
+
+/* phones: the grid stands up, P1 at the top, two staggered columns like the TV graphic */
+.vgrid-w { padding: 8px 12px 4px; }
+.vgrid { list-style: none; margin: 0; padding: 0 0 34px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 12px; }
+.vgrid li { grid-column: 1; position: relative; }
+.vgrid li.r { grid-column: 2; margin: 34px 0 -34px; }
+.vslot {
+  width: 100%; min-height: 56px; display: grid; grid-template-columns: 3px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 8px 12px 8px 10px; border-radius: 14px; border: 0; background: var(--card, #1c1c1e); color: var(--ink); text-align: left; cursor: pointer;
+  box-shadow: inset 0 1px 0 #ffffff14; transition: background-color .2s, box-shadow .2s;
+}
+.vslot > i { align-self: stretch; border-radius: 2px; }
+.vslot .vt { min-width: 0; display: grid; }
+.vslot .vt b { font-size: 16px; font-weight: 600; letter-spacing: .02em; }
+.vslot .vt small { color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vslot .vp { font-size: 17px; font-variant-numeric: tabular-nums; }
+.vslot.focus { box-shadow: inset 0 0 0 1px #ffffff55; }
+.vslot.sel { background: #fff; color: #111; }
+.vslot.sel .vt small { color: #1118; }
+.vslot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.vwhy { margin-top: 12px; width: 100%; min-height: 44px; border: 0; border-radius: 999px; background: #7676803d; color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.vnote { margin: 6px 2px 0; color: var(--dim); font-size: 13px; }
+
+.sheet-w { position: fixed; inset: 0; z-index: 50; background: #0008; display: flex; align-items: flex-end; animation: sheet-fade .2s ease-out; }
+.sheet {
+  width: 100%; max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; padding: 8px 4px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0; background: rgba(28, 28, 30, .97); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 -10px 40px #0009; animation: sheet-up .32s cubic-bezier(.2, .8, .2, 1);
+}
+.sheet .grab { display: block; width: 36px; height: 5px; border-radius: 3px; background: #ffffff40; margin: 0 auto 8px; }
+.sheet-h { display: flex; justify-content: space-between; align-items: center; padding: 4px 14px 0; }
+.sheet-h .who { margin: 0; }
+.sheet-h .who b { display: block; font-size: 20px; font-weight: 500; }
+.sheet .glass.flat { background: none; border: 0; box-shadow: none; padding: 0 14px; backdrop-filter: none; }
+.sheet .why { padding-top: 10px; }
+.sheet .why li { grid-template-columns: minmax(0, 1fr) 64px 40px; }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes sheet-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet-w { animation: none; } }
+.sheet-h .who { display: flex; align-items: center; gap: 12px; }
+.sheet-h .who > span:last-child span { display: block; color: var(--dim); font-size: 13px; }
+.sheet .legend { display: block; margin: 0; padding: 10px 0 6px; color: var(--dim); font-size: 13px; font-weight: 400; }
+.gview .detail .who .nm b, .sheet-h .who .nm b { display: block; font-size: 17px; font-weight: 600; }
+.sheet-h .who .nm { display: grid; }
+.sheet-h .who .nm small { color: var(--dim); font-size: 13px; }

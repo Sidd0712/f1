@@ -1,0 +1,19 @@
+.info { position: relative; display: inline-flex; vertical-align: middle; margin-left: 6px; }
+.info-b {
+  width: 18px; height: 18px; border-radius: 50%; padding: 0; border: 1px solid rgba(255,255,255,.28); background: transparent;
+  color: rgba(255,255,255,.7); font: 600 11px/1 var(--sans, inherit); cursor: pointer; display: grid; place-items: center;
+  transition: background .2s, color .2s;
+}
+.info-b:hover, .info-b[aria-expanded="true"] { background: rgba(255,255,255,.9); color: #000; }
+.info-b::after { content: ""; position: absolute; inset: -13px; }
+.info-p {
+  position: absolute; z-index: 30; top: calc(100% + 8px); width: min(280px, 78vw);
+  padding: 12px 14px; border-radius: 14px; background: rgba(44,44,46,.96); backdrop-filter: blur(20px);
+  box-shadow: 0 12px 32px rgba(0,0,0,.5); color: rgba(255,255,255,.88); font-size: 13px; line-height: 1.45;
+  font-weight: 400; letter-spacing: 0; text-transform: none; text-align: left; white-space: normal;
+  animation: info-in .16s ease-out;
+}
+@keyframes info-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .info-p { animation: none; } }
+.info-p.r { right: -8px; }
+.info-p.l { left: -8px; }

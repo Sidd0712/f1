@@ -6,6 +6,7 @@ import { Skeleton } from "../components/Skeleton";
 import { TrackOutline } from "./SeasonBrowser";
 import { driverColors } from "./Weekend";
 import { NAME, findProfile, type Profile } from "./Lab";
+import { usualPlanLabel } from "../strategy";
 import { fullCalendar } from "../season/calendar";
 import { forecaster, type Pace } from "../season/pace";
 import { aheadYear, expectedPodiums, seasonCalls, testingPhase, type Basis, type Phase, type RaceCall } from "../season/forecast";
@@ -55,14 +56,18 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
   const headStage = calls.find((c) => c.basis !== "done")?.basis ?? "form";
   const conf = headStage === "practice" || headStage === "grid" ? "Medium" : headStage === "testing" ? "Medium-low" : "Low";
   const left = calls.filter((c) => c.basis !== "done");
-  const exp = expectedPodiums(calls).slice(0, 10);
+  const allExp = expectedPodiums(calls);
+  const exp = allExp.slice(0, 10);
   const colors = driverColors(index);
   const ph = testingPhase(year, now);
   const first = calls[0], last = calls[calls.length - 1];
   const prevIds = new Set(index.calendar.filter((c) => c.year === year - 1).map((c) => c.circuitId));
   const fresh = calls.filter((c) => prevIds.size && !prevIds.has(c.race.circuitId)).map((c) => placeName(c.race.location));
   const sprints = calls.filter((c) => c.race.sessions.sprint).length;
-  const teams = model.teamForm();
+  // rank teams by what the model expects over the season, not by the last few races alone
+  const teamPods = new Map<string, number>();
+  for (const d of allExp) teamPods.set(d.team, (teamPods.get(d.team) ?? 0) + d.podiums);
+  const teams = [...model.teamForm()].sort((a, b) => (teamPods.get(b.team) ?? 0) - (teamPods.get(a.team) ?? 0) || (b.pace ?? -1) - (a.pace ?? -1));
   const maxPace = Math.max(...teams.map((t) => t.pace ?? 0), 1);
   const lineup = (team: string) => left[0]?.preds.filter((p) => p.team === team).map((p) => p.driver) ?? [];
   const lead = exp[0];
@@ -87,8 +92,8 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           lead && (
             <div className="glass dc" key="lead">
               <div className="k"><span>Most podiums expected</span><span>{left.length} races left</span></div>
-              <span className="big">{lead.podiums.toFixed(1)}<small>podiums</small></span>
-              <div className="who"><span className="ring" style={{ ["--tc" as string]: colors[lead.driver]?.color ?? GREY }}>{lead.driver}</span><span><b>{lead.team}</b></span></div>
+              <span className="big">{lead.podiums.toFixed(1)}<small>podiums · likely {lead.range[0]}–{lead.range[1]}</small></span>
+              <div className="who"><span className="ring" style={{ ["--tc" as string]: colors[lead.driver]?.color ?? GREY }}>{lead.driver}</span><span className="nm"><b>{model.displayName(lead.driver)}</b><small>{lead.team}</small></span></div>
             </div>
           ),
           <div className="glass dc" key="first">
@@ -115,7 +120,7 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           <div className="panel cars" role="table" aria-label="Car performance">
             <div className="cr head" role="row">
               <span role="columnheader">Team</span>
-              <span role="columnheader">{year - 1} race results</span>
+              <span role="columnheader">Form · last 4 races</span>
               <span role="columnheader">Qualifying gap</span>
               <span role="columnheader">Testing</span>
               <span role="columnheader">{weekend ? `Practice · ${weekend.race.replace(/ Grand Prix$/, "")}` : "Practice"}</span>
@@ -133,7 +138,7 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
               );
             })}
           </div>
-          <p className="foot">Race results: the team's recent average finishing score per car, higher is better. Qualifying gap: how far off pole the team's cars were on average.</p>
+          <p className="foot">Teams are ranked by the podiums the model expects from their drivers this season. Form: average finishing score per car over the team's last 4 races, 21 for a win down to 1 for 20th. Qualifying gap: how far off pole the team's cars were on average.</p>
         </div>
       </section>
 
@@ -142,15 +147,15 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           <div className="sh">
             <div>
               <h2 id="exp-h">Podiums over the season</h2>
-              <p>Each driver's podium chances added up across the {left.length} races still to run. It's an expected count, not a guarantee.</p>
+              <p>Each driver's podium chances added up across the {left.length} races still to run, with the range we'd expect 9 times in 10 from race-to-race luck alone. Before testing, not knowing how fast the {year} cars are makes the real range wider.</p>
             </div>
           </div>
           <ul className="podlist explist">
             {exp.map((d) => (
               <li key={d.driver}>
                 <span className="who"><i style={{ background: colors[d.driver]?.color ?? GREY }} /><b>{d.driver}</b><small>{d.team}</small></span>
-                <span className="bar"><i style={{ width: `${(d.podiums / Math.max(left.length, 1)) * 100}%` }} /></span>
-                <b className="v">{d.podiums.toFixed(1)}</b>
+                <span className="bar"><i style={{ width: `${(d.podiums / Math.max(left.length, 1)) * 100}%` }} /><em className="rg" style={{ left: `${(d.range[0] / Math.max(left.length, 1)) * 100}%`, width: `${((d.range[1] - d.range[0]) / Math.max(left.length, 1)) * 100}%` }} /></span>
+                <b className="v">{d.podiums.toFixed(1)}<small>{d.range[0]}–{d.range[1]}</small></b>
               </li>
             ))}
           </ul>
@@ -175,7 +180,6 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
 function RaceRow({ c, avg, prof, colors }: { c: RaceCall; avg: number | null; prof?: Profile; colors: Record<string, { color: string }> }) {
   const r = c.race;
   const ratio = c.mobility != null && avg ? c.mobility / avg : null;
-  const plan = prof?.plans[0];
   return (
     <li className={`rr ${c.basis}`} data-testid="race-card">
       <span className="rd"><b>R{r.round}</b><small>{short(r.sessions.race)}</small></span>
@@ -185,7 +189,7 @@ function RaceRow({ c, avg, prof, colors }: { c: RaceCall; avg: number | null; pr
       </span>
       <TrackOutline circuit={r.circuit} className="rr-o" />
       <span className="mv"><small>Overtaking</small><b>{ratio != null ? `${ratio.toFixed(1)}×` : "–"}</b></span>
-      <span className="pl"><small>Usual plan</small><b>{!plan ? "No history" : /[IW]/.test(plan.seq) ? "Only wet races on record" : plan.seq.split("-").map((x) => NAME[x] ?? x).join(" → ")}</b></span>
+      <span className="pl"><small>Usual plan</small><b>{usualPlanLabel(prof, (seq) => seq.split("-").map((x) => NAME[x] ?? x).join(" → "))}</b></span>
       <span className="cl">
         {c.basis === "grid" ? (
           <span className="top3">{c.top.map((p) => <span key={p.driver}><i style={{ background: colors[p.driver]?.color ?? GREY }} />{p.driver} {pct(p.p)}</span>)}</span>

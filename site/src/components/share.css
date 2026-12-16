@@ -1,0 +1,4 @@
+.share { margin-top: 16px; }
+.share .take { margin: 0; padding: 14px 18px 0; font-size: 15px; line-height: 1.5; color: var(--body); }
+.share .row { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 18px 0; }
+.share .msg { min-height: 20px; margin: 0; padding: 8px 18px 14px; color: var(--dim); font-size: 13px; }

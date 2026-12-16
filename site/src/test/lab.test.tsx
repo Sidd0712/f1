@@ -32,3 +32,21 @@ test("a circuit with no history says so instead of silently showing another", ()
   render(<Lab data={data} initial={{ circuit: "Madring", location: "Madrid" }} locations={{}} />);
   expect(screen.getByText(/No past races at Madring yet/)).toBeInTheDocument();
 });
+
+test("a wet race never becomes a circuit's usual plan, and wet plans are listed apart", () => {
+  const spa = { "Circuit de Spa-Francorchamps": { races: 7, years: [2019, 2026], laps: 44, stops: { "1": 0.5, "2": 0.5 },
+    plans: [{ seq: "I-M", stops: 1, share: 0.15, stints: [12, 32] }, { seq: "S-M-S", stops: 2, share: 0.11, stints: [13, 16, 15] }] } };
+  render(<Lab data={spa} initial={{ circuit: "Circuit de Spa-Francorchamps", location: "spa" }} locations={{ "Circuit de Spa-Francorchamps": "spa" }} />);
+  const plans = screen.getAllByText(/→/).map((n) => n.textContent);
+  expect(plans[0]).toBe("Soft → Medium → Soft");
+  expect(screen.getByText("In the wet")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Spa-Francorchamps" })).toBeInTheDocument();
+});
+
+test("a circuit with fewer than 3 races is flagged as a hint", () => {
+  const d = { "Sepang International Circuit": { races: 1, years: [2026, 2026], laps: 55, stops: { "3": 1 }, dryRaces: 1,
+    plans: [{ seq: "M-S-S-S", stops: 3, share: 0.2, races: 1, stints: [9, 23, 12, 11] }], wet: { races: 0, years: [], plans: [] } } };
+  render(<Lab data={d} locations={{}} />);
+  expect(screen.getByRole("note")).toHaveTextContent(/Only 1 race here/);
+  expect(screen.getByRole("option")).toHaveTextContent("Sepang International Circuit · 1 race");
+});

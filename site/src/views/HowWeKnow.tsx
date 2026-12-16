@@ -1,8 +1,9 @@
 import { Dumbbell } from "../components/Dumbbell";
+import { Calibration, type CalBin } from "../components/Calibration";
 import "./weekend.css";
 
 type Row = Record<string, any>;
-export type HowData = { live: Row[]; podium: Row[]; bands: Row[] };
+export type HowData = { live: Row[]; podium: Row[]; bands: Row[]; calibration?: CalBin[] };
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const pct1 = (v: number) => `${(v * 100).toFixed(1)}%`;
@@ -14,10 +15,11 @@ function LiveCard({ r, what, base }: { r: Row; what: string; base: string }) {
       <h2>{what}</h2>
       <p className="lead">{pts(r.Gain).replace(" points", "")}<small> points of accuracy</small></p>
       <p>We get it right {pct(r.Model)} of the time, against {pct(r.RunningOrder)} for {base}: <b>{pts(r.Gain)}</b> over {r.Races} races.</p>
+      <p className="range">95% range for the gain, resampling whole races: <b>{pts(r.CI_Lo)} to {pts(r.CI_Hi)}</b>.</p>
       <Dumbbell rows={[{ label: "Right", ours: r.Model, base: r.RunningOrder }]} min={0.5} max={1} ticks={[0.5, 0.6, 0.7, 0.8, 0.9, 1]} fmt={pct} tip={pct1} label={`${what}: ours ${pct1(r.Model)} against ${pct1(r.RunningOrder)}`} oursName="Ours" baseName={base[0].toUpperCase() + base.slice(1)} />
       <details>
         <summary>Details</summary>
-        <p>95% range for the gain, resampling whole races: {pts(r.CI_Lo)} to {pts(r.CI_Hi)}. Every number comes from walk-forward testing: each season is predicted by a model trained only on earlier seasons.</p>
+        <p>Every number comes from walk-forward testing: each season is predicted by a model trained only on earlier seasons.</p>
       </details>
     </div>
   );
@@ -35,6 +37,8 @@ export function HowWeKnow({ data }: { data: HowData }) {
   const ours = pool("model"), slot = pool("slot");
   const briers = data.podium.filter((r) => r.Year > 0 && (r.Model === "model" || r.Model === "slot")).map((r) => r.brier as number);
   const blo = Math.floor(Math.min(0.05, ...briers) * 100) / 100, bhi = Math.ceil(Math.max(0.07, ...briers) * 100) / 100;
+  // the bin nearest a 30% chance, as the plain-language example
+  const mid = data.calibration?.length ? data.calibration.reduce((a, b) => (Math.abs(b.predicted - 0.3) < Math.abs(a.predicted - 0.3) ? b : a)) : null;
   const bands = ["High", "Medium", "Low"].map((b) => data.bands.find((r) => r.Band === b)).filter(Boolean) as Row[];
   return (
     <section className="how">
@@ -55,11 +59,18 @@ export function HowWeKnow({ data }: { data: HowData }) {
             </details>
           </div>
         )}
+        {data.calibration && data.calibration.length > 0 && (
+          <div className="panel claim">
+            <h2>Do our podium chances mean what they say?</h2>
+            <p>When we gave a driver about a {pct(mid!.predicted)} chance, they made the podium {pct(mid!.observed)} of the time. {data.calibration.reduce((a, b) => a + b.n, 0).toLocaleString("en-GB")} pre-race chances, each made before the race with a model that hadn't seen it.</p>
+            <Calibration bins={data.calibration} />
+          </div>
+        )}
         {podium && <LiveCard r={podium} what="Who finishes on the podium, first half of the race" base="the current running order" />}
         {winner && <LiveCard r={winner} what="Who wins, last 30% of the race" base="whoever is leading" />}
         {bands.length > 0 && (
           <div className="panel claim">
-            <h2>Battles: will he get past in the next 5 laps?</h2>
+            <h2>Battles: will they get past in the next 5 laps?</h2>
             <p>{bands.map((b) => `When we said ${b.Band.toLowerCase()} (${pct(b.P_Lo)} to ${pct(b.P_Hi)}), a pass happened ${pct(b.ObservedRate)} of the time`).join(". ")}.</p>
             <Dumbbell
               rows={bands.map((b) => ({ label: b.Band, ours: b.ObservedRate, lo: b.P_Lo, hi: b.P_Hi }))}

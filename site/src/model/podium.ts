@@ -10,6 +10,14 @@ const plain = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
 
+// drivers who race under a name other than their first given name
+const KNOWN_AS: Record<string, string> = { ANT: "Kimi Antonelli" };
+
+export function displayName(code: string, full?: string | null): string {
+  if (KNOWN_AS[code]) return KNOWN_AS[code];
+  return full && full.trim() ? full.trim() : code;
+}
+
 export function norm3(z: number[]): number[] {
   let lo = -15, hi = 15;
   const sig = (s: number) => z.map((v) => 1 / (1 + Math.exp(-(v + s))));
@@ -80,7 +88,6 @@ export class PodiumModel {
     const idx = (k: string) => this.feats.indexOf(k);
     const mean = this.feats.map((_, k) => xs.reduce((a, x) => a + x[k], 0) / xs.length);
     const z = xs.map((x) => x.reduce((a, v, k) => a + v * this.m.coef[k], this.m.intercept as number));
-    const p = norm3(z)[i];
     const e = entries[i];
     const t = this.teams.get(e.team);
     const ranks = (k: string, desc: boolean) => {
@@ -91,23 +98,37 @@ export class PodiumModel {
     const edge = num(this.drivers.get(e.driver)?.DriverEdge);
     const groups: [Factor["key"], string[], string][] = [
       ["grid", ["LogGrid", "SlotLogit", "QualiGapPct"], `Starts P${Math.trunc(e.grid)}`],
-      ["teamPace", ["TeamPace", "TeamDnf"], `${e.team} ${ranks("TeamPace", true)} on race results`],
+      ["teamPace", ["TeamPace", "TeamDnf"], `${e.team} ${ranks("TeamPace", true)} on recent race form`],
       ["teamQuali", ["TeamQuali"], `${e.team} ${ranks("TeamQuali", false)} on qualifying pace`],
-      ["driver", ["DriverEdge"], edge == null ? "Few races vs teammate" : `${Math.abs(edge).toFixed(1)} pts a race ${edge >= 0 ? "ahead of" : "behind"} teammate`],
+      ["driver", ["DriverEdge"], edge == null ? "Few races vs teammate" : `${Math.abs(edge).toFixed(1)} places a race ${edge >= 0 ? "ahead of" : "behind"} teammate`],
     ];
-    return groups
-      .map(([key, fs, detail]) => {
-        const shift = fs.map(idx).filter((k) => k >= 0).reduce((a, k) => a + this.m.coef[k] * (xs[i][k] - mean[k]), 0);
-        const alt = norm3(z.map((v, j) => (j === i ? v - shift : v)))[i];
-        return { key, detail, pts: (p - alt) * 100 };
-      })
-      .sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts));
+    const shiftOf = (fs: string[]) => fs.map(idx).filter((k) => k >= 0).reduce((a, k) => a + this.m.coef[k] * (xs[i][k] - mean[k]), 0);
+    const shifts = groups.map(([, fs]) => shiftOf(fs));
+    const total = shifts.reduce((a, b) => a + b, 0);
+    // walk from an average car in this field to this car, one factor at a time, biggest first:
+    // each step is the change in podium chance, so the steps add up exactly to (chance - average car)
+    const at = (s: number) => norm3(z.map((v, j) => (j === i ? v - total + s : v)))[i];
+    const order = groups.map((_, k) => k).sort((a, b) => Math.abs(shifts[b]) - Math.abs(shifts[a]));
+    let acc = 0;
+    const out = order.map((k) => {
+      const before = at(acc);
+      acc += shifts[k];
+      return { key: groups[k][0], detail: groups[k][2], pts: (at(acc) - before) * 100 };
+    });
+    return out.sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts));
+  }
+
+  /** podium chance of an average car in this field, where the explain() steps start */
+  explainBase(entries: Entry[], i: number, mobility: number | null = null): number {
+    const f = this.explain(entries, i, mobility);
+    const p = this.predict(entries, mobility)[i].p;
+    return p - f.reduce((a, x) => a + x.pts, 0) / 100;
   }
 
   why(entries: Entry[], i: number, mobility: number | null = null): string {
     const f = this.explain(entries, i, mobility);
     const top = Math.abs(f[0].pts);
-    const fmt = (x: Factor) => `${x.detail} (${x.pts > 0 ? "+" : "−"}${Math.abs(x.pts) < 1 ? Math.abs(x.pts).toFixed(1) : Math.round(Math.abs(x.pts))} pts)`;
+    const fmt = (x: Factor) => `${x.detail} (${x.pts > 0 ? "+" : "−"}${Math.abs(x.pts) < 1 ? Math.abs(x.pts).toFixed(1) : Math.round(Math.abs(x.pts))})`;
     const keep = f.filter((x, k) => k === 0 || Math.abs(x.pts) >= top * 0.25);
     const dir = (up: boolean) => keep.filter((x) => (x.pts > 0) === up).map(fmt).join(", ");
     const parts = (f[0].pts > 0 ? [true, false] : [false, true]).map((up) => [up ? "Up" : "Down", dir(up)]).filter(([, s]) => s);
@@ -132,10 +153,15 @@ export class PodiumModel {
     const ranked = [...this.teams.values()].sort((a, b) => (num(b.TeamPace) ?? -1) - (num(a.TeamPace) ?? -1)).map((t) => t.TeamKey);
     const rank = ranked.indexOf(team) + 1;
         if (!d || d.DriverNew) return "Few races on record, so we lean on the team's form.";
-    if (up && edge != null && edge > 0.5) return `Finishing ${edge.toFixed(1)} points ahead of his teammate on average lately.`;
-    if (!up && edge != null && edge < -0.5) return `Finishing ${Math.abs(edge).toFixed(1)} points behind his teammate on average lately.`;
+    if (up && edge != null && edge > 0.5) return `Finishing ${edge.toFixed(1)} places ahead of their teammate on average lately.`;
+    if (!up && edge != null && edge < -0.5) return `Finishing ${Math.abs(edge).toFixed(1)} places behind their teammate on average lately.`;
     if (rank > 0) return `${team} is ${ordinal(rank)} of ${ranked.length} on recent race pace.`;
-    return up ? "Recent race results beat his qualifying spots." : "Recent qualifying spots flatter his race results.";
+    return up ? "Recent race results beat their qualifying spots." : "Recent qualifying spots flatter their race results.";
+  }
+
+  /** the name a fan knows a driver by ("Kimi Antonelli"); the three-letter code when we have no name */
+  displayName(code: string): string {
+    return displayName(code, this.drivers.get(code)?.FullName as string | undefined);
   }
 
   /** each current team's recent form, best race pace first */

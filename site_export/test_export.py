@@ -78,7 +78,8 @@ def test_results_only_race():
 def test_meta_has_no_final_positions():
     meta = ex.race_meta(2020, "British Grand Prix", state_df(), results_df(), prior_df())
     assert "FinalPosition" not in json.dumps(meta) and "finish" not in meta
-    assert meta["grid"] == ["HAM", "VER", "BOT"]
+    # the official grid from the results, not the lap-0 (qualifying) order in the lap state
+    assert meta["grid"] == ["VER", "HAM", "BOT"]
     assert meta["slug"] == "2020-04" and meta["laps"] == 2
     assert {p["code"] for p in meta["prior"]} == {"HAM", "VER", "BOT"}
 
@@ -86,8 +87,22 @@ def test_meta_has_no_final_positions():
 def test_meta_without_lap0():
     s = state_df()
     s = s[s["LapNumber"] > 0]
-    meta = ex.race_meta(2020, "British Grand Prix", s, results_df(), prior_df())
+    res = results_df().assign(GridPosition=float("nan"))
+    meta = ex.race_meta(2020, "British Grand Prix", s, res, prior_df())
     assert meta["grid"][:2] == ["HAM", "VER"]
+
+
+def test_grid_penalty_moves_the_start_and_the_baseline():
+    # VER qualified 2nd but starts 3rd after a penalty: grid, lap 0 and the grid-slot baseline all follow the real grid
+    res = results_df()
+    res.loc[res.Driver == "HAM", "GridPosition"] = 1.0
+    res.loc[res.Driver == "VER", "GridPosition"] = 3.0
+    res.loc[res.Driver == "BOT", "GridPosition"] = 2.0
+    meta = ex.race_meta(2020, "British Grand Prix", state_df(), res, prior_df())
+    assert meta["grid"] == ["HAM", "BOT", "VER"]
+    s = state_df()[lambda d: d.Race == "British Grand Prix"]
+    lap0 = ex.lap_chunks(s, pairs_df(), live_df(), grid=meta["grid"])[0]["laps"]["0"]["cars"]
+    assert [c["d"] for c in lap0] == ["HAM", "BOT", "VER"] and [c["pos"] for c in lap0] == [1, 2, 3]
 
 
 def test_lap1_retiree_kept():
@@ -264,3 +279,81 @@ def test_write_uses_quali_only_table(tmp_path):
     ex.write_site_data(t, ex.calendar_from_jolpica(jolpica_payload()), str(tmp_path), "2026-11-17")
     wg = json.loads((tmp_path / "index.json").read_text(encoding="utf8"))["weekendGrid"]
     assert wg["round"] == 22 and [g["driver"] for g in wg["grid"]] == ["HAM", "VER"]
+
+
+def test_strategy_splits_wet_races_and_counts_races():
+    s = strat_state()
+    # C GP is wet: everyone starts on inters
+    c = s[s.Race == "A GP"].assign(Race="C GP", Year=2021)
+    c.loc[c.LapNumber < 5, "Compound"] = "INTERMEDIATE"
+    p = ex.strategy_profiles(pd.concat([s, c]))["Monza"]
+    assert p["races"] == 3 and p["dryRaces"] == 2
+    assert all("I" not in pl["seq"] for pl in p["plans"])
+    assert p["plans"][0]["races"] == 2
+    assert p["wet"]["races"] == 1 and p["wet"]["years"] == [2021]
+    assert all("I" in pl["seq"] for pl in p["wet"]["plans"])
+
+
+def test_strategy_drops_a_different_layout():
+    s = strat_state()
+    # a 20-lap race on a short layout under the same name (Sakhir 2020) is left out
+    rows = s[s.Race == "A GP"].copy()
+    longer = pd.concat([rows.assign(LapNumber=rows.LapNumber + 10 * k) for k in range(2)]).assign(Race="Outer GP", Year=2020)
+    p = ex.strategy_profiles(pd.concat([s, longer]))["Monza"]
+    assert p["races"] == 2 and p["years"] == [2024, 2025] and p["laps"] == 10
+
+
+def test_standings_from_jolpica():
+    d = {"MRData": {"StandingsTable": {"StandingsLists": [{"season": "2026", "round": "23", "DriverStandings": [
+        {"position": "1", "points": "412", "wins": "12", "Driver": {"code": "ANT", "givenName": "Andrea Kimi", "familyName": "Antonelli"}, "Constructors": [{"name": "Mercedes"}]},
+        {"positionText": "-", "points": "0", "wins": "0", "Driver": {"givenName": "Test", "familyName": "Driver"}, "Constructors": []}]}]}}}
+    t = {"MRData": {"StandingsTable": {"StandingsLists": [{"ConstructorStandings": [{"position": "1", "points": "700", "wins": "14", "Constructor": {"name": "Mercedes"}}]}]}}}
+    s = ex.standings_from_jolpica(d, t)
+    assert s["year"] == 2026 and s["round"] == 23
+    assert s["drivers"][0] == dict(pos=1, code="ANT", name="Andrea Kimi Antonelli", team="Mercedes", points=412.0, wins=12)
+    assert s["drivers"][1]["pos"] == 2 and s["drivers"][1]["code"] == "DRI"
+    assert s["teams"][0]["team"] == "Mercedes"
+    assert ex.standings_from_jolpica({}, {}) is None
+
+
+def test_calibration_bins():
+    rows = [dict(Year=2025, Race=f"R{i}", Driver="X", Prior=0.85, FinalPosition=1.0 if i < 16 else 9.0) for i in range(20)]
+    rows += [dict(Year=2025, Race=f"R{i}", Driver="Y", Prior=0.02, FinalPosition=12.0) for i in range(40)]
+    rows += [dict(Year=2025, Race=f"R{i}", Driver="Z", Prior=0.5, FinalPosition=2.0) for i in range(5)]  # too few: left out
+    cal = ex.calibration(pd.DataFrame(rows))
+    assert [(c["lo"], c["n"]) for c in cal] == [(0.0, 40), (0.8, 20)]
+    hi = cal[1]
+    assert hi["predicted"] == 0.85 and hi["observed"] == 0.8 and hi["obsLo"] < 0.8 < hi["obsHi"]
+    assert ex.calibration(pd.DataFrame()) == []
+
+
+def cond_state(sc_races=("A GP",)):
+    rows = []
+    for race, year in (("A GP", 2024), ("B GP", 2025), ("C GP", 2023)):
+        for d in range(10):
+            base = 90 + d * 0.2
+            pit = 20
+            for lap in range(1, 41):
+                age = lap if lap < pit else lap - pit + 1
+                cmp = "SOFT" if lap < pit else "HARD"
+                wear = 0.08 if cmp == "SOFT" else 0.03
+                t = base + wear * age - 0.035 * lap
+                if lap == pit - 1:
+                    t += 5.0   # in-lap
+                if lap == pit:
+                    t += 17.0  # out-lap with the stop
+                rows.append(dict(Year=year, Race=race, Circuit="Monza", Driver=f"D{d}", LapNumber=float(lap), Position=float(d + 1), Compound=cmp,
+                                 TyreLife=float(age), HasPit=int(lap == pit), SC=race in sc_races and lap == 30, LapTime=t))
+    return pd.DataFrame(rows)
+
+
+def test_race_conditions():
+    c = ex.race_conditions(cond_state())["Monza"]
+    assert c["races"] == 3 and c["sc"] == 1 and "vsc" not in c
+    assert abs(c["pitLoss"] - 22.0) < 0.5
+    assert abs(c["wear"]["S"] - 0.08) < 0.01 and abs(c["wear"]["H"] - 0.03) < 0.01
+
+
+def test_race_conditions_without_lap_times():
+    c = ex.race_conditions(cond_state().drop(columns=["LapTime"]))["Monza"]
+    assert c == {"races": 3, "sc": 1}

@@ -4,7 +4,10 @@ import { LabTabs } from "./LabTabs";
 import "./weekend.css";
 import "./gridlab.css";
 
-export type Profile = { races: number; years: number[]; laps: number; stops: Record<string, number>; plans: { seq: string; stops: number; share: number; stints: number[] }[] };
+import { Info } from "../components/Info";
+import { THIN, conditionLines, isThin, normalizeProfile, racesWord, sampleSize, type Plan, type Profile } from "../strategy";
+import { placeName } from "../names";
+export type { Profile } from "../strategy";
 export const NAME: Record<string, string> = { S: "Soft", M: "Medium", H: "Hard", I: "Inter", W: "Wet" };
 export const COLOR: Record<string, string> = { S: "var(--soft)", M: "var(--med)", H: "var(--hard)", I: "var(--inter)", W: "var(--wet)" };
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -16,46 +19,76 @@ export function findProfile(data: Record<string, Profile>, initial: { circuit: s
   return Object.keys(data).find((n) => locations[n] && [initial.circuitId ?? "", initial.location].some((v) => v && plain(locations[n]) === plain(v)));
 }
 
+const seqName = (seq: string) => seq.split("-").map((c) => NAME[c] ?? c).join(" → ");
+
+function PlanRow({ pl, of }: { pl: Plan; of: string }) {
+  return (
+    <div className="plan">
+      <div className="plan-h"><b>{seqName(pl.seq)}</b><span>{pct(pl.share)} of {of}{pl.races != null ? ` · ${racesWord(pl.races)}` : ""} · {pl.stops} stop{pl.stops === 1 ? "" : "s"}</span></div>
+      <div className="stints" aria-hidden="true">
+        {pl.stints.map((len, i) => <i key={i} style={{ flex: len, background: COLOR[pl.seq.split("-")[i]] ?? "var(--dim)" }}>{Math.round(len)}</i>)}
+      </div>
+      <p className="dimtxt">Typical stints: {pl.stints.map((l) => `${Math.round(l)} laps`).join(", then ")}.</p>
+    </div>
+  );
+}
+
 export function Lab({ data, initial, locations }: { data: Record<string, Profile>; initial?: { circuit: string; location: string; circuitId?: string | null }; locations: Record<string, string> }) {
   const names = Object.keys(data).sort((a, b) => a.localeCompare(b));
   const start = initial ? findProfile(data, initial, locations) : undefined;
   const [circ, setCirc] = useState(start ?? names[0]);
-  const p = data[circ];
+  const p = data[circ] ? normalizeProfile(data[circ]) : undefined;
+  const place = locations[circ] ? placeName(locations[circ]) : circ;
+  const n = p ? sampleSize(p) : 0;
+  const wetYears = p?.wet?.years?.length ? ` (${p.wet.years.join(", ")})` : "";
   return (
     <section>
       <LabTabs on="strategy" />
       <h1 className="ev">Strategy Lab <span>What actually worked, circuit by circuit</span></h1>
-      <p className="sub">From {p ? `${p.races} races (${p.years[0]}–${p.years[1]})` : "past races"} at this circuit: the strategies top-10 finishers used. A guide to what usually works, not a prediction.</p>
+      <p className="sub">The strategies top-10 finishers used, from past races at each circuit. A guide to what usually works, not a prediction.</p>
       {initial && !start && <p className="sub" role="status">No past races at {initial.circuit} yet, so here's another circuit to explore.</p>}
       <label className="field labpick">Circuit
-        <select aria-label="Circuit" value={circ} onChange={(e) => setCirc(e.target.value)}>
-          {names.map((n) => <option key={n} value={n}>{n}</option>)}
+        <select aria-label="Circuit" autoComplete="off" value={circ} onChange={(e) => setCirc(e.target.value)}>
+          {names.map((nm) => { const q = normalizeProfile(data[nm]); return <option key={nm} value={nm}>{nm} · {racesWord(sampleSize(q))}</option>; })}
         </select>
       </label>
       {p && (
-        <div className="wcols">
-          <div className="panel">
-            <div className="ph"><h2>Most used plans</h2><span className="meta">{p.laps} laps</span></div>
-            {p.plans.map((pl) => (
-              <div className="plan" key={pl.seq}>
-                <div className="plan-h"><b>{pl.seq.split("-").map((c) => NAME[c] ?? c).join(" → ")}</b><span>{pct(pl.share)} of top-10 finishers · {pl.stops} stop{pl.stops === 1 ? "" : "s"}</span></div>
-                <div className="stints" aria-hidden="true">
-                  {pl.stints.map((len, i) => <i key={i} style={{ flex: len, background: COLOR[pl.seq.split("-")[i]] ?? "var(--dim)" }}>{Math.round(len)}</i>)}
-                </div>
-                <p className="dimtxt">Typical stints: {pl.stints.map((l) => `${Math.round(l)} laps`).join(", then ")}.</p>
-              </div>
-            ))}
+        <>
+          <div className="labhead">
+            <h2>{place}</h2>
+            <p>{p.laps} laps · {p.plans.length ? `${racesWord(n)}${p.dryRaces != null ? " in the dry" : ""}, ${p.years[0]}–${p.years[1]}` : "no dry races on record"}</p>
           </div>
-          <div className="panel trackcard">
-            <div className="ph"><h2>How many stops</h2></div>
-            <ul className="stopbars">
-              {Object.entries(p.stops).map(([k, v]) => (
-                <li key={k}><span>{k} stop{k === "1" ? "" : "s"}</span><i style={{ width: pct(v) }} /><b>{pct(v)}</b></li>
-              ))}
-            </ul>
-            <TrackOutline circuit={circ} className="outline" />
+          {p.plans.length > 0 && isThin(p) && <p className="note" role="note">Only {racesWord(n)} here, so read these plans as a hint. A pattern needs {THIN} or more.</p>}
+          <div className={`wcols${isThin(p) ? " thin" : ""}`}>
+            <div className="panel">
+              <div className="ph"><h2>Most used plans</h2><span className="meta">Dry races</span></div>
+              {p.plans.length ? p.plans.map((pl) => <PlanRow key={pl.seq} pl={pl} of="top-10 finishers" />) : <p className="sub pad">Every race here was wet, so there is no dry plan to show.</p>}
+              {p.wet && p.wet.plans.length > 0 && (
+                <>
+                  <div className="ph wet-h"><h2>In the wet</h2><span className="meta">{p.wet.races != null ? racesWord(p.wet.races) : "Rain races"}{wetYears}</span></div>
+                  {p.wet.plans.map((pl) => <PlanRow key={pl.seq} pl={pl} of={p.wet?.races != null ? "finishers in the wet" : "top-10 finishers"} />)}
+                </>
+              )}
+            </div>
+            <div className="panel trackcard">
+              {conditionLines(p).length > 0 && (
+                <>
+                  <div className="ph"><h2>Race conditions</h2><span className="meta">{racesWord(p.conditions!.races)}</span></div>
+                  <dl className="conds">
+                    {conditionLines(p).map((c) => <div key={c.k}><dt>{c.k}<Info label={c.k.toLowerCase()}>{c.note}</Info></dt><dd>{c.v}</dd></div>)}
+                  </dl>
+                </>
+              )}
+              <div className="ph"><h2>How many stops</h2>{p.dryRaces != null && <span className="meta">Dry races</span>}</div>
+              <ul className="stopbars">
+                {Object.entries(p.stops).map(([k, v]) => (
+                  <li key={k}><span>{k} stop{k === "1" ? "" : "s"}</span><i style={{ width: pct(v) }} /><b>{pct(v)}</b></li>
+                ))}
+              </ul>
+              <TrackOutline circuit={circ} className="outline" />
+            </div>
           </div>
-        </div>
+        </>
       )}
     </section>
   );

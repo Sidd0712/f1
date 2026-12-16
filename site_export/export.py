@@ -91,14 +91,25 @@ def _slot_rates(prior, year):
     return (old["FinalPosition"] <= 3).groupby(old["GridPosition"].astype(int)).mean().to_dict()
 
 
+def start_grid(res):
+    """Drivers in starting-grid order from a race's results rows, or [] when the grid isn't known."""
+    if res is None or res.empty or "GridPosition" not in res or res["GridPosition"].isna().all():
+        return []
+    g = res.dropna(subset=["GridPosition"]).sort_values(["GridPosition", "Driver"])
+    return g["Driver"].drop_duplicates().tolist()
+
+
 def race_meta(year, race, state, results, prior):
     s = state[(state["Year"] == year) & (state["Race"] == race)]
     res = results[(results["Year"] == year) & (results["Race"] == race)]
     names = dict(zip(res["Driver"], res["FullName"]))
     first = s.sort_values("LapNumber").drop_duplicates("Driver")
     drivers = [dict(code=r.Driver, number=r.DriverNumber, name=names.get(r.Driver, r.BroadcastName), team=r.TeamName, color=_hex(r.TeamColor)) for r in first.itertuples()]
-    start = s[s["LapNumber"] == s["LapNumber"].min()].sort_values("Position", na_position="last")
-    grid = start["Driver"].tolist()
+    # the official starting grid (after penalties) when the results carry it; the lap-0 row is qualifying order, which a penalty breaks
+    grid = start_grid(res)
+    if not grid:
+        start = s[s["LapNumber"] == s["LapNumber"].min()].sort_values("Position", na_position="last")
+        grid = start["Driver"].tolist()
     grid += [d["code"] for d in drivers if d["code"] not in grid]
     p = prior[(prior["Year"] == year) & (prior["Race"] == race)]
     pri = None
@@ -109,10 +120,16 @@ def race_meta(year, race, state, results, prior):
                 circuit=s["Circuit"].iloc[0] if len(s) else None, laps=int(s["LapNumber"].max()) if len(s) else 0, drivers=drivers, grid=grid, prior=pri)
 
 
-def lap_chunks(state, pairs, live, size=10):
+def lap_chunks(state, pairs, live, size=10, grid=None):
     if state.empty:
         return []
     year, race = state["Year"].iloc[0], state["Race"].iloc[0]
+    if grid:
+        # lap 0 is the start: line the cars up on the real grid, not in qualifying order
+        slot = {d: i + 1 for i, d in enumerate(grid)}
+        zero = state["LapNumber"] == 0
+        state = state.copy()
+        state.loc[zero, "Position"] = state.loc[zero, "Driver"].map(slot).astype(float)
     pr = pairs[(pairs["Year"] == year) & (pairs["Race"] == race)]
     lv = live[(live["Year"] == year) & (live["Race"] == race)]
     laps = {}
@@ -196,20 +213,125 @@ def strategy_profiles(state):
                              Stints=[bounds[i + 1] - bounds[i] for i in range(len(bounds) - 1)]))
     df = pd.DataFrame(rows)
     out = {}
+    if df.empty:
+        return out
+    df["Wet"] = df["Seq"].str.contains("[IW]")
     for circ, g in df.groupby("Circuit"):
-        plans = []
-        for seq, h in g.groupby("Seq"):
-            n = len(h["Stints"].iloc[0])
-            st = [float(np.median([s[i] for s in h["Stints"] if len(s) == n])) for i in range(n)]
-            # medians of each stint needn't add up to the race; scale them so the plan covers the full distance
-            laps = float(g["Laps"].median())
-            st = [x * laps / sum(st) for x in st] if sum(st) > 0 else st
-            plans.append(dict(seq=seq, stops=int(h["Stops"].iloc[0]), share=round(len(h) / len(g), 4), stints=st))
-        plans.sort(key=lambda p: -p["share"])
-        stops = (g["Stops"].value_counts(normalize=True).sort_index().round(4))
+        # a different layout under the same circuit name (Bahrain's 2020 outer loop) isn't the same race: keep the usual distance only
+        usual = g["Laps"].median()
+        g = g[(g["Laps"] - usual).abs() <= 0.15 * usual]
+        # a race counts as wet when most of its top-10 finishers ran an inter or wet tyre
+        wet_race = g.groupby(["Year", "Race"])["Wet"].mean() > 0.5
+        g = g.assign(WetRace=[bool(wet_race[(y, r)]) for y, r in zip(g["Year"], g["Race"])])
+        dry, wet = g[~g["WetRace"] & ~g["Wet"]], g[g["WetRace"]]
+        base = dry if len(dry) else g
+        stops = base["Stops"].value_counts(normalize=True).sort_index().round(4)
         out[circ] = dict(races=int(g[["Year", "Race"]].drop_duplicates().shape[0]), years=[int(g["Year"].min()), int(g["Year"].max())],
-                         laps=int(g["Laps"].median()), stops={str(int(k)): float(v) for k, v in stops.items()}, plans=plans[:3])
+                         laps=int(round(usual)), stops={str(int(k)): float(v) for k, v in stops.items()},
+                         dryRaces=int(dry[["Year", "Race"]].drop_duplicates().shape[0]), plans=_plans(dry, usual),
+                         wet=dict(races=int(wet[["Year", "Race"]].drop_duplicates().shape[0]), years=sorted(int(y) for y in wet["Year"].unique()),
+                                  plans=_plans(wet, usual)))
     return out
+
+
+def race_conditions(state):
+    """Per circuit: how often a safety car (and a VSC, where the state has it) came out, the time a pit stop costs and
+    how fast each tyre wears. Pit loss and wear need per-lap times (LapTime); without them only the safety-car odds come out."""
+    out = {}
+    if state is None or state.empty:
+        return out
+    s = state[state["LapNumber"] >= 1]
+    for circ, g in s.groupby("Circuit"):
+        laps = g.groupby(["Year", "Race"])["LapNumber"].max()
+        usual = laps.median()
+        keep = laps[(laps - usual).abs() <= 0.15 * usual].index
+        g = g.set_index(["Year", "Race"]).loc[lambda d: d.index.isin(keep)].reset_index()
+        per = g.groupby(["Year", "Race"])
+        sc = per["SC"].apply(lambda x: bool(x.fillna(False).any()))
+        c = dict(races=int(len(sc)), sc=int(sc.sum()))
+        if "VSC" in g:
+            c["vsc"] = int(per["VSC"].apply(lambda x: bool(x.fillna(False).any())).sum())
+        if "LapTime" in g and g["LapTime"].notna().any():
+            pl, wear = _pit_loss(g), _wear(g)
+            if pl is not None:
+                c["pitLoss"] = round(pl, 1)
+            if wear:
+                c["wear"] = wear
+        out[circ] = c
+    return out
+
+
+def _green(g):
+    # racing laps only: no safety car, not lap 1, no pit in or out, a sane time
+    g = g.sort_values(["Year", "Race", "Driver", "LapNumber"])
+    pit_next = g.groupby(["Year", "Race", "Driver"])["HasPit"].shift(-1).fillna(0)
+    ok = (~g["SC"].fillna(False).astype(bool)) & (g["LapNumber"] > 1) & (g["HasPit"] == 0) & (pit_next == 0) & g["LapTime"].between(40, 200)
+    if "VSC" in g:
+        ok &= ~g["VSC"].fillna(False).astype(bool)
+    return g[ok]
+
+
+def _pit_loss(g):
+    """Median time a stop costs: in-lap plus out-lap, minus the green laps either side of them (so tyre wear and fuel
+    burn around the stop cancel out). HasPit marks the out-lap, the first on new tyres."""
+    g = g.sort_values(["Year", "Race", "Driver", "LapNumber"]).copy()
+    by = g.groupby(["Year", "Race", "Driver"])
+    sc = g["SC"].fillna(False).astype(bool)
+    if "VSC" in g:
+        sc |= g["VSC"].fillna(False).astype(bool)
+    g["Calm"] = ~sc
+    g["In"], g["Before"], g["After"] = by["LapTime"].shift(1), by["LapTime"].shift(2), by["LapTime"].shift(-1)
+    calm = by["Calm"].shift(2).fillna(False) & by["Calm"].shift(1).fillna(False) & g["Calm"] & by["Calm"].shift(-1).fillna(False)
+    quiet = (by["HasPit"].shift(1).fillna(1) == 0) & (by["HasPit"].shift(-1).fillna(1) == 0)
+    stops = g[(g["HasPit"] == 1) & (g["LapNumber"] > 3) & calm.astype(bool) & quiet]
+    loss = (stops["In"] + stops["LapTime"] - stops["Before"] - stops["After"]).dropna()
+    loss = loss[loss.between(5, 60)]
+    return float(loss.median()) if len(loss) >= 10 else None
+
+
+# lap time a car gains per lap as fuel burns off; inside one stint tyre age and fuel load move together,
+# so the wear slope can't be told apart from fuel without an outside figure (about 0.035 s a lap is the usual one)
+FUEL_GAIN = 0.035
+
+
+def _wear(g):
+    """Seconds a lap each compound loses per lap of tyre age, from green-flag laps inside each stint, fuel-corrected."""
+    d = _green(g).dropna(subset=["TyreLife", "Compound"]).copy()
+    d["C"] = d["Compound"].map(compound_letter)
+    d = d[d["C"].isin(["S", "M", "H"])]
+    if d.empty:
+        return {}
+    d = d.sort_values(["Year", "Race", "Driver", "LapNumber"])
+    # a new stint starts whenever tyre age drops or the compound changes
+    new = (d.groupby(["Year", "Race", "Driver"])["TyreLife"].diff().fillna(-1) < 0) | (d["C"] != d.groupby(["Year", "Race", "Driver"])["C"].shift())
+    d["Stint"] = new.cumsum()
+    d = d[d.groupby("Stint")["LapTime"].transform("size") >= 6]
+    # drop slow laps (traffic, mistakes) within each stint
+    d = d[d["LapTime"] < d.groupby("Stint")["LapTime"].transform("median") + 1.5]
+    out = {}
+    for c, h in d.groupby("C"):
+        if h["Stint"].nunique() < 8:
+            continue
+        x = h["TyreLife"] - h.groupby("Stint")["TyreLife"].transform("mean")
+        y = h["LapTime"] - h.groupby("Stint")["LapTime"].transform("mean")
+        if float((x * x).sum()) == 0:
+            continue
+        out[c] = round(float((x * y).sum() / (x * x).sum()) + FUEL_GAIN, 3)
+    return out
+
+
+def _plans(g, laps, top=3):
+    if g.empty:
+        return []
+    plans = []
+    for seq, h in g.groupby("Seq"):
+        n = len(h["Stints"].iloc[0])
+        st = [float(np.median([s[i] for s in h["Stints"] if len(s) == n])) for i in range(n)]
+        # medians of each stint needn't add up to the race; scale them so the plan covers the full distance
+        st = [x * laps / sum(st) for x in st] if sum(st) > 0 else st
+        plans.append(dict(seq=seq, stops=int(h["Stops"].iloc[0]), share=round(len(h) / len(g), 4), races=int(h[["Year", "Race"]].drop_duplicates().shape[0]), stints=st))
+    plans.sort(key=lambda p: (-p["share"], -p["races"]))
+    return plans[:top]
 
 
 def _records(df):
@@ -220,8 +342,39 @@ def podium_bundle(model_json, drivers, teams, circuits, recent_grids):
     return dict(model=json.loads(model_json), drivers=_records(drivers), teams=_records(teams), circuits=_records(circuits), recentGrids=_records(recent_grids))
 
 
-def how_we_know(live_bt, podium_bt, bands):
-    return dict(live=_records(live_bt), podium=_records(podium_bt), bands=_records(bands))
+CAL_EDGES = [0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0001]
+
+
+def _wilson(k, n, z=1.96):
+    if n == 0:
+        return (0.0, 1.0)
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return (max(0.0, c - h), min(1.0, c + h))
+
+
+def calibration(prior):
+    """Pre-race podium chances grouped into bins, against how often those drivers made the podium (walk-forward, so out of sample)."""
+    if prior is None or prior.empty:
+        return []
+    d = prior.dropna(subset=["Prior"]).copy()
+    d["Hit"] = (d["FinalPosition"] <= 3).astype(float)
+    out = []
+    for lo, hi in zip(CAL_EDGES[:-1], CAL_EDGES[1:]):
+        b = d[(d["Prior"] >= lo) & (d["Prior"] < hi)]
+        if len(b) < 10:
+            continue
+        k = int(b["Hit"].sum())
+        a, z = _wilson(k, len(b))
+        out.append(dict(lo=lo, hi=min(hi, 1.0), n=int(len(b)), predicted=round(float(b["Prior"].mean()), 4), observed=round(k / len(b), 4),
+                        obsLo=round(float(a), 4), obsHi=round(float(z), 4)))
+    return out
+
+
+def how_we_know(live_bt, podium_bt, bands, prior=None):
+    return dict(live=_records(live_bt), podium=_records(podium_bt), bands=_records(bands), calibration=calibration(prior))
 
 
 def _iso(s):
@@ -236,12 +389,30 @@ def calendar_from_jolpica(payload):
     return out
 
 
+def standings_from_jolpica(drivers_payload, teams_payload):
+    """Championship tables (sprints included) from Jolpica's driverstandings and constructorstandings answers."""
+    try:
+        dl = drivers_payload["MRData"]["StandingsTable"]["StandingsLists"][0]
+    except (KeyError, IndexError, TypeError):
+        return None
+    try:
+        tl = teams_payload["MRData"]["StandingsTable"]["StandingsLists"][0]["ConstructorStandings"]
+    except (KeyError, IndexError, TypeError):
+        tl = []
+    drivers = [dict(pos=int(x["position"]) if x.get("position") else i + 1, code=x["Driver"].get("code") or x["Driver"]["familyName"][:3].upper(),
+                    name=f"{x['Driver']['givenName']} {x['Driver']['familyName']}", team=(x.get("Constructors") or [{}])[-1].get("name", ""),
+                    points=float(x["points"]), wins=int(x["wins"])) for i, x in enumerate(dl["DriverStandings"])]
+    teams = [dict(pos=int(x["position"]) if x.get("position") else i + 1, team=x["Constructor"]["name"], points=float(x["points"]), wins=int(x["wins"]))
+             for i, x in enumerate(tl)]
+    return dict(year=int(dl["season"]), round=int(dl["round"]), drivers=drivers, teams=teams)
+
+
 def _write(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(dump(obj), encoding="utf8")
 
 
-def write_site_data(tables, calendar, out_dir, as_of, now=None):
+def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
     import datetime as dt
     from pathlib import Path
 
@@ -252,7 +423,8 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None):
     state, results, live, pairs, prior = t["f1_replay_lap_state"], t["f1_race_results"], t["f1_live_predictions"], t["f1_battle_pairs"], t["f1_podium_prior_oof"]
     idx = race_index(results, state, live, prior)
     wgrid = weekend_grid(pd.concat([results, t.get("f1_quali_results", pd.DataFrame())]), calendar, as_of)
-    _write(out / "index.json", dict(asOf=as_of, races=idx, calendar=calendar, teams=team_table(state), runningOrder=running_order_table(state, results), weekendGrid=wgrid))
+    _write(out / "index.json", dict(asOf=as_of, races=idx, calendar=calendar, teams=team_table(state), runningOrder=running_order_table(state, results), weekendGrid=wgrid,
+                                     standings=standings))
     bundle = podium_bundle(t["f1_podium_model"]["Json"].iloc[0], t["f1_podium_driver_form"], t["f1_podium_team_form"], t["f1_podium_circuits"], t["f1_podium_recent_grids"])
     _write(out / "podium.json", bundle)
     # lock this weekend's prediction once, between qualifying and the race; the caller appends it to f1_prediction_ledger
@@ -273,8 +445,12 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None):
         _write(out / "pace.json", pace)
     # loaded only by the Scorecard page, never up front: it holds results
     _write(out / "scorecard.json", sc.build(prior, results, ledger + ([frozen] if frozen else [])))
-    _write(out / "howweknow.json", how_we_know(t["f1_live_backtest"], t["f1_podium_backtest"], t["f1_battle_bands"]))
-    _write(out / "strategy.json", strategy_profiles(state))
+    _write(out / "howweknow.json", how_we_know(t["f1_live_backtest"], t["f1_podium_backtest"], t["f1_battle_bands"], prior))
+    strat = strategy_profiles(state)
+    for circ, c in race_conditions(state).items():
+        if circ in strat:
+            strat[circ]["conditions"] = c
+    _write(out / "strategy.json", strat)
     files, n = 3, 0
     by_race = dict(tuple(state.groupby(KEY)))
     for r in idx:
@@ -282,9 +458,10 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None):
             continue
         s = by_race[(r["year"], r["race"])]
         d = out / "races" / r["slug"]
-        _write(d / "meta.json", race_meta(r["year"], r["race"], s, results, prior))
+        meta = race_meta(r["year"], r["race"], s, results, prior)
+        _write(d / "meta.json", meta)
         _write(d / "result.json", race_result(r["year"], r["race"], results))
-        for c in lap_chunks(s, pairs, live):
+        for c in lap_chunks(s, pairs, live, grid=meta["grid"]):
             _write(d / f"laps-{c['chunk']}.json", c)
             files += 1
         files += 2
