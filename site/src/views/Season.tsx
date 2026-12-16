@@ -54,6 +54,8 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
   const testing = pace?.year === year ? pace.testing : null;
   const weekend = pace?.year === year ? pace.weekend : null;
   const tGap = new Map(testing?.teams.map((t) => [t.team, t]) ?? []);
+  // testing and practice columns only earn their place once some lap times are in
+  const running = !!(testing || weekend);
   const wGap = new Map(weekend?.teams.map((t) => [t.team, t]) ?? []);
   const headStage = calls.find((c) => c.basis !== "done")?.basis ?? "form";
   const conf = headStage === "practice" || headStage === "grid" ? "Medium" : headStage === "testing" ? "Medium-low" : "Low";
@@ -65,6 +67,8 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
   const first = calls[0], last = calls[calls.length - 1];
   const prevIds = new Set(index.calendar.filter((c) => c.year === year - 1).map((c) => c.circuitId));
   const fresh = calls.filter((c) => prevIds.size && !prevIds.has(c.race.circuitId)).map((c) => placeName(c.race.location));
+  // when every race rests on the same evidence, say it once instead of on 24 rows
+  const sameCall = calls.length > 1 && calls.every((c) => c.basis === calls[0].basis && c.basis !== "grid");
   const sprints = calls.filter((c) => c.race.sessions.sprint).length;
   // rank teams by what the model expects over the season, not by the last few races alone
   const teamPods = new Map<string, number>();
@@ -120,16 +124,16 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           <div className="sh">
             <div>
               <h2 id="cars-h">Car performance</h2>
-              <p>{testing ? `Where each team stands: ${year - 1} form next to testing${weekend ? " and this weekend's practice" : ""}. Testing and practice gaps are % slower than the quickest team, half best lap and half long-run pace.` : `Where each team stands going in. Today that's ${year - 1} form only. Testing and practice lap times join once the cars run.`}</p>
+              <p>{testing ? `Where each team stands: ${year - 1} form next to testing${weekend ? " and this weekend's practice" : ""}. Testing and practice gaps are % slower than the quickest team, half best lap and half long-run pace.` : `Where each team stands going in, on ${year - 1} form. Testing lap times join here from ${short(ph.kind === "before" ? ph.from : null) || "the first test"}, then practice from each race weekend.`}</p>
             </div>
           </div>
-          <div className="panel cars" role="table" aria-label="Car performance">
+          <div className={`panel cars${running ? "" : " pre"}`} role="table" aria-label="Car performance">
             <div className="cr head" role="row">
               <span role="columnheader">Team</span>
               <span role="columnheader">Form · last 4 races</span>
               <span role="columnheader">Qualifying gap</span>
-              <span role="columnheader">Testing</span>
-              <span role="columnheader">{weekend ? `Practice · ${weekend.race.replace(/ Grand Prix$/, "")}` : "Practice"}</span>
+              {running && <span role="columnheader">Testing</span>}
+              {running && <span role="columnheader">{weekend ? `Practice · ${weekend.race.replace(/ Grand Prix$/, "")}` : "Practice"}</span>}
             </div>
             {teams.map((t, i) => {
               const c = colors[lineup(t.team)[0]]?.color ?? GREY;
@@ -138,13 +142,13 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
                   <span role="cell" className="tm"><b className="rk">{i + 1}</b><i style={{ background: c }} /><span><b>{t.team}</b><small>{lineup(t.team).join(" · ")}</small></span></span>
                   <span role="cell" className="pace"><span className="pb"><i style={{ width: `${((t.pace ?? 0) / maxPace) * 100}%`, background: c }} /></span><b>{t.pace?.toFixed(1) ?? "–"}</b></span>
                   <span role="cell" className="num">{t.quali != null ? `${t.quali.toFixed(2)}%` : "–"}</span>
-                  {tGap.get(t.team) ? <span role="cell" className="num gapc">+{tGap.get(t.team)!.gap.toFixed(2)}%</span> : <span role="cell" className="wait">{ph.kind === "before" ? `From ${short(ph.from)}` : "Not in yet"}</span>}
-                  {wGap.get(t.team) ? <span role="cell" className="num gapc">+{wGap.get(t.team)!.gap.toFixed(2)}%</span> : <span role="cell" className="wait">Race weekends</span>}
+                  {running && (tGap.get(t.team) ? <span role="cell" className="num gapc">+{tGap.get(t.team)!.gap.toFixed(2)}%</span> : <span role="cell" className="wait">–</span>)}
+                  {running && (wGap.get(t.team) ? <span role="cell" className="num gapc">+{wGap.get(t.team)!.gap.toFixed(2)}%</span> : <span role="cell" className="wait">–</span>)}
                 </div>
               );
             })}
           </div>
-          <p className="foot">Teams are ranked by the podiums the model expects from their drivers this season. Form: average finishing score per car over the team's last 4 races, 21 for a win down to 1 for 20th. Qualifying gap: how far off pole the team's cars were on average.</p>
+          <p className="tt-foot">Teams are ranked by the podiums the model expects from their drivers this season. Form: average finishing score per car over the team's last 4 races, 21 for a win down to 1 for 20th. Qualifying gap: how far off pole the team's cars were on average.</p>
         </div>
       </section>
 
@@ -173,17 +177,17 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           <div className="sh">
             <div>
               <h2 id="races-h">Every race</h2>
-              <p>{testing ? "Testing tells the model how quick each car is, not how it suits a circuit, so races without practice yet share the same podium odds." : `Until the ${year} cars run, the model gives the same podium odds at every track: it knows each team's ${year - 1} form, not how a car suits a circuit.`} What already differs race to race is below. Each race gets its own call once its grid is set. Open any race in Grid Lab to try your own grid.</p>
+              <p>{testing ? "Testing tells the model how quick each car is, not how it suits a circuit, so races without practice yet share the same podium odds." : `Until the ${year} cars run, the model gives the same podium odds at every track: it knows each team's ${year - 1} form, not how a car suits a circuit.`} What already differs race to race is below{sameCall ? `, and every call is ${BASIS[calls[0].basis].label.split(" · ")[0].toLowerCase()} for now` : ""}. Each race gets its own call once its grid is set. Open any race in Grid Lab to try your own grid.</p>
             </div>
           </div>
-          <ol className="rlist">{calls.map((c) => <RaceRow key={c.race.round} c={c} avg={avg} prof={profileFor(c)} colors={colors} />)}</ol>
+          <ol className={`rlist${sameCall ? " same" : ""}`}>{calls.map((c) => <RaceRow key={c.race.round} c={c} avg={avg} prof={profileFor(c)} colors={colors} tag={!sameCall} />)}</ol>
         </div>
       </section>
     </section>
   );
 }
 
-function RaceRow({ c, avg, prof, colors }: { c: RaceCall; avg: number | null; prof?: Profile; colors: Record<string, { color: string }> }) {
+function RaceRow({ c, avg, prof, colors, tag = true }: { c: RaceCall; avg: number | null; prof?: Profile; colors: Record<string, { color: string }>; tag?: boolean }) {
   const r = c.race;
   const ratio = c.mobility != null && avg ? c.mobility / avg : null;
   return (
@@ -196,11 +200,11 @@ function RaceRow({ c, avg, prof, colors }: { c: RaceCall; avg: number | null; pr
       <TrackOutline circuit={r.circuit} className="rr-o" />
       <span className="mv"><small>Overtaking</small><b>{ratio != null ? `${ratio.toFixed(1)}×` : "–"}</b></span>
       <span className="pl"><small>Usual plan</small><b>{usualPlanLabel(prof, (seq) => seq.split("-").map((x) => NAME[x] ?? x).join(" → "))}</b></span>
-      <span className="cl">
+      {tag && <span className="cl">
         {c.basis === "grid" ? (
           <span className="top3">{c.top.map((p) => <span key={p.driver}><i style={{ background: colors[p.driver]?.color ?? GREY }} />{p.driver} {pct(p.p)}</span>)}</span>
         ) : <BasisTag basis={c.basis} short />}
-      </span>
+      </span>}
       {c.basis !== "done" ? <a href={`#/lab/grid/${r.year}-${r.round}`} aria-label={`Build a grid for the ${r.race}`}>Build a grid</a> : <span />}
     </li>
   );

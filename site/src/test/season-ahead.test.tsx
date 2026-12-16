@@ -65,12 +65,15 @@ test("between seasons the weekend stays on the wrap until the new season is a mo
   expect(weekendState(cal, [lastRace], null, new Date("2027-02-20T00:00:00Z"))).toMatchObject({ kind: "pre", next: { year: 2027, round: 1 } });
 });
 
-test("season page lists all 24 rounds, labelled low confidence", () => {
+test("season page lists all 24 rounds, saying low confidence once", () => {
   render(<Season index={index} model={model} now={december} />);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("2027");
   const cards = screen.getAllByTestId("race-card");
   expect(cards).toHaveLength(24);
-  expect(within(cards[0]).getByText(/Low confidence/)).toBeInTheDocument();
+  // every call rests on the same form, so the rows drop the tag and the intro says it once
+  expect(within(cards[0]).queryByText(/Low confidence/)).toBeNull();
+  expect(screen.getByText(/every call is low confidence for now/)).toBeInTheDocument();
+  expect(screen.queryByRole("columnheader", { name: "Testing" })).toBeNull();
   expect(within(cards[0]).getByRole("link", { name: "Build a grid for the Bahrain Grand Prix" })).toHaveAttribute("href", "#/lab/grid/2027-1");
   expect(screen.getByText(/Testing starts in Bahrain/)).toBeInTheDocument();
   expect(screen.getByRole("table", { name: "Car performance" })).toBeInTheDocument();
