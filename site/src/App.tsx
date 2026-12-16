@@ -29,13 +29,15 @@ export function App({ now = new Date() }: { now?: Date }) {
   const [error, setError] = useState<string | null>(null);
   const [how, setHow] = useState<HowData | null>(null);
   const [strat, setStrat] = useState<Record<string, Profile> | null>(null);
+  const [labCircuit, setLabCircuit] = useState<string | undefined>();
   const route = useRoute();
   const live = useLiveHere();
   const hash = useHash();
   const slug = route === "replay" ? hash.split("/")[2] ?? "" : "";
   const labPage = route === "lab" ? hash.split("/")[2] ?? "" : "";
   // a page about one race sits on that circuit, seen from above
-  const raceCircuit = slug ? index?.races.find((r) => r.slug === slug)?.circuit : undefined;
+  const strategyLab = route === "lab" && labPage !== "grid";
+  const raceCircuit = slug ? index?.races.find((r) => r.slug === slug)?.circuit : strategyLab ? labCircuit : undefined;
   const ahead = index ? aheadYear(fullCalendar(index.calendar), now) : null;
   useEffect(() => {
     loadIndex().then(setIndex, (e: Error) => setError(e.message));
@@ -54,7 +56,7 @@ export function App({ now = new Date() }: { now?: Date }) {
       {index && route === "race" && <Race index={index} />}
       {index && route === "season" && <Season index={index} model={model} now={now} strat={strat} pace={pace} />}
       {index && route === "lab" && labPage === "grid" && <GridLab index={index} model={model} now={now} strat={strat} pick={hash.split("/")[3]} shared={hash.split("/")[4]} pace={pace} />}
-      {index && route === "lab" && labPage !== "grid" && (strat ? <Lab data={strat} initial={nextRace(fullCalendar(index.calendar), now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} /> : <Skeleton />)}
+      {index && route === "lab" && labPage !== "grid" && (strat ? <Lab data={strat} initial={nextRace(fullCalendar(index.calendar), now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} onCircuit={setLabCircuit} /> : <Skeleton />)}
       {index && route === "scorecard" && <Scorecard index={index} now={now} />}
       {index && route === "drivers" && <Drivers index={index} />}
       <Footer />
