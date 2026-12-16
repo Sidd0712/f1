@@ -4,7 +4,9 @@ export type RaceEntry = { slug: string; year: number; round: number; race: strin
 export type CalendarEntry = { year: number; round: number; race: string; location: string; circuit: string; circuitId?: string | null; sessions: { quali: string | null; sprint: string | null; race: string | null } };
 export type Team = { color: string; accent: string; drivers: string[] };
 export type Rates = Record<string, Record<string, number>>;
-export type SiteIndex = { asOf: string; races: RaceEntry[]; calendar: CalendarEntry[]; teams: Record<string, Record<string, Team>>; runningOrder?: { podium: Rates; win: Rates }; weekendGrid?: { year: number; round: number; grid: { driver: string; team: string; grid: number }[] } | null };
+export type SiteIndex = { asOf: string; races: RaceEntry[]; calendar: CalendarEntry[]; teams: Record<string, Record<string, Team>>; runningOrder?: { podium: Rates; win: Rates }; weekendGrid?: { year: number; round: number; grid: { driver: string; team: string; grid: number }[] } | null; standings?: Standings | null };
+/** final (or latest) championship tables from Jolpica, sprints included */
+export type Standings = { year: number; round: number; drivers: { pos: number; code: string; name: string; team: string; points: number; wins: number }[]; teams: { pos: number; team: string; points: number; wins: number }[] };
 export type Driver = { code: string; number: string; name: string; team: string; color: string };
 export type RaceMeta = { slug: string; year: number; round: number; race: string; circuit: string; laps: number; drivers: Driver[]; grid: string[]; prior: { code: string; p: number; baseline: number | null }[] | null };
 export type Car = { d: string; pos: number | null; gap: number | null; lead: number | null; cmp: string | null; age: number | null; pit: boolean; out: boolean };

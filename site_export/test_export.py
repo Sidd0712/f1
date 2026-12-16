@@ -301,3 +301,16 @@ def test_strategy_drops_a_different_layout():
     longer = pd.concat([rows.assign(LapNumber=rows.LapNumber + 10 * k) for k in range(2)]).assign(Race="Outer GP", Year=2020)
     p = ex.strategy_profiles(pd.concat([s, longer]))["Monza"]
     assert p["races"] == 2 and p["years"] == [2024, 2025] and p["laps"] == 10
+
+
+def test_standings_from_jolpica():
+    d = {"MRData": {"StandingsTable": {"StandingsLists": [{"season": "2026", "round": "23", "DriverStandings": [
+        {"position": "1", "points": "412", "wins": "12", "Driver": {"code": "ANT", "givenName": "Andrea Kimi", "familyName": "Antonelli"}, "Constructors": [{"name": "Mercedes"}]},
+        {"positionText": "-", "points": "0", "wins": "0", "Driver": {"givenName": "Test", "familyName": "Driver"}, "Constructors": []}]}]}}}
+    t = {"MRData": {"StandingsTable": {"StandingsLists": [{"ConstructorStandings": [{"position": "1", "points": "700", "wins": "14", "Constructor": {"name": "Mercedes"}}]}]}}}
+    s = ex.standings_from_jolpica(d, t)
+    assert s["year"] == 2026 and s["round"] == 23
+    assert s["drivers"][0] == dict(pos=1, code="ANT", name="Andrea Kimi Antonelli", team="Mercedes", points=412.0, wins=12)
+    assert s["drivers"][1]["pos"] == 2 and s["drivers"][1]["code"] == "DRI"
+    assert s["teams"][0]["team"] == "Mercedes"
+    assert ex.standings_from_jolpica({}, {}) is None

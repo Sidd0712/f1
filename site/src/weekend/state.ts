@@ -8,6 +8,9 @@ export type WeekendState =
   | { kind: "pre"; next: CalendarEntry }
   | { kind: "done" };
 
+/** how long after a race the home page still asks whether you've watched it */
+export const GATE_DAYS = 14;
+
 const KEY = (slug: string) => `ri.watched.${slug}`;
 const session = new Set<string>();
 
@@ -32,7 +35,9 @@ export function markWatched(slug: string): void {
 export function weekendState(calendar: CalendarEntry[], races: RaceEntry[], weekendGrid: WeekendGrid | null | undefined, now: Date): WeekendState {
   const latest = races.filter((r) => r.hasLaps).sort((a, b) => b.year - a.year || b.round - a.round)[0];
   const next = nextRace(calendar, now);
-  if (latest && !readWatched(latest.slug)) return { kind: "gate", gated: latest, next };
+  // ask about the latest race only while it's recent; weeks later (the off-season) the page leads with the season instead
+  const recent = latest && (!latest.date || Date.parse(latest.date) + GATE_DAYS * 864e5 > now.getTime());
+  if (latest && recent && !readWatched(latest.slug)) return { kind: "gate", gated: latest, next };
   if (!next) return { kind: "done" };
   // between seasons: keep the wrap up until the new season is a month out
   const lastYear = Math.max(0, ...races.filter((r) => r.hasLaps).map((r) => r.year));

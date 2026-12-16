@@ -8,6 +8,7 @@ import { TrackOutline } from "./SeasonBrowser";
 import { COLOR, NAME, findProfile, type Profile } from "./Lab";
 import { ChanceSplit, MODEL_HELP, slotHelp } from "../components/Chance";
 import { Info } from "../components/Info";
+import { Glance } from "../weekend/Glance";
 import { isThin, racesWord, sampleSize, usualPlanLabel } from "../strategy";
 const seqName = (seq: string) => seq.split("-").map((c) => NAME[c] ?? c).join(" → ");
 import { markWatched, weekendState } from "../weekend/state";
@@ -82,6 +83,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
   const profName = strat ? findProfile(strat, next, locations) : undefined;
   const prof = profName && strat ? strat[profName] : undefined;
   const set = st.kind === "grid";
+  const pole = [...entries].sort((a, b) => a.grid - b.grid)[0];
 
   return (
     <section className="wk">
@@ -89,9 +91,10 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
         circuit={next.circuit}
         title={placeName(next.location)}
         subtitle={subtitle}
-        aside={<Favourite p={fav} color={colors[fav.driver]?.color} set={set} />}
-        dock={disagree.map((p) => <Call key={p.driver} p={p} color={colors[p.driver]?.color} reason={model.reason(p.driver, p.team, p.p > p.baseline)} />)}
+        aside={<Favourite p={fav} color={colors[fav.driver]?.color} set={set} name={model.displayName(fav.driver)} />}
+        dock={disagree.map((p) => <Call key={p.driver} p={p} color={colors[p.driver]?.color} name={model.displayName(p.driver)} reason={model.reason(p.driver, p.team, p.p > p.baseline)} />)}
       />
+      <Glance race={next} now={now} gridSet={set} pole={set && pole ? { code: pole.driver, name: model.displayName(pole.driver) } : null} favourite={{ code: fav.driver, p: fav.p }} />
 
       <section className="band" aria-labelledby="grid-h">
         <div className="wrapx sh">
@@ -105,18 +108,6 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
           <a className="btn" href={`#/lab/grid/${next.year}-${next.round}`}>Build your own grid</a>
         </div>
         <GridBuilder model={model} entries={entries} colors={colors} mobility={mobility} readOnly />
-      </section>
-
-      <section className="band" aria-labelledby="circuit-h">
-        <div className="wrapx">
-          <div className="sh">
-            <div>
-              <h2 id="circuit-h">{next.circuit}</h2>
-              <p>How much the grid order moves here, and what the race usually looks like.</p>
-            </div>
-          </div>
-          <Circuit next={next} mobility={mobility} avg={model.mobilityAvg()} prof={prof} />
-        </div>
       </section>
 
       <section className="band" aria-labelledby="odds-h">
@@ -133,24 +124,36 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
           </div>
         </div>
       </section>
+      <section className="band" aria-labelledby="circuit-h">
+        <div className="wrapx">
+          <div className="sh">
+            <div>
+              <h2 id="circuit-h">{next.circuit}</h2>
+              <p>How much the grid order moves here, and what the race usually looks like.</p>
+            </div>
+          </div>
+          <Circuit next={next} mobility={mobility} avg={model.mobilityAvg()} prof={prof} />
+        </div>
+      </section>
+
     </section>
   );
 }
 
-function Favourite({ p, color, set }: { p: Pred; color?: string; set: boolean }) {
+function Favourite({ p, color, set, name }: { p: Pred; color?: string; set: boolean; name: string }) {
   return (
     <div className="glass">
       <div className="k"><span>Favourite for the podium</span><span>{set ? "from the real grid" : "projected grid"}</span></div>
       <div className="who">
         <span className="ring" style={{ ["--tc" as string]: color ?? GREY }}>{p.driver}</span>
-        <span><b>{p.team}</b> <span>starts P{p.grid}</span></span>
+        <span className="nm"><b>{name}</b><small>{p.team} · starts P{p.grid}</small></span>
       </div>
       <ChanceSplit p={p.p} baseline={p.baseline} grid={p.grid} />
     </div>
   );
 }
 
-function Call({ p, color, reason }: { p: Pred; color?: string; reason: string }) {
+function Call({ p, color, reason, name }: { p: Pred; color?: string; reason: string; name: string }) {
   const diff = Math.round((p.p - p.baseline) * 100);
   return (
     <div className="glass dc" data-testid="disagree" data-code={p.driver}>
@@ -158,7 +161,7 @@ function Call({ p, color, reason }: { p: Pred; color?: string; reason: string })
       <span className="big">{pct(p.p)}<small className={diff > 0 ? "up" : "dn"}>{diff > 0 ? "+" : "−"}{Math.abs(diff)} vs usual</small></span>
       <div className="who">
         <span className="ring" style={{ ["--tc" as string]: color ?? GREY }}>{p.driver}</span>
-        <span><b>{p.team}</b> <span>P{p.grid}</span></span>
+        <span className="nm"><b>{name}</b><small>{p.team} · P{p.grid}</small></span>
       </div>
       <p>{reason}</p>
     </div>

@@ -93,7 +93,7 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
             <div className="glass dc" key="lead">
               <div className="k"><span>Most podiums expected</span><span>{left.length} races left</span></div>
               <span className="big">{lead.podiums.toFixed(1)}<small>podiums</small></span>
-              <div className="who"><span className="ring" style={{ ["--tc" as string]: colors[lead.driver]?.color ?? GREY }}>{lead.driver}</span><span><b>{lead.team}</b></span></div>
+              <div className="who"><span className="ring" style={{ ["--tc" as string]: colors[lead.driver]?.color ?? GREY }}>{lead.driver}</span><span className="nm"><b>{model.displayName(lead.driver)}</b><small>{lead.team}</small></span></div>
             </div>
           ),
           <div className="glass dc" key="first">

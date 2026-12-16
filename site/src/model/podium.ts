@@ -10,6 +10,14 @@ const plain = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
 
+// drivers who race under a name other than their first given name
+const KNOWN_AS: Record<string, string> = { ANT: "Kimi Antonelli" };
+
+export function displayName(code: string, full?: string | null): string {
+  if (KNOWN_AS[code]) return KNOWN_AS[code];
+  return full && full.trim() ? full.trim() : code;
+}
+
 export function norm3(z: number[]): number[] {
   let lo = -15, hi = 15;
   const sig = (s: number) => z.map((v) => 1 / (1 + Math.exp(-(v + s))));
@@ -149,6 +157,11 @@ export class PodiumModel {
     if (!up && edge != null && edge < -0.5) return `Finishing ${Math.abs(edge).toFixed(1)} places behind their teammate on average lately.`;
     if (rank > 0) return `${team} is ${ordinal(rank)} of ${ranked.length} on recent race pace.`;
     return up ? "Recent race results beat their qualifying spots." : "Recent qualifying spots flatter their race results.";
+  }
+
+  /** the name a fan knows a driver by ("Kimi Antonelli"); the three-letter code when we have no name */
+  displayName(code: string): string {
+    return displayName(code, this.drivers.get(code)?.FullName as string | undefined);
   }
 
   /** each current team's recent form, best race pace first */

@@ -25,14 +25,20 @@ export function SeasonWrap({ index }: { index: SiteIndex }) {
   const leader = sum?.drivers[0];
   const lastWin = sum?.ribbon[sum.ribbon.length - 1];
   const max = Math.max(1, ...(sum?.drivers.slice(0, 8).map((d) => d.podiums) ?? [1]));
+  const table = index.standings && index.standings.year === year ? index.standings : null;
+  const champ = table?.drivers[0];
+  const final = table ? table.round >= planned : false;
+  const colorOf = (code: string) => sum?.drivers.find((d) => d.code === code)?.color;
+  const teamColor = (team: string) => sum?.drivers.find((d) => d.team === team || team.startsWith(d.team) || d.team.startsWith(team))?.color;
+  const pts = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   const pc = (a: number, b: number) => `${Math.round((100 * a) / Math.max(b, 1))}%`;
 
   return (
     <section className="wrap wk">
       <Hero
         circuit={lastRace?.circuit ?? ""}
-        title="Season wrap"
-        subtitle={`Season ${year} · ${races.length} races in the data`}
+        title={champ ? champ.name : "Season wrap"}
+        subtitle={champ ? `${year} ${final ? "World Champion" : "championship leader"} · ${pts(champ.points)} points · ${champ.wins} win${champ.wins === 1 ? "" : "s"}` : `Season ${year} · ${races.length} races in the data`}
         aside={
           <div className="glass">
             {lastRace && lastWin ? (
@@ -53,6 +59,33 @@ export function SeasonWrap({ index }: { index: SiteIndex }) {
 
       {sum && (
         <>
+          {table && (
+            <div className="wcols2 standings">
+              <div className="panel">
+                <div className="ph"><h2>Drivers' championship</h2><span className="meta">{final ? "Final" : `After round ${table.round}`} · sprints included</span></div>
+                <ol className="stand">
+                  {table.drivers.slice(0, 10).map((d) => (
+                    <li key={d.code} style={{ ["--tc" as string]: colorOf(d.code) ?? "#888" }}>
+                      <span className="p num">{d.pos}</span><i /><span className="n"><b>{d.name}</b><small>{d.team}</small></span>
+                      <span className="w num">{d.wins ? `${d.wins} win${d.wins === 1 ? "" : "s"}` : ""}</span><b className="num">{pts(d.points)}</b>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div className="panel">
+                <div className="ph"><h2>Constructors</h2><span className="meta">{final ? "Final" : `After round ${table.round}`}</span></div>
+                <ol className="stand">
+                  {table.teams.slice(0, 10).map((t) => (
+                    <li key={t.team} style={{ ["--tc" as string]: teamColor(t.team) ?? "#888" }}>
+                      <span className="p num">{t.pos}</span><i /><span className="n"><b>{t.team}</b></span>
+                      <span className="w num">{t.wins ? `${t.wins} win${t.wins === 1 ? "" : "s"}` : ""}</span><b className="num">{pts(t.points)}</b>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          )}
+
           <div className="stats">
             <div className="stat panel"><span className="k">Most wins</span><b className="num" style={{ color: leader?.color }}>{leader?.code ?? "–"}</b><small>{leader ? `${leader.wins} wins · ${leader.podiums} podiums` : ""}</small></div>
             <div className="stat panel"><span className="k">Different winners</span><b className="num">{sum.winners}</b><small>across {sum.races} Grands Prix</small></div>
@@ -87,7 +120,7 @@ export function SeasonWrap({ index }: { index: SiteIndex }) {
           </div>
 
           <p className="sub note">
-            Results are Grand Prix finishes only, without sprints, so this is not the championship table.
+            {table ? "Podiums and winners below are Grand Prix finishes only." : "Results are Grand Prix finishes only, without sprints, so this is not the championship table."}
             {planned > races.length && ` ${planned - races.length} of ${planned} scheduled rounds aren't in the data yet.`}
             {" "}Predictions for every race of next season are on the <a href="#/season">season ahead</a> page.
           </p>

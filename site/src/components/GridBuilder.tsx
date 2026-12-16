@@ -187,7 +187,7 @@ export function GridBuilder({ model, entries, colors, mobility, children, readOn
         <div className="detail glass" aria-live="polite">
           <div className="who">
             <span className="ring" style={{ ["--tc" as string]: fc.color }}>{fd.driver}</span>
-            <span><b>P{focus + 1}</b><span>{fd.team}</span></span>
+            <span className="nm"><b>{model.displayName(fd.driver)}</b><small>P{focus + 1} · {fd.team}</small></span>
           </div>
           <ChanceSplit p={fp.p} baseline={fp.baseline} grid={focus + 1} />
         </div>
@@ -201,7 +201,7 @@ export function GridBuilder({ model, entries, colors, mobility, children, readOn
             <div className="sheet-h">
               <div className="who">
                 <span className="ring" style={{ ["--tc" as string]: fc.color }}>{fd.driver}</span>
-                <span><b>P{focus + 1}</b><span>{fd.team}</span></span>
+                <span className="nm"><b>{model.displayName(fd.driver)}</b><small>P{focus + 1} · {fd.team}</small></span>
               </div>
               <button className="ghost" onClick={() => setSheet(false)} autoFocus>Done</button>
             </div>

@@ -97,3 +97,14 @@
 .wcols.thin .plan-h b, .wcols.thin .stints { opacity: .6; }
 .wet-h { border-top: 1px solid var(--line); margin-top: 4px; }
 .podnote { margin: 0; padding: 10px 16px 14px; color: var(--dim); font-size: 13px; line-height: 1.45; border-top: 1px solid var(--line); }
+.glance { margin: 20px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 18px; background: var(--card); overflow: hidden; }
+.glance > div { padding: 14px 18px; min-width: 0; }
+.glance > div + div { border-left: 1px solid var(--line); }
+.glance dt { color: var(--dim); font-size: 12px; margin-bottom: 2px; }
+.glance dd { margin: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.glance dd span { color: var(--body); font-weight: 400; }
+@media (max-width: 700px) {
+  .wk > .wrapx .glance { grid-template-columns: 1fr; }
+  .glance > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  .glance > div { padding: 11px 16px; }
+}

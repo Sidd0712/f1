@@ -272,12 +272,30 @@ def calendar_from_jolpica(payload):
     return out
 
 
+def standings_from_jolpica(drivers_payload, teams_payload):
+    """Championship tables (sprints included) from Jolpica's driverstandings and constructorstandings answers."""
+    try:
+        dl = drivers_payload["MRData"]["StandingsTable"]["StandingsLists"][0]
+    except (KeyError, IndexError, TypeError):
+        return None
+    try:
+        tl = teams_payload["MRData"]["StandingsTable"]["StandingsLists"][0]["ConstructorStandings"]
+    except (KeyError, IndexError, TypeError):
+        tl = []
+    drivers = [dict(pos=int(x["position"]) if x.get("position") else i + 1, code=x["Driver"].get("code") or x["Driver"]["familyName"][:3].upper(),
+                    name=f"{x['Driver']['givenName']} {x['Driver']['familyName']}", team=(x.get("Constructors") or [{}])[-1].get("name", ""),
+                    points=float(x["points"]), wins=int(x["wins"])) for i, x in enumerate(dl["DriverStandings"])]
+    teams = [dict(pos=int(x["position"]) if x.get("position") else i + 1, team=x["Constructor"]["name"], points=float(x["points"]), wins=int(x["wins"]))
+             for i, x in enumerate(tl)]
+    return dict(year=int(dl["season"]), round=int(dl["round"]), drivers=drivers, teams=teams)
+
+
 def _write(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(dump(obj), encoding="utf8")
 
 
-def write_site_data(tables, calendar, out_dir, as_of, now=None):
+def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
     import datetime as dt
     from pathlib import Path
 
@@ -288,7 +306,8 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None):
     state, results, live, pairs, prior = t["f1_replay_lap_state"], t["f1_race_results"], t["f1_live_predictions"], t["f1_battle_pairs"], t["f1_podium_prior_oof"]
     idx = race_index(results, state, live, prior)
     wgrid = weekend_grid(pd.concat([results, t.get("f1_quali_results", pd.DataFrame())]), calendar, as_of)
-    _write(out / "index.json", dict(asOf=as_of, races=idx, calendar=calendar, teams=team_table(state), runningOrder=running_order_table(state, results), weekendGrid=wgrid))
+    _write(out / "index.json", dict(asOf=as_of, races=idx, calendar=calendar, teams=team_table(state), runningOrder=running_order_table(state, results), weekendGrid=wgrid,
+                                     standings=standings))
     bundle = podium_bundle(t["f1_podium_model"]["Json"].iloc[0], t["f1_podium_driver_form"], t["f1_podium_team_form"], t["f1_podium_circuits"], t["f1_podium_recent_grids"])
     _write(out / "podium.json", bundle)
     # lock this weekend's prediction once, between qualifying and the race; the caller appends it to f1_prediction_ledger

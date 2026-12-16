@@ -46,3 +46,9 @@ test("blocked storage still remembers 'I've seen it' for this visit", () => {
   set.mockRestore();
   get.mockRestore();
 });
+
+test("weeks after the last race the home page stops asking and leads with the season", () => {
+  const dated = [{ ...races[0], slug: "2026-17", date: "2026-11-08" }] as RaceEntry[];
+  expect(weekendState(cal, dated, null, new Date("2026-11-17T00:00:00Z"))).toMatchObject({ kind: "gate" });
+  expect(weekendState([cal[0]], dated, null, new Date("2026-12-16T00:00:00Z"))).toMatchObject({ kind: "done" });
+});
