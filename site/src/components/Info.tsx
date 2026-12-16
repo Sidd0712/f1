@@ -4,6 +4,7 @@ import "./info.css";
 /** a small "?" that opens a one-paragraph explanation; tap again, tap away or press Escape to close */
 export function Info({ label, children }: { label: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [side, setSide] = useState<"l" | "r">("r");
   const id = useId();
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -16,8 +17,8 @@ export function Info({ label, children }: { label: string; children: React.React
   }, [open]);
   return (
     <span className="info" ref={box}>
-      <button type="button" className="info-b" aria-label={`What is ${label}?`} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>?</button>
-      {open && <span className="info-p" id={id} role="note">{children}</span>}
+      <button type="button" className="info-b" aria-label={`What is ${label}?`} aria-expanded={open} aria-controls={id} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSide(r.left < window.innerWidth / 2 ? "l" : "r"); setOpen(!open); }}>?</button>
+      {open && <span className={`info-p ${side}`} id={id} role="note">{children}</span>}
     </span>
   );
 }

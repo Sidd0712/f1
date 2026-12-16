@@ -55,4 +55,4 @@
 }
 .why li.sum { color: var(--body); }
 .why li.sum b { color: var(--ink); font-weight: 600; }
-.why li.total { border-top: 1px solid var(--line); padding-top: 8px; }
+.why li.end { border-top: 1px solid var(--line); padding-top: 8px; }

@@ -145,7 +145,7 @@ export function GridBuilder({ model, entries, colors, mobility, children, readOn
                 <b className={f.pts >= 0 ? "up" : "dn"}>{pts(f.pts)}</b>
               </li>
             ))}
-            <li className="sum total"><span className="fl">Podium chance</span><span /><b>{pct(fp.p)}</b></li>
+            <li className="sum end"><span className="fl">Podium chance</span><span /><b>{pct(fp.p)}</b></li>
           </ul>
           <p className="legend">Start from an average car in this field, then add what each factor is worth, in percentage points. The steps add up to {fd.driver}'s {pct(fp.p)}.</p>
         </section>
