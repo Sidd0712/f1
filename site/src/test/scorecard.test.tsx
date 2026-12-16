@@ -35,23 +35,35 @@ test("headline tiles pool seasons, and the season chips filter them", () => {
   expect(screen.getByText("+50%")).toBeInTheDocument();
 });
 
-test("grades a race: hits, misses, surprise, and links to its replay", () => {
+test("grades a race as a compact row, with odds and the replay one tap away", () => {
   render(<ScorecardView data={data} index={index} now={now} />);
-  const row = screen.getByRole("link", { name: "Qatar Grand Prix" }).closest("li")!;
-  expect(within(row).getByText("✓ P1")).toBeInTheDocument();
-  expect(within(row).getByText("✗ P9")).toBeInTheDocument();
-  expect(within(row).getByText(/Nobody saw/)).toHaveTextContent("Nobody saw ALO coming: just 4% from us, then P3.");
-  expect(within(row).getByText("Backtest")).toBeInTheDocument();
+  const row = screen.getByText("Qatar Grand Prix").closest("li")!;
+  expect(within(row).getByLabelText("2 of 3 on the podium")).toHaveTextContent("2/3");
+  expect(within(row).getByLabelText(/Our picks/)).toHaveAccessibleName("Our picks: NOR P1, PIA P2, VER P9");
+  expect(within(row).queryByText("71%")).toBeNull();
+  fireEvent.click(within(row).getByRole("button", { expanded: false }));
+  expect(within(row).getByText("71%")).toBeInTheDocument();
+  expect(within(row).getByText("ALO finished P3 from a 4% chance.")).toBeInTheDocument();
+  expect(within(row).getByText("Our odds beat going by grid order.")).toBeInTheDocument();
+  expect(within(row).getByRole("link", { name: "Watch the replay" })).toHaveAttribute("href", "#/replay/2026-21");
 });
 
 test("a race from the last week hides its result until asked", () => {
   render(<ScorecardView data={data} index={index} now={now} />);
   const row = screen.getByText("Abu Dhabi Grand Prix").closest("li")!;
-  expect(within(row).queryByText(/of 3/)).toBeNull();
-  expect(within(row).getByText("Locked before the race")).toBeInTheDocument();
-  fireEvent.click(within(row).getByRole("button", { name: /spoiler/ }));
-  expect(within(row).getByText("3 of 3")).toBeInTheDocument();
-  expect(within(row).getByText("Grid did better")).toBeInTheDocument();
+  expect(within(row).queryByLabelText(/of 3 on the podium/)).toBeNull();
+  expect(within(row).getByText(/Locked call/)).toBeInTheDocument();
+  fireEvent.click(within(row).getByRole("button", { name: /Tap to show/ }));
+  expect(within(row).getByLabelText("3 of 3 on the podium")).toBeInTheDocument();
+  fireEvent.click(within(row).getByRole("button", { expanded: false }));
+  expect(within(row).getByText("Grid order alone did better this time.")).toBeInTheDocument();
+});
+
+test("groups races under season headings when showing all seasons", () => {
+  render(<ScorecardView data={data} index={index} now={now} />);
+  expect(screen.getByRole("heading", { level: 3, name: "2026" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "2026" }));
+  expect(screen.queryByRole("heading", { level: 3, name: "2026" })).toBeNull();
 });
 
 test("shows the locked call for the next race before it is graded", () => {

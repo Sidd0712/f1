@@ -53,40 +53,63 @@ function Calibration({ bins }: { bins: Card["calibration"] }) {
   );
 }
 
+const dateOf = (d: string | null) => (d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : null);
+const place = (f: number | null) => (f == null ? "DNF" : `P${f}`);
+
 function RaceRow({ r, color, hidden, replay }: { r: ScoredRace; color: (d: string) => string; hidden: boolean; replay: boolean }) {
   const [shown, setShown] = useState(!hidden);
-  const better = r.brier < r.baseBrier;
+  const [open, setOpen] = useState(false);
+  const id = `sr-${r.slug}`;
+  const meta = [`Round ${r.round}`, dateOf(r.date)].filter(Boolean).join(" · ");
   return (
-    <li className="sr">
-      <div className="sr-h">
-        {replay ? <a href={`#/replay/${r.slug}`}><b>{r.race}</b></a> : <b>{r.race}</b>}
-        <span className="yr">{r.year}</span>
-        <span className={`src ${r.source}`}>{r.source === "frozen" ? "Locked before the race" : "Backtest"}</span>
-      </div>
-      {!shown ? (
-        <button className="spoil" onClick={() => setShown(true)}>Show how we did (spoiler)</button>
-      ) : (
-        <>
-          <ol className="picks" aria-label="Our top three picks">
-            {r.picks.map((p) => {
-              const hit = p.finish != null && p.finish <= 3;
-              return (
-                <li key={p.driver} className={hit ? "hit" : "miss"}>
-                  <i style={{ background: color(p.driver) }} />
-                  <b>{p.driver}</b>
-                  <span>{pct(p.p)}</span>
-                  <em>{hit ? `✓ P${p.finish}` : `✗ ${p.finish != null ? `P${p.finish}` : "DNF"}`}</em>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="verdict">
-            <b>{r.hits} of 3</b> on the podium. {better ? <span className="up">Beat the grid</span> : <span className="dn">Grid did better</span>} this time.
-            {r.surprise && <> Nobody saw <b>{r.surprise.driver}</b> coming: just {pct(r.surprise.p)} from us, then P{r.surprise.finish}.</>}
-          </p>
-        </>
+    <li className={`sr${open ? " open" : ""}`}>
+      <button className="sr-row" aria-expanded={shown ? open : undefined} aria-controls={shown ? id : undefined}
+        onClick={() => (shown ? setOpen(!open) : setShown(true))}>
+        <span className="sr-main">
+          <span className="sr-name">{r.race}</span>
+          <span className="sr-meta">{meta}{r.source === "frozen" && <em> · Locked call</em>}</span>
+          {shown ? (
+            <span className="sr-picks" aria-label={`Our picks: ${r.picks.map((p) => `${p.driver} ${place(p.finish)}`).join(", ")}`}>
+              {r.picks.map((p) => (
+                <span key={p.driver} className={p.finish != null && p.finish <= 3 ? "hit" : "miss"} aria-hidden="true">
+                  <i style={{ background: color(p.driver) }} />{p.driver} <b>{place(p.finish)}</b>
+                </span>
+              ))}
+            </span>
+          ) : <span className="sr-hide">Result hidden. Tap to show.</span>}
+        </span>
+        {shown && <span className="sr-score" aria-label={`${r.hits} of 3 on the podium`}>{r.hits}<small>/3</small></span>}
+      </button>
+      {shown && open && (
+        <div className="sr-more" id={id}>
+          <table>
+            <thead><tr><th>Our pick</th><th>Chance</th><th>Finished</th></tr></thead>
+            <tbody>{r.picks.map((p) => (
+              <tr key={p.driver}><td><span><i style={{ background: color(p.driver) }} />{p.driver}</span></td><td>{pct(p.p)}</td><td>{place(p.finish)}</td></tr>
+            ))}</tbody>
+          </table>
+          {r.surprise && <p>{r.surprise.driver} finished {place(r.surprise.finish)} from a {pct(r.surprise.p)} chance.</p>}
+          <p>{r.brier < r.baseBrier ? "Our odds beat going by grid order." : "Grid order alone did better this time."}</p>
+          {replay && <a href={`#/replay/${r.slug}`}>Watch the replay</a>}
+        </div>
       )}
     </li>
+  );
+}
+
+function RaceList({ races, index, hidden, withLaps, byYear }: { races: ScoredRace[]; index: SiteIndex; hidden: (r: ScoredRace) => boolean; withLaps: Set<string>; byYear: boolean }) {
+  const years = [...new Set(races.map((r) => r.year))];
+  return (
+    <>
+      {years.map((y) => (
+        <section key={y} className="sc-year" aria-label={String(y)}>
+          {byYear && <h3>{y}</h3>}
+          <ul className="sc-races">{races.filter((r) => r.year === y).map((r) => (
+            <RaceRow key={r.slug} r={r} color={colorOf(index, r.year)} hidden={hidden(r)} replay={withLaps.has(r.slug)} />
+          ))}</ul>
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -128,11 +151,11 @@ export function ScorecardView({ data, index, now = new Date() }: { data: Card; i
         <div className="panel tile"><small>Locked before the race</small><b>{frozen.length}</b><span>{frozen.length ? "graded live calls" : "first one locks after the next qualifying"}</span></div>
       </div>
       <div className="scols">
-        <div className="panel"><h2 className="sc-h">Race by race</h2><ul className="sc-races">{races.map((r) => <RaceRow key={r.slug} r={r} color={colorOf(index, r.year)} hidden={recent(r)} replay={withLaps.has(r.slug)} />)}</ul></div>
+        <div className="panel"><h2 className="sc-h">Race by race</h2><RaceList races={races} index={index} hidden={recent} withLaps={withLaps} byYear={year === "all"} /></div>
         <div className="panel side">
           <h2 className="sc-h">Are our percentages honest?</h2>
           {data.calibration.length ? <Calibration bins={data.calibration} /> : <p className="sub">Not enough graded races yet.</p>}
-          <p className="note">"Backtest" races were predicted by a model trained only on earlier seasons, using the real grid. "Locked" races were saved between qualifying and lights out and never changed.</p>
+          <p className="note">Past races were predicted by a model trained only on earlier seasons, using the real grid. Locked calls were saved between qualifying and lights out and never changed.</p>
         </div>
       </div>
     </section>
