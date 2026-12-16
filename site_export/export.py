@@ -465,7 +465,7 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
     from site_export import pace as pc
 
     team_of = {d["Driver"]: d["TeamKey"] for d in bundle["drivers"] if d.get("Current")}
-    pace = pc.pace_json(t.get("f1_session_pace"), calendar, dt.date.fromisoformat(as_of), team_of)
+    pace = pc.pace_json(t.get("f1_session_pace"), calendar, dt.date.fromisoformat(as_of), team_of, results)
     if pace:
         _write(out / "pace.json", pace)
     # car-adjusted driver ratings: loaded only by the Drivers page (built from qualifying gaps and race laps)
