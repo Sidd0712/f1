@@ -5,7 +5,8 @@ import "./weekend.css";
 import "./gridlab.css";
 
 import { Info } from "../components/Info";
-import { THIN, conditionLines, isThin, normalizeProfile, racesWord, sampleSize, type Plan, type Profile } from "../strategy";
+import { TyreWear } from "../components/TyreWear";
+import { THIN, conditionLines, tyreLines, isThin, normalizeProfile, racesWord, sampleSize, type Plan, type Profile } from "../strategy";
 import { placeName } from "../names";
 export type { Profile } from "../strategy";
 export const NAME: Record<string, string> = { S: "Soft", M: "Medium", H: "Hard", I: "Inter", W: "Wet" };
@@ -77,6 +78,19 @@ export function Lab({ data, initial, locations }: { data: Record<string, Profile
                   <dl className="conds">
                     {conditionLines(p).map((c) => <div key={c.k}><dt>{c.k}<Info label={c.k.toLowerCase()}>{c.note}</Info></dt><dd>{c.v}</dd></div>)}
                   </dl>
+                </>
+              )}
+              {p.tyres && Object.keys(p.tyres.compounds).length > 0 && (
+                <>
+                  <div className="ph">
+                    <h2>Tyre wear<Info label="the tyre wear model">
+                      Seconds a lap each compound loses as it ages, from green-flag laps in dry races here ({p.tyres.stints} stints, {racesWord(p.tyres.races)}), with the {p.tyres.fuel.toFixed(2)} s a lap that fuel burn and track grip give back taken out.
+                      {p.tyres.checked && ` Tested on ${p.tyres.checked.years.join(", ")} races it had not seen: given a stint's first 3 laps it called the rest within ${p.tyres.checked.model.toFixed(2)} s a lap on average, against ${p.tyres.checked.baseline.toFixed(2)} s for a ${p.tyres.checked.baselineName}.`}
+                    </Info></h2>
+                    <span className="meta">Fuel-corrected</span>
+                  </div>
+                  <TyreWear t={p.tyres} />
+                  {tyreLines(p.tyres).length > 0 && <ul className="tw-notes">{tyreLines(p.tyres).map((l) => <li key={l}>{l}</li>)}</ul>}
                 </>
               )}
               <div className="ph"><h2>How many stops</h2>{p.dryRaces != null && <span className="meta">Dry races</span>}</div>

@@ -19,6 +19,21 @@ export type Profile = {
   conditions?: { races: number; sc: number; vsc?: number; pitLoss?: number; wear?: Record<string, number> };
   /** rain races, kept apart; older exports leave it out until normalised */
   wet?: { races?: number; years?: number[]; plans: Plan[] };
+  /** the tyre wear model's fit here; only exported when it beat the simple methods on seasons it had not seen */
+  tyres?: Tyres;
+};
+
+/** [tyre age in laps, seconds slower than the same tyre when new], fuel taken out */
+export type WearPoint = [number, number];
+export type CompoundWear = { perLap: number; offset: number; stints: number; maxAge: number; curve: WearPoint[] };
+export type Tyres = {
+  /** seconds a lap gained as fuel burns off and the track rubbers in */
+  fuel: number;
+  races: number;
+  stints: number;
+  compounds: Partial<Record<"S" | "M" | "H", CompoundWear>>;
+  /** walk-forward check: average lap-time miss, model vs the best simple method */
+  checked?: { years: number[]; races: number; model: number; baseline: number; baselineName: string };
 };
 type Raw = Profile;
 
@@ -62,5 +77,49 @@ export function conditionLines(p: Profile | undefined): { k: string; v: string; 
   if (c.pitLoss != null) out.push({ k: "A pit stop costs", v: `${c.pitLoss.toFixed(0)} s`, note: "In-lap and out-lap against the laps either side, under green flags." });
   const w = c.wear && Object.entries(c.wear).filter(([t]) => TYRE[t]);
   if (w && w.length) out.push({ k: "Tyre wear", v: w.map(([t, s]) => `${t} ${s.toFixed(2)}`).join(" · "), note: `Seconds a lap lost per lap of tyre age (${w.map(([t]) => TYRE[t]).join(", ")}), fuel-corrected.` });
+  return out;
+}
+
+const ORDER = ["S", "M", "H"] as const;
+
+/** seconds slower than new at `age`, read off the curve (straight between its points, flat past its end) */
+export function wearAt(w: CompoundWear, age: number): number {
+  const c = [[0, 0] as WearPoint, ...w.curve];
+  if (age >= c[c.length - 1][0]) return c[c.length - 1][1];
+  for (let i = 1; i < c.length; i++) {
+    const [a0, s0] = c[i - 1], [a1, s1] = c[i];
+    if (age <= a1) return s0 + ((s1 - s0) * (age - a0)) / (a1 - a0);
+  }
+  return 0;
+}
+
+/** average lap over a stint of `len` laps on new tyres, against a new soft */
+const stintCost = (w: CompoundWear, len: number) => {
+  let t = 0;
+  for (let a = 1; a <= len; a++) t += w.offset + wearAt(w, a);
+  return t / len;
+};
+
+/**
+ * The plain-English reading of the wear model: which compound is quicker when new, and how long a stint has to be
+ * before the harder one pays off. Only claims what both curves cover.
+ */
+export function tyreLines(t: Tyres | undefined): string[] {
+  if (!t) return [];
+  const have = ORDER.filter((c) => t.compounds[c]);
+  const out: string[] = [];
+  for (let i = 0; i + 1 < have.length; i++) {
+    const a = t.compounds[have[i]]!, b = t.compounds[have[i + 1]]!;
+    const gap = b.offset - a.offset;
+    const an = TYRE[have[i]], bn = TYRE[have[i + 1]];
+    // a harder tyre that looks quicker when new is a sign of who ran it and when, not of the rubber: don't claim it
+    if (gap < 0.05) { out.push(`When new, the ${an} and ${bn} are too close to split on these races.`); continue; }
+    let line = `A new ${an} is ${gap.toFixed(1)} s a lap quicker than a new ${bn}`;
+    const top = Math.min(a.maxAge, b.maxAge);
+    let cross = 0;
+    for (let len = 2; len <= top; len++) if (stintCost(b, len) < stintCost(a, len)) { cross = len; break; }
+    line += cross ? `; over a stint longer than about ${cross - 1} laps the ${bn} comes out ahead.` : `, and stays ahead over any stint up to ${top} laps.`;
+    out.push(line);
+  }
   return out;
 }
