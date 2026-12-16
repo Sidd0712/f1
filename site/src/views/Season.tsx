@@ -8,6 +8,7 @@ import { driverColors } from "./Weekend";
 import { NAME, findProfile, type Profile } from "./Lab";
 import { usualPlanLabel } from "../strategy";
 import { fullCalendar } from "../season/calendar";
+import { downloadIcs } from "../season/ics";
 import { forecaster, type Pace } from "../season/pace";
 import { aheadYear, expectedPodiums, seasonCalls, testingPhase, type Basis, type Phase, type RaceCall } from "../season/forecast";
 import "./weekend.css";
@@ -177,8 +178,12 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           <div className="sh">
             <div>
               <h2 id="races-h">Every race</h2>
-              <p>{testing ? "Testing tells the model how quick each car is, not how it suits a circuit, so races without practice yet share the same podium odds." : `Until the ${year} cars run, the model gives the same podium odds at every track: it knows each team's ${year - 1} form, not how a car suits a circuit.`} What already differs race to race is below{sameCall ? `, and every call is ${BASIS[calls[0].basis].label.split(" · ")[0].toLowerCase()} for now` : ""}. Each race gets its own call once its grid is set. Open any race in Grid Lab to try your own grid.</p>
+              <p>{testing ? "Testing shows how quick each car is, not how it suits a circuit, so races without practice share one set of odds." : `Until the ${year} cars run, every track gets the same podium odds.`} Below is what already differs race to race{sameCall ? `; every call is ${BASIS[calls[0].basis].label.split(" · ")[0].toLowerCase()} for now` : ""}. Each race gets its own call once its grid is set.</p>
             </div>
+            <button type="button" className="ics-btn" onClick={() => downloadIcs(calls.map((c) => c.race))}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+              Add {calls.length} races to calendar
+            </button>
           </div>
           <ol className={`rlist${sameCall ? " same" : ""}`}>{calls.map((c) => <RaceRow key={c.race.round} c={c} avg={avg} prof={profileFor(c)} colors={colors} tag={!sameCall} />)}</ol>
         </div>

@@ -67,3 +67,8 @@
 }
 .explist .bar { position: relative; }
 .explist .bar em.rg { position: absolute; top: -3px; bottom: -3px; border-radius: 4px; background: #64d2ff2e; border: 1px solid #64d2ff55; pointer-events: none; }
+
+/* add-to-calendar: a quiet glass pill, not a second primary button */
+.ics-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 0; background: #ffffff1f; color: #fff; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); transition: background .2s; }
+.ics-btn:hover { background: #ffffff33; }
+.ics-btn:focus-visible { outline: 2px solid var(--blue, #0a84ff); outline-offset: 2px; }
