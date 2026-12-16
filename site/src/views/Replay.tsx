@@ -5,7 +5,7 @@ import { Board, ChangerStrip } from "./Board";
 import { ValuePair } from "../components/ValuePair";
 import { Skeleton } from "../components/Skeleton";
 import { StartLights } from "../components/StartLights";
-import { TrackMap, usePositions } from "../components/TrackMap";
+import { TrackMap, usePositions, type LiveRow } from "../components/TrackMap";
 import { lapSeconds, syntheticTimes } from "../replay/track";
 import type { Car } from "../data";
 import { markWatched } from "../weekend/state";
@@ -40,6 +40,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   const [mult, setMult] = useState(20);
   const clockEl = useRef<HTMLSpanElement>(null);
   const pos = usePositions(slug, clock.lap);
+  const [liveRows, setLiveRows] = useState<LiveRow[] | null>(null);
 
   useEffect(() => {
     loadMeta(slug).then(setMeta, (e: Error) => setError(e.message));
@@ -86,6 +87,11 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
 
   const ready = loaded.has(chunkOf(state.lap, last));
   const fake = useMemo(() => syntheticTimes(last), [last]);
+  const pitLaps = useMemo(() => {
+    const out: Record<string, number[]> = {};
+    for (const [n, st] of Object.entries(laps)) for (const c of st.cars) if (c.pit) (out[c.d] ??= []).push(Number(n));
+    return out;
+  }, [laps]);
   const times = pos.idx ? pos.idx.t : fake;
   const lapMs = (lapSeconds(times, clock.lap) * 1000) / mult;
   useEffect(() => {
@@ -112,14 +118,18 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
 
   const grid: Car[] = meta.grid.map((d, i) => ({ d, pos: i + 1, gap: null, lead: i * 0.6, cmp: null, age: null, pit: false, out: false }));
   const cars = laps[state.lap]?.cars ?? (state.lap > 0 ? [] : grid);
-  const order = cars.filter((c) => !c.out && c.pos != null).sort((x, y) => x.pos! - y.pos!);
+  // the board follows the map: same order and gaps as the dots, as they move through the lap
+  const byCode = new Map(cars.map((c) => [c.d, c]));
+  const order = liveRows && (state.lap > 0 || clock.playing) && liveRows.every((r) => byCode.has(r.d))
+    ? liveRows.map((r, i) => ({ d: r.d, pos: i + 1, pit: r.pit, gap: i ? r.g - liveRows[i - 1].g : null }))
+    : cars.filter((c) => !c.out && c.pos != null).sort((x, y) => x.pos! - y.pos!).map((c) => ({ d: c.d, pos: c.pos!, pit: c.pit, gap: c.gap }));
   const real = pos.idx && pos.chunks.length ? { idx: pos.idx, chunks: pos.chunks } : null;
   const start = () => (state.lap === 0 && !clock.playing && !lights && !calm() ? setLights(true) : act({ type: clock.playing ? "pause" : "play" }));
 
   return (
     <section className="replay rp">
       <div className="rp-stage">
-        <TrackMap circuit={meta.circuit} cars={cars} next={laps[state.lap + 1]?.cars} colors={colors} lap={state.lap} times={times} real={real} playing={clock.playing && ready} lapMs={lapMs} clockRef={clockEl} />
+        <TrackMap circuit={meta.circuit} cars={cars} next={laps[state.lap + 1]?.cars} colors={colors} lap={state.lap} times={times} real={real} playing={clock.playing && ready} lapMs={lapMs} clockRef={clockEl} pitLaps={pitLaps} onOrder={setLiveRows} />
 
         <header className="rp-title ov" style={{ ["--d" as string]: "1.5s" }}>
           <a className="back" href="#/replay">All races</a>
@@ -139,7 +149,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
             {order.map((c) => (
               <li key={c.d} style={{ ["--tc" as string]: colors[c.d] ?? "#888" }}>
                 <span className="p num">{c.pos}</span><i /><b>{c.d}</b>
-                <span className="g num">{c.pit ? "Pit" : c.pos === 1 ? (state.lap ? "Leader" : "Pole") : c.gap != null ? `+${c.gap.toFixed(1)}` : ""}</span>
+                <span className="g num">{c.pit ? "Pit" : c.pos === 1 ? (state.lap || clock.playing ? "Leader" : "Pole") : c.gap != null ? `+${c.gap.toFixed(1)}` : ""}</span>
               </li>
             ))}
           </ol>

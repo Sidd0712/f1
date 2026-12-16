@@ -1,7 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import tracks from "../tracks.json";
 import type { Car } from "../data";
-import { gapFrac, isNight, labelled, lapTime, raceClock, sampleAt, tileUrl, tilesFor, trackGeo, type PosChunk, type PosIndex } from "../replay/track";
+import trackmeta from "../trackmeta.json";
+import { isNight, labelled, lapTime, onOutline, pitShare, progress, raceClock, sampleAt, tileUrl, tilesFor, trackGeo, type PosChunk, type PosIndex, type TrackMeta } from "../replay/track";
+
+/** A car's place in the running order at this instant: seconds behind the leader, and whether it's in the pit lane. */
+export type LiveRow = { d: string; g: number; pit: boolean };
 
 /** svg box the close-up imagery covers, and the much wider one the coarse imagery fills out to the screen edges */
 const NEAR: [number, number, number, number] = [-80, -80, 380, 250];
@@ -107,7 +111,7 @@ const ZOOM = 1.2;
  * angle, with a small glowing dot and a name per car. It flies in and draws the track on first show.
  * Races from 2023 use real car positions once a second; older ones run the cars round by their gap to the leader.
  */
-export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, playing = false, lapMs = 4000, clockRef }: {
+export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, playing = false, lapMs = 4000, clockRef, pitLaps, onOrder }: {
   circuit: string; cars: Car[]; next?: Car[]; colors: Record<string, string>; lap: number;
   /** leader lap-end times, real or synthetic */
   times: number[];
@@ -115,16 +119,25 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
   playing?: boolean; lapMs?: number;
   /** a node whose text becomes the race clock, updated every frame without re-rendering the page */
   clockRef?: RefObject<HTMLElement | null>;
+  /** each driver's out-laps (the lap flagged as a pit stop in the timing data) */
+  pitLaps?: Record<string, number[]>;
+  /** told the running order as it changes during the lap, so the board never disagrees with the map */
+  onOrder?: (rows: LiveRow[]) => void;
 }) {
   const d = (tracks as Record<string, string>)[circuit];
+  const tm: TrackMeta = (trackmeta as Record<string, TrackMeta>)[circuit] ?? { dir: 1, sf: 0 };
   const ref = useRef<SVGPathElement>(null);
+  const pitRef = useRef<SVGPathElement>(null);
+  const [pitLen, setPitLen] = useState(0);
   const svg = useRef<SVGSVGElement>(null);
   const [len, setLen] = useState(0);
   const uid = useId().replace(/:/g, "");
   useLayoutEffect(() => {
     const p = ref.current;
     setLen(p && typeof p.getTotalLength === "function" ? p.getTotalLength() : 0);
-  }, [d]);
+    const q = pitRef.current;
+    setPitLen(q && typeof q.getTotalLength === "function" ? q.getTotalLength() : 0);
+  }, [d, tm.pit?.d]);
   const g = trackGeo(circuit);
   const sat = !!(g && tileUrl(0, 0, 0));
   const near = useMemo(() => (g && sat ? tilesFor(g, NEAR) : []), [g, sat]);
@@ -155,6 +168,19 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
   useEffect(() => {
     if (clockRef?.current) clockRef.current.textContent = raceClock(tau);
   });
+  // tell the page the running order: at once when it changes, otherwise a few times a second for the gaps
+  const told = useRef({ key: "", at: 0 });
+  const liveRef = useRef<LiveRow[]>([]);
+  useEffect(() => {
+    if (!onOrder) return;
+    const rows = [...liveRef.current].sort((a, b) => a.g - b.g);
+    const key = rows.map((r) => r.d + (r.pit ? "*" : "")).join(",");
+    const now = performance.now();
+    if (key !== told.current.key || now - told.current.at > 400) {
+      told.current = { key, at: now };
+      onOrder(rows);
+    }
+  });
 
   // the imagery never changes while the race plays, so it isn't rebuilt every frame
   const satLayer = useMemo(() => !sat ? null : (
@@ -177,17 +203,26 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
   const running = cars.filter((c) => !c.out && c.pos != null).sort((a, b) => a.pos! - b.pos!);
   const nextLead = new Map((next ?? []).map((c) => [c.d, c.lead]));
   const point = (s: number) => (ref.current && len ? ref.current.getPointAtLength(len * s) : null);
+  const onPit = (share: number) => (pitRef.current && pitLen ? pitRef.current.getPointAtLength(pitLen * share) : null);
+  const live: LiveRow[] = [];
   const placed = running.flatMap((c) => {
-    const s = realAt ? realAt[c.d] : gapFrac(tau, lap, c.lead ?? 0, nextLead.get(c.d) ?? null);
-    const pt = s == null ? null : point(s);
-    return pt ? [{ c, x: pt.x, y: pt.y }] : [];
+    const { x, g } = progress(tau, times, lap, c.lead ?? 0, nextLead.get(c.d) ?? null);
+    const s = realAt ? realAt[c.d] : onOutline(tm, x);
+    // in the pits when this car's out-lap starts at the line it's nearest to, and it's on the pit lane's stretch
+    const share = s == null ? null : pitShare(tm, s);
+    const pit = share != null && !!pitLaps?.[c.d]?.includes(Math.round(x) + 1);
+    live.push({ d: c.d, g, pit });
+    const pt = s == null ? null : pit ? onPit(share!) ?? point(s) : point(s);
+    return pt ? [{ c, x: pt.x, y: pt.y, pit }] : [];
   });
+  liveRef.current = live;
   const named = labelled(placed.map((p) => ({ d: p.c.d, x: p.x, y: p.y })), 30 * u, 13 * u);
-  const sf0 = point(0), sf1 = point(0.004);
+  const sf0 = point(tm.sf), sf1 = point((tm.sf + 0.004) % 1);
   const sfAngle = sf0 && sf1 ? (Math.atan2(sf1.y - sf0.y, sf1.x - sf0.x) * 180) / Math.PI : 0;
   const R = 3.4 * u;
 
   return (
+    <>
     <div className={`trackmap${sat ? " sat" : ""}${night ? " night" : ""}${phase === "done" ? "" : ` ${phase}`}`} aria-label={`Track map, lap ${lap}`} role="img">
       <div className="tm-stage">
         <svg ref={svg} viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} className="tm-svg">
@@ -216,19 +251,20 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
           <path d={d} className="tm-asphalt" />
           <path d={d} ref={ref} className="tm-line" />
           <path d={d} className="tm-draw" pathLength={1} />
+          {tm.pit && <path d={tm.pit.d} ref={pitRef} className="tm-pitlane" />}
           {sf0 && (
             <g className="tm-sf" transform={`translate(${sf0.x} ${sf0.y}) rotate(${sfAngle})`}>
               <rect x={-0.6 * u * 2} y={-9 * u} width={2.4 * u} height={18 * u} />
             </g>
           )}
           <g className="tm-cars">
-            {[...placed].reverse().map(({ c, x, y }) => {
+            {[...placed].reverse().map(({ c, x, y, pit }) => {
               const lead = c.pos === 1;
               return (
-                <g key={c.d} className={`tm-car${lead ? " lead" : ""}`} transform={`translate(${x} ${y})`} style={{ ["--tc" as string]: colors[c.d] ?? "#888", ["--i" as string]: c.pos }}>
+                <g key={c.d} className={`tm-car${lead ? " lead" : ""}${pit ? " pit" : ""}`} transform={`translate(${x} ${y})`} style={{ ["--tc" as string]: colors[c.d] ?? "#888", ["--i" as string]: c.pos }}>
                   <circle className="halo" r={R * 4.2} fill={`url(#h${uid}${c.d})`} />
                   <circle className="dot" r={R} strokeWidth={0.9 * u} />
-                  {named.has(c.d) && <text x={R + 4 * u} y={3.6 * u} fontSize={11.5 * u} strokeWidth={3 * u}>{c.d}</text>}
+                  {(named.has(c.d) || pit) && <text x={R + 4 * u} y={3.6 * u} fontSize={11.5 * u} strokeWidth={3 * u}>{c.d}{pit && <tspan className="pit-tag" dx={3 * u}>PIT</tspan>}</text>}
                 </g>
               );
             })}
@@ -236,7 +272,8 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
         </svg>
       </div>
       <div className="tm-shade" aria-hidden="true" />
-      {sat && <small className="tm-credit">Imagery: Esri, Maxar, Earthstar Geographics · Powered by Esri</small>}
     </div>
+    {sat && <small className="tm-credit">Imagery: Esri, Maxar, Earthstar Geographics · Powered by Esri</small>}
+    </>
   );
 }
