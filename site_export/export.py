@@ -234,6 +234,92 @@ def strategy_profiles(state):
     return out
 
 
+def race_conditions(state):
+    """Per circuit: how often a safety car (and a VSC, where the state has it) came out, the time a pit stop costs and
+    how fast each tyre wears. Pit loss and wear need per-lap times (LapTime); without them only the safety-car odds come out."""
+    out = {}
+    if state is None or state.empty:
+        return out
+    s = state[state["LapNumber"] >= 1]
+    for circ, g in s.groupby("Circuit"):
+        laps = g.groupby(["Year", "Race"])["LapNumber"].max()
+        usual = laps.median()
+        keep = laps[(laps - usual).abs() <= 0.15 * usual].index
+        g = g.set_index(["Year", "Race"]).loc[lambda d: d.index.isin(keep)].reset_index()
+        per = g.groupby(["Year", "Race"])
+        sc = per["SC"].apply(lambda x: bool(x.fillna(False).any()))
+        c = dict(races=int(len(sc)), sc=int(sc.sum()))
+        if "VSC" in g:
+            c["vsc"] = int(per["VSC"].apply(lambda x: bool(x.fillna(False).any())).sum())
+        if "LapTime" in g and g["LapTime"].notna().any():
+            pl, wear = _pit_loss(g), _wear(g)
+            if pl is not None:
+                c["pitLoss"] = round(pl, 1)
+            if wear:
+                c["wear"] = wear
+        out[circ] = c
+    return out
+
+
+def _green(g):
+    # racing laps only: no safety car, not lap 1, no pit in or out, a sane time
+    g = g.sort_values(["Year", "Race", "Driver", "LapNumber"])
+    pit_next = g.groupby(["Year", "Race", "Driver"])["HasPit"].shift(-1).fillna(0)
+    ok = (~g["SC"].fillna(False).astype(bool)) & (g["LapNumber"] > 1) & (g["HasPit"] == 0) & (pit_next == 0) & g["LapTime"].between(40, 200)
+    if "VSC" in g:
+        ok &= ~g["VSC"].fillna(False).astype(bool)
+    return g[ok]
+
+
+def _pit_loss(g):
+    """Median time a stop costs: in-lap plus out-lap, minus the green laps either side of them (so tyre wear and fuel
+    burn around the stop cancel out). HasPit marks the out-lap, the first on new tyres."""
+    g = g.sort_values(["Year", "Race", "Driver", "LapNumber"]).copy()
+    by = g.groupby(["Year", "Race", "Driver"])
+    sc = g["SC"].fillna(False).astype(bool)
+    if "VSC" in g:
+        sc |= g["VSC"].fillna(False).astype(bool)
+    g["Calm"] = ~sc
+    g["In"], g["Before"], g["After"] = by["LapTime"].shift(1), by["LapTime"].shift(2), by["LapTime"].shift(-1)
+    calm = by["Calm"].shift(2).fillna(False) & by["Calm"].shift(1).fillna(False) & g["Calm"] & by["Calm"].shift(-1).fillna(False)
+    quiet = (by["HasPit"].shift(1).fillna(1) == 0) & (by["HasPit"].shift(-1).fillna(1) == 0)
+    stops = g[(g["HasPit"] == 1) & (g["LapNumber"] > 3) & calm.astype(bool) & quiet]
+    loss = (stops["In"] + stops["LapTime"] - stops["Before"] - stops["After"]).dropna()
+    loss = loss[loss.between(5, 60)]
+    return float(loss.median()) if len(loss) >= 10 else None
+
+
+# lap time a car gains per lap as fuel burns off; inside one stint tyre age and fuel load move together,
+# so the wear slope can't be told apart from fuel without an outside figure (about 0.035 s a lap is the usual one)
+FUEL_GAIN = 0.035
+
+
+def _wear(g):
+    """Seconds a lap each compound loses per lap of tyre age, from green-flag laps inside each stint, fuel-corrected."""
+    d = _green(g).dropna(subset=["TyreLife", "Compound"]).copy()
+    d["C"] = d["Compound"].map(compound_letter)
+    d = d[d["C"].isin(["S", "M", "H"])]
+    if d.empty:
+        return {}
+    d = d.sort_values(["Year", "Race", "Driver", "LapNumber"])
+    # a new stint starts whenever tyre age drops or the compound changes
+    new = (d.groupby(["Year", "Race", "Driver"])["TyreLife"].diff().fillna(-1) < 0) | (d["C"] != d.groupby(["Year", "Race", "Driver"])["C"].shift())
+    d["Stint"] = new.cumsum()
+    d = d[d.groupby("Stint")["LapTime"].transform("size") >= 6]
+    # drop slow laps (traffic, mistakes) within each stint
+    d = d[d["LapTime"] < d.groupby("Stint")["LapTime"].transform("median") + 1.5]
+    out = {}
+    for c, h in d.groupby("C"):
+        if h["Stint"].nunique() < 8:
+            continue
+        x = h["TyreLife"] - h.groupby("Stint")["TyreLife"].transform("mean")
+        y = h["LapTime"] - h.groupby("Stint")["LapTime"].transform("mean")
+        if float((x * x).sum()) == 0:
+            continue
+        out[c] = round(float((x * y).sum() / (x * x).sum()) + FUEL_GAIN, 3)
+    return out
+
+
 def _plans(g, laps, top=3):
     if g.empty:
         return []
@@ -360,7 +446,11 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
     # loaded only by the Scorecard page, never up front: it holds results
     _write(out / "scorecard.json", sc.build(prior, results, ledger + ([frozen] if frozen else [])))
     _write(out / "howweknow.json", how_we_know(t["f1_live_backtest"], t["f1_podium_backtest"], t["f1_battle_bands"], prior))
-    _write(out / "strategy.json", strategy_profiles(state))
+    strat = strategy_profiles(state)
+    for circ, c in race_conditions(state).items():
+        if circ in strat:
+            strat[circ]["conditions"] = c
+    _write(out / "strategy.json", strat)
     files, n = 3, 0
     by_race = dict(tuple(state.groupby(KEY)))
     for r in idx:

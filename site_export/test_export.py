@@ -325,3 +325,35 @@ def test_calibration_bins():
     hi = cal[1]
     assert hi["predicted"] == 0.85 and hi["observed"] == 0.8 and hi["obsLo"] < 0.8 < hi["obsHi"]
     assert ex.calibration(pd.DataFrame()) == []
+
+
+def cond_state(sc_races=("A GP",)):
+    rows = []
+    for race, year in (("A GP", 2024), ("B GP", 2025), ("C GP", 2023)):
+        for d in range(10):
+            base = 90 + d * 0.2
+            pit = 20
+            for lap in range(1, 41):
+                age = lap if lap < pit else lap - pit + 1
+                cmp = "SOFT" if lap < pit else "HARD"
+                wear = 0.08 if cmp == "SOFT" else 0.03
+                t = base + wear * age - 0.035 * lap
+                if lap == pit - 1:
+                    t += 5.0   # in-lap
+                if lap == pit:
+                    t += 17.0  # out-lap with the stop
+                rows.append(dict(Year=year, Race=race, Circuit="Monza", Driver=f"D{d}", LapNumber=float(lap), Position=float(d + 1), Compound=cmp,
+                                 TyreLife=float(age), HasPit=int(lap == pit), SC=race in sc_races and lap == 30, LapTime=t))
+    return pd.DataFrame(rows)
+
+
+def test_race_conditions():
+    c = ex.race_conditions(cond_state())["Monza"]
+    assert c["races"] == 3 and c["sc"] == 1 and "vsc" not in c
+    assert abs(c["pitLoss"] - 22.0) < 0.5
+    assert abs(c["wear"]["S"] - 0.08) < 0.01 and abs(c["wear"]["H"] - 0.03) < 0.01
+
+
+def test_race_conditions_without_lap_times():
+    c = ex.race_conditions(cond_state().drop(columns=["LapTime"]))["Monza"]
+    assert c == {"races": 3, "sc": 1}

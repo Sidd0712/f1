@@ -4,7 +4,8 @@ import { LabTabs } from "./LabTabs";
 import "./weekend.css";
 import "./gridlab.css";
 
-import { THIN, isThin, normalizeProfile, racesWord, sampleSize, type Plan, type Profile } from "../strategy";
+import { Info } from "../components/Info";
+import { THIN, conditionLines, isThin, normalizeProfile, racesWord, sampleSize, type Plan, type Profile } from "../strategy";
 import { placeName } from "../names";
 export type { Profile } from "../strategy";
 export const NAME: Record<string, string> = { S: "Soft", M: "Medium", H: "Hard", I: "Inter", W: "Wet" };
@@ -70,6 +71,14 @@ export function Lab({ data, initial, locations }: { data: Record<string, Profile
               )}
             </div>
             <div className="panel trackcard">
+              {conditionLines(p).length > 0 && (
+                <>
+                  <div className="ph"><h2>Race conditions</h2><span className="meta">{racesWord(p.conditions!.races)}</span></div>
+                  <dl className="conds">
+                    {conditionLines(p).map((c) => <div key={c.k}><dt>{c.k}<Info label={c.k.toLowerCase()}>{c.note}</Info></dt><dd>{c.v}</dd></div>)}
+                  </dl>
+                </>
+              )}
               <div className="ph"><h2>How many stops</h2>{p.dryRaces != null && <span className="meta">Dry races</span>}</div>
               <ul className="stopbars">
                 {Object.entries(p.stops).map(([k, v]) => (

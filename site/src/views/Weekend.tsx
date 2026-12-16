@@ -11,7 +11,7 @@ import { outcomes } from "../model/outcomes";
 const OUTCOME_HELP = "Worked out from our podium chances: we run the race 12,000 times with each car's strength set so its podium odds match ours, and a 7% chance of retiring. An estimate, not a separately tested model.";
 import { Info } from "../components/Info";
 import { Glance } from "../weekend/Glance";
-import { isThin, racesWord, sampleSize, usualPlanLabel } from "../strategy";
+import { conditionLines, isThin, racesWord, sampleSize, usualPlanLabel } from "../strategy";
 const seqName = (seq: string) => seq.split("-").map((c) => NAME[c] ?? c).join(" → ");
 import { markWatched, weekendState } from "../weekend/state";
 import { SeasonWrap } from "./SeasonWrap";
@@ -208,6 +208,13 @@ export function Circuit({ next, mobility, avg, prof }: { next: CalendarEntry; mo
             <p>{plan ? `${pct(plan.share)} of top-10 finishers${plan.races != null ? `, in ${racesWord(plan.races)}` : ""}.` : "No dry race here yet."}{isThin(prof) && plan ? ` Only ${racesWord(sampleSize(prof))} to go on.` : ""}</p>
           </div>
         )}
+        {conditionLines(prof).filter((c) => c.k === "Safety car" || c.k === "A pit stop costs").map((c) => (
+          <div className="fact" key={c.k}>
+            <span className="k">{c.k}</span>
+            <b className="big">{c.v.replace(/ s$/, "")}<small>{c.v.endsWith(" s") ? "seconds" : "of races"}</small></b>
+            <p>{c.note}</p>
+          </div>
+        ))}
         {ratio == null && !prof && <p className="sub">No history for this circuit in our data yet.</p>}
       </div>
     </div>

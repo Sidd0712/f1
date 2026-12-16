@@ -14,3 +14,12 @@ test("newer exports name the wet years", () => {
   expect(usualPlanLabel(p, name)).toBe("Only wet races (2021)");
   expect(usualPlanLabel(undefined, name)).toBe("No history");
 });
+
+test("race conditions read as plain facts, and only what the export has", async () => {
+  const { conditionLines } = await import("../strategy");
+  const base = { races: 7, years: [2019, 2026], laps: 44, stops: {}, plans: [] };
+  expect(conditionLines(base)).toEqual([]);
+  expect(conditionLines({ ...base, conditions: { races: 7, sc: 3 } }).map((c) => [c.k, c.v])).toEqual([["Safety car", "43%"]]);
+  const all = conditionLines({ ...base, conditions: { races: 7, sc: 3, vsc: 2, pitLoss: 21.6, wear: { S: 0.081, M: 0.05, H: 0.031 } } });
+  expect(all.map((c) => c.v)).toEqual(["43%", "29%", "22 s", "S 0.08 · M 0.05 · H 0.03"]);
+});
