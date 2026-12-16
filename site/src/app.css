@@ -1,5 +1,5 @@
 h1.ev { margin: 0 0 28px; font-size: 44px; font-weight: 600; line-height: 1.08; letter-spacing: -.028em; text-shadow: 0 1px 24px #0009; }
-h1.ev span { display: block; margin: 8px 0 0; color: #ebebf5b8; font-weight: 400; font-size: 17px; letter-spacing: -.01em; }
+h1.ev span { display: block; margin: 8px 0 0; line-height: 1.35; color: #ebebf5b8; font-weight: 400; font-size: 17px; letter-spacing: -.01em; }
 .sub { color: #ebebf5b8; margin: 8px 0 18px; line-height: 1.5; }
 .panel { background: var(--card); border-radius: 22px; overflow: hidden; -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); }
 .page > section > * { animation: rise .45s var(--ease) both; }
