@@ -11,6 +11,7 @@ import { Replay } from "./views/Replay";
 import { Race } from "./views/Race";
 import { Lab, type Profile } from "./views/Lab";
 import { Scorecard } from "./views/Scorecard";
+import { Drivers } from "./views/Drivers";
 import { nextRace } from "./data";
 import { useLiveHere } from "./live";
 import { heroCircuit } from "./weekend/state";
@@ -55,6 +56,7 @@ export function App({ now = new Date() }: { now?: Date }) {
       {index && route === "lab" && labPage === "grid" && <GridLab index={index} model={model} now={now} strat={strat} pick={hash.split("/")[3]} shared={hash.split("/")[4]} pace={pace} />}
       {index && route === "lab" && labPage !== "grid" && (strat ? <Lab data={strat} initial={nextRace(fullCalendar(index.calendar), now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} /> : <Skeleton />)}
       {index && route === "scorecard" && <Scorecard index={index} now={now} />}
+      {index && route === "drivers" && <Drivers index={index} />}
       <Footer />
     </Shell>
   );

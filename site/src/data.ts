@@ -53,3 +53,16 @@ export type Scorecard = {
 };
 // holds results, so only the Scorecard page loads it
 export const loadScorecard = () => get<Scorecard>("scorecard.json");
+
+export type Rating = { m: number; sd: number };
+export type KindRating = Rating & { n: number; car?: number; mate?: { code: string; won: number; lost: number; pAhead: number | null } };
+export type RatingRow = { code: string; name: string; team: string | null; overall: Rating; quali?: KindRating; race?: KindRating; carRank?: number; cars?: number };
+export type RatingCheck = { years: number[]; called: number; right: number; rate: number | null };
+export type Ratings = {
+  asOf: string | null; lap: number; years: number[];
+  kinds: Partial<Record<"quali" | "race", { sessions: number; comparisons: number; noise: number; spreadSkill: number; spreadForm: number; check?: RatingCheck }>>;
+  seasons: Record<string, RatingRow[]>;
+  drivers: Record<string, { name: string; quali?: Rating; race?: Rating; years: number[] }>;
+};
+// built from qualifying gaps and race laps, so only the Drivers page loads it
+export const loadRatings = () => get<Ratings>("ratings.json");
