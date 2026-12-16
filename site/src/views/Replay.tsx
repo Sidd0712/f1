@@ -41,6 +41,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   const clockEl = useRef<HTMLSpanElement>(null);
   const pos = usePositions(slug, clock.lap);
   const [liveRows, setLiveRows] = useState<LiveRow[] | null>(null);
+  const [ghost, setGhost] = useState<{ d: string; lead: number } | null>(null);
 
   useEffect(() => {
     loadMeta(slug).then(setMeta, (e: Error) => setError(e.message));
@@ -129,7 +130,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   return (
     <section className="replay rp">
       <div className="rp-stage">
-        <TrackMap circuit={meta.circuit} cars={cars} next={laps[state.lap + 1]?.cars} colors={colors} lap={state.lap} times={times} real={real} playing={clock.playing && ready} lapMs={lapMs} clockRef={clockEl} pitLaps={pitLaps} onOrder={setLiveRows} />
+        <TrackMap circuit={meta.circuit} cars={cars} next={laps[state.lap + 1]?.cars} colors={colors} lap={state.lap} times={times} real={real} playing={clock.playing && ready} lapMs={lapMs} clockRef={clockEl} pitLaps={pitLaps} onOrder={setLiveRows} ghost={clock.playing ? null : ghost} />
 
         <header className="rp-title ov" style={{ ["--d" as string]: "1.5s" }}>
           <a className="back" href="#/replay">All races</a>
@@ -190,6 +191,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
       <Board
         meta={meta} laps={laps} lap={state.lap} last={last} index={index} changers={changers}
         controls={null}
+        onGhost={setGhost}
         notices={
           <>
             {error && <p className="sub" role="alert">{error} <button className="ctl" onClick={() => { setError(null); setLoaded(new Set(loaded)); }}>Retry</button></p>}

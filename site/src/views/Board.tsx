@@ -5,6 +5,7 @@ import { Tower } from "../components/Tower";
 import { ValuePair } from "../components/ValuePair";
 import { BattleCards } from "./BattleCards";
 import { MyBattles } from "./MyBattles";
+import { PitNow } from "./PitNow";
 import "./replay.css";
 
 export const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -60,10 +61,12 @@ export function ChangerStrip({ latest, lap }: { latest?: Changer; lap: number })
   return <div className="strip"><span className="k">Race changer · lap {latest.lap}</span><span>{latest.reason}. {latest.driver}'s win chance</span><span className="m">{pct(latest.from)} → {pct(latest.to)}</span></div>;
 }
 
-export function Board({ meta, laps, lap, last, index, changers, controls, notices, footer, stale }: {
+export function Board({ meta, laps, lap, last, index, changers, controls, notices, footer, stale, onGhost }: {
   meta: RaceMeta; laps: Laps; lap: number; last: number; index: SiteIndex; changers: Changer[]; controls: ReactNode; notices?: ReactNode; footer?: ReactNode; stale?: number;
+  /** shown where a driver would rejoin, when the pit tab is open (Replay only) */
+  onGhost?: (g: { d: string; lead: number } | null) => void;
 }) {
-  const [tab, setTab] = useState<"b" | "m" | "s">("b");
+  const [tab, setTab] = useState<"b" | "m" | "s" | "p">("b");
   const colors = Object.fromEntries(meta.drivers.map((d) => [d.code, d.color]));
   const cur = laps[lap];
   const stops = stopsUpTo(laps, lap);
@@ -119,7 +122,7 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
       </div>
       <div className="panel side">
         <div className="seg" role="tablist">
-          {([["b", "Battles"], ["m", "Moments"], ["s", "Swings"]] as const).map(([k, l]) => (
+          {([["b", "Battles"], ["m", "Moments"], ["s", "Swings"], ...(onGhost ? [["p", "Pit now?"]] as const : [])] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -127,6 +130,7 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
         {tab === "b" && (cur?.cards ? <BattleCards cards={cur.cards} tally={cur.tally} paused={cur.paused} lap={lap} stale={stale ?? 0} colors={colors} fallback={oldList} /> : oldList)}
         {tab === "m" && (ms.length ? ms.map((x, i) => <div className="item" key={i}><b>Lap {x.lap}</b><p>{x.text}</p></div>) : <p className="empty">Nothing yet. Moments unlock as you go.</p>)}
         {tab === "s" && <Swings laps={laps} upTo={lap} changers={changers} colors={colors} />}
+        {tab === "p" && <PitNow cars={cur?.cars ?? []} circuit={meta.circuit} lap={lap} last={last} sc={!!cur?.sc} colors={colors} onGhost={onGhost} />}
         {footer}
       </div>
     </div>

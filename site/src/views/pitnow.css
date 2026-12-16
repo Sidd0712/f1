@@ -1,0 +1,28 @@
+.pn { padding: 12px 14px 14px; display: grid; gap: 12px; }
+.pn-pick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px 2px; }
+.pn-pick::-webkit-scrollbar { display: none; }
+.pn-pick button { flex: none; min-height: 34px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line); background: none; font-weight: 600; font-size: 13px; color: var(--dim); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: color .2s, background-color .2s, border-color .2s; }
+.pn-pick button:hover { color: var(--ink); border-color: var(--dim); }
+.pn-pick button.on { color: #000; background: var(--ink); border-color: var(--ink); }
+.pn-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pn-q { color: var(--dim); font-size: 13px; }
+.pn-move { display: inline-flex; align-items: baseline; gap: 8px; font-family: var(--display); font-size: 30px; line-height: 1; font-weight: 600; letter-spacing: -.02em; }
+.pn-move i { font-style: normal; color: var(--dim); font-size: 20px; }
+.pn-move b.down { color: var(--ink); }
+.pn-ruler { width: 100%; height: auto; display: block; overflow: visible; }
+.pn-ruler .axis { stroke: #ffffff26; stroke-width: 1; }
+.pn-ruler .arc { fill: none; stroke: var(--dim); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.pn-ruler text { fill: var(--dim); font-size: 10px; font-weight: 600; font-family: var(--sans); }
+.pn-ruler .ghost circle { fill: #000; stroke-width: 2; stroke-dasharray: 3 2; }
+.pn-ruler .ghost text { fill: var(--ink); font-size: 11px; }
+.pn-ruler .now circle { stroke: #000; stroke-width: 1.5; }
+.pn-line { margin: 0; color: var(--body); font-size: 14px; }
+.pn-line.dim { color: var(--dim); }
+.pn-t { font-weight: 700; }
+.pn-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.pn-facts div { background: #ffffff08; border-radius: 12px; padding: 10px 12px; }
+.pn-facts dt { color: var(--dim); font-size: 12px; }
+.pn-facts dd { margin: 2px 0 0; font-weight: 600; font-size: 17px; }
+.pn-facts small { display: block; font-weight: 400; color: var(--dim); font-size: 12px; }
+.pn-note { margin: 0; color: var(--dim); font-size: 12px; line-height: 1.45; }
+.pn-pick button i { width: 6px; height: 6px; border-radius: 50%; background: var(--tc); }
