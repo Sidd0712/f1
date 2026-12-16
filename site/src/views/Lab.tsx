@@ -47,8 +47,7 @@ export function Lab({ data, initial, locations, onCircuit }: { data: Record<stri
   return (
     <section>
       <LabTabs on="strategy" />
-      <h1 className="ev">Strategy Lab <span>What actually worked, circuit by circuit</span></h1>
-      <p className="sub">The strategies top-10 finishers used, from past races at each circuit. A guide to what usually works, not a prediction.</p>
+      <h1 className="ev">Strategy Lab <span>The plans top-10 finishers used at each circuit. A guide to what usually works, not a prediction.</span></h1>
       {initial && !start && <p className="sub" role="status">No past races at {initial.circuit} yet, so here's another circuit to explore.</p>}
       <label className="field labpick">Circuit
         <select aria-label="Circuit" autoComplete="off" value={circ} onChange={(e) => setCirc(e.target.value)}>

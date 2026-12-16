@@ -70,7 +70,7 @@ export function SeasonBrowser({ index }: { index: SiteIndex }) {
             <TrackOutline circuit={r.circuit} className="outline" />
             <span className="rt">
               <span className="rnd">R{r.round} · {formatDay(r.date)}{readWatched(r.slug) && <em className="seen">Watched</em>}</span>
-              <b>{r.race.replace(/ Grand Prix$/, "")}</b>
+              <b>{r.race.replace(/ Grand Prix( in .*)?$/, "")}</b>
             </span>
           </a>
         ))}
