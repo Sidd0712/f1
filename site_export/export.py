@@ -91,14 +91,25 @@ def _slot_rates(prior, year):
     return (old["FinalPosition"] <= 3).groupby(old["GridPosition"].astype(int)).mean().to_dict()
 
 
+def start_grid(res):
+    """Drivers in starting-grid order from a race's results rows, or [] when the grid isn't known."""
+    if res is None or res.empty or "GridPosition" not in res or res["GridPosition"].isna().all():
+        return []
+    g = res.dropna(subset=["GridPosition"]).sort_values(["GridPosition", "Driver"])
+    return g["Driver"].drop_duplicates().tolist()
+
+
 def race_meta(year, race, state, results, prior):
     s = state[(state["Year"] == year) & (state["Race"] == race)]
     res = results[(results["Year"] == year) & (results["Race"] == race)]
     names = dict(zip(res["Driver"], res["FullName"]))
     first = s.sort_values("LapNumber").drop_duplicates("Driver")
     drivers = [dict(code=r.Driver, number=r.DriverNumber, name=names.get(r.Driver, r.BroadcastName), team=r.TeamName, color=_hex(r.TeamColor)) for r in first.itertuples()]
-    start = s[s["LapNumber"] == s["LapNumber"].min()].sort_values("Position", na_position="last")
-    grid = start["Driver"].tolist()
+    # the official starting grid (after penalties) when the results carry it; the lap-0 row is qualifying order, which a penalty breaks
+    grid = start_grid(res)
+    if not grid:
+        start = s[s["LapNumber"] == s["LapNumber"].min()].sort_values("Position", na_position="last")
+        grid = start["Driver"].tolist()
     grid += [d["code"] for d in drivers if d["code"] not in grid]
     p = prior[(prior["Year"] == year) & (prior["Race"] == race)]
     pri = None
@@ -109,10 +120,16 @@ def race_meta(year, race, state, results, prior):
                 circuit=s["Circuit"].iloc[0] if len(s) else None, laps=int(s["LapNumber"].max()) if len(s) else 0, drivers=drivers, grid=grid, prior=pri)
 
 
-def lap_chunks(state, pairs, live, size=10):
+def lap_chunks(state, pairs, live, size=10, grid=None):
     if state.empty:
         return []
     year, race = state["Year"].iloc[0], state["Race"].iloc[0]
+    if grid:
+        # lap 0 is the start: line the cars up on the real grid, not in qualifying order
+        slot = {d: i + 1 for i, d in enumerate(grid)}
+        zero = state["LapNumber"] == 0
+        state = state.copy()
+        state.loc[zero, "Position"] = state.loc[zero, "Driver"].map(slot).astype(float)
     pr = pairs[(pairs["Year"] == year) & (pairs["Race"] == race)]
     lv = live[(live["Year"] == year) & (live["Race"] == race)]
     laps = {}
@@ -196,20 +213,39 @@ def strategy_profiles(state):
                              Stints=[bounds[i + 1] - bounds[i] for i in range(len(bounds) - 1)]))
     df = pd.DataFrame(rows)
     out = {}
+    if df.empty:
+        return out
+    df["Wet"] = df["Seq"].str.contains("[IW]")
     for circ, g in df.groupby("Circuit"):
-        plans = []
-        for seq, h in g.groupby("Seq"):
-            n = len(h["Stints"].iloc[0])
-            st = [float(np.median([s[i] for s in h["Stints"] if len(s) == n])) for i in range(n)]
-            # medians of each stint needn't add up to the race; scale them so the plan covers the full distance
-            laps = float(g["Laps"].median())
-            st = [x * laps / sum(st) for x in st] if sum(st) > 0 else st
-            plans.append(dict(seq=seq, stops=int(h["Stops"].iloc[0]), share=round(len(h) / len(g), 4), stints=st))
-        plans.sort(key=lambda p: -p["share"])
-        stops = (g["Stops"].value_counts(normalize=True).sort_index().round(4))
+        # a different layout under the same circuit name (Bahrain's 2020 outer loop) isn't the same race: keep the usual distance only
+        usual = g["Laps"].median()
+        g = g[(g["Laps"] - usual).abs() <= 0.15 * usual]
+        # a race counts as wet when most of its top-10 finishers ran an inter or wet tyre
+        wet_race = g.groupby(["Year", "Race"])["Wet"].mean() > 0.5
+        g = g.assign(WetRace=[bool(wet_race[(y, r)]) for y, r in zip(g["Year"], g["Race"])])
+        dry, wet = g[~g["WetRace"] & ~g["Wet"]], g[g["WetRace"]]
+        base = dry if len(dry) else g
+        stops = base["Stops"].value_counts(normalize=True).sort_index().round(4)
         out[circ] = dict(races=int(g[["Year", "Race"]].drop_duplicates().shape[0]), years=[int(g["Year"].min()), int(g["Year"].max())],
-                         laps=int(g["Laps"].median()), stops={str(int(k)): float(v) for k, v in stops.items()}, plans=plans[:3])
+                         laps=int(round(usual)), stops={str(int(k)): float(v) for k, v in stops.items()},
+                         dryRaces=int(dry[["Year", "Race"]].drop_duplicates().shape[0]), plans=_plans(dry, usual),
+                         wet=dict(races=int(wet[["Year", "Race"]].drop_duplicates().shape[0]), years=sorted(int(y) for y in wet["Year"].unique()),
+                                  plans=_plans(wet, usual)))
     return out
+
+
+def _plans(g, laps, top=3):
+    if g.empty:
+        return []
+    plans = []
+    for seq, h in g.groupby("Seq"):
+        n = len(h["Stints"].iloc[0])
+        st = [float(np.median([s[i] for s in h["Stints"] if len(s) == n])) for i in range(n)]
+        # medians of each stint needn't add up to the race; scale them so the plan covers the full distance
+        st = [x * laps / sum(st) for x in st] if sum(st) > 0 else st
+        plans.append(dict(seq=seq, stops=int(h["Stops"].iloc[0]), share=round(len(h) / len(g), 4), races=int(h[["Year", "Race"]].drop_duplicates().shape[0]), stints=st))
+    plans.sort(key=lambda p: (-p["share"], -p["races"]))
+    return plans[:top]
 
 
 def _records(df):
@@ -282,9 +318,10 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None):
             continue
         s = by_race[(r["year"], r["race"])]
         d = out / "races" / r["slug"]
-        _write(d / "meta.json", race_meta(r["year"], r["race"], s, results, prior))
+        meta = race_meta(r["year"], r["race"], s, results, prior)
+        _write(d / "meta.json", meta)
         _write(d / "result.json", race_result(r["year"], r["race"], results))
-        for c in lap_chunks(s, pairs, live):
+        for c in lap_chunks(s, pairs, live, grid=meta["grid"]):
             _write(d / f"laps-{c['chunk']}.json", c)
             files += 1
         files += 2

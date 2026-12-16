@@ -6,6 +6,8 @@ import { Hero } from "../components/Hero";
 import { formatDay } from "../components/Shell";
 import { TrackOutline } from "./SeasonBrowser";
 import { COLOR, NAME, findProfile, type Profile } from "./Lab";
+import { isThin, racesWord, sampleSize, usualPlanLabel } from "../strategy";
+const seqName = (seq: string) => seq.split("-").map((c) => NAME[c] ?? c).join(" → ");
 import { markWatched, weekendState } from "../weekend/state";
 import { SeasonWrap } from "./SeasonWrap";
 import { fullCalendar } from "../season/calendar";
@@ -185,21 +187,21 @@ export function Circuit({ next, mobility, avg, prof }: { next: CalendarEntry; mo
           <div className="fact">
             <span className="k">Race distance</span>
             <b className="big">{prof.laps}<small>laps</small></b>
-            <p>{prof.races} races here in our data, {prof.years[0]}–{prof.years[1]}.</p>
+            <p>{racesWord(prof.races)} here in our data, {prof.years[0]}–{prof.years[1]}{prof.wet?.years?.length ? `, ${prof.wet.years.length} of them wet` : ""}.</p>
           </div>
         )}
         {stops && (
           <div className="fact">
             <span className="k">Usual stops</span>
             <b className="big">{stops[0]}<small>stop{stops[0] === "1" ? "" : "s"}</small></b>
-            <p>{pct(stops[1])} of top-10 finishers.</p>
+            <p>{pct(stops[1])} of top-10 finishers{prof?.dryRaces != null ? " in dry races" : ""}.</p>
           </div>
         )}
-        {plan && (
+        {prof && (
           <div className="fact">
-            <span className="k">Most used plan</span>
-            <b className="mid">{plan.seq.split("-").map((c) => NAME[c] ?? c).join(" → ")}</b>
-            <p>{pct(plan.share)} of top-10 finishers.</p>
+            <span className="k">Most used plan · dry</span>
+            <b className="mid">{usualPlanLabel(prof, seqName)}</b>
+            <p>{plan ? `${pct(plan.share)} of top-10 finishers${plan.races != null ? `, in ${racesWord(plan.races)}` : ""}.` : "No dry race here yet."}{isThin(prof) && plan ? ` Only ${racesWord(sampleSize(prof))} to go on.` : ""}</p>
           </div>
         )}
         {ratio == null && !prof && <p className="sub">No history for this circuit in our data yet.</p>}
@@ -211,11 +213,12 @@ export function Circuit({ next, mobility, avg, prof }: { next: CalendarEntry; mo
 export function Plans({ prof }: { prof?: Profile }) {
   return (
     <div className="panel">
-      <div className="ph"><h2>Plans that worked here</h2>{prof && <span className="meta">{prof.laps} laps</span>}</div>
+      <div className="ph"><h2>Plans that worked here</h2>{prof && <span className="meta">{prof.laps} laps · {racesWord(sampleSize(prof))}{prof.plans.length ? " in the dry" : ""}</span>}</div>
       {!prof && <p className="sub pad">No past races at this circuit in our data. The <a href="#/lab">Strategy Lab</a> has every other track.</p>}
+      {prof && !prof.plans.length && <p className="sub pad">{usualPlanLabel(prof, seqName)}. Wet plans are in the <a href="#/lab">Strategy Lab</a>.</p>}
       {prof?.plans.slice(0, 4).map((pl) => (
         <div className="plan" key={pl.seq}>
-          <div className="plan-h"><b>{pl.seq.split("-").map((c) => NAME[c] ?? c).join(" → ")}</b><span>{pct(pl.share)} of top-10 finishers</span></div>
+          <div className="plan-h"><b>{seqName(pl.seq)}</b><span>{pct(pl.share)} of top-10 finishers{pl.races != null ? ` · ${racesWord(pl.races)}` : ""}</span></div>
           <div className="stints" aria-hidden="true">
             {pl.stints.map((len, i) => <i key={i} style={{ flex: len, background: COLOR[pl.seq.split("-")[i]] ?? "var(--dim)" }}>{Math.round(len)}</i>)}
           </div>

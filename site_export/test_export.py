@@ -78,7 +78,8 @@ def test_results_only_race():
 def test_meta_has_no_final_positions():
     meta = ex.race_meta(2020, "British Grand Prix", state_df(), results_df(), prior_df())
     assert "FinalPosition" not in json.dumps(meta) and "finish" not in meta
-    assert meta["grid"] == ["HAM", "VER", "BOT"]
+    # the official grid from the results, not the lap-0 (qualifying) order in the lap state
+    assert meta["grid"] == ["VER", "HAM", "BOT"]
     assert meta["slug"] == "2020-04" and meta["laps"] == 2
     assert {p["code"] for p in meta["prior"]} == {"HAM", "VER", "BOT"}
 
@@ -86,8 +87,22 @@ def test_meta_has_no_final_positions():
 def test_meta_without_lap0():
     s = state_df()
     s = s[s["LapNumber"] > 0]
-    meta = ex.race_meta(2020, "British Grand Prix", s, results_df(), prior_df())
+    res = results_df().assign(GridPosition=float("nan"))
+    meta = ex.race_meta(2020, "British Grand Prix", s, res, prior_df())
     assert meta["grid"][:2] == ["HAM", "VER"]
+
+
+def test_grid_penalty_moves_the_start_and_the_baseline():
+    # VER qualified 2nd but starts 3rd after a penalty: grid, lap 0 and the grid-slot baseline all follow the real grid
+    res = results_df()
+    res.loc[res.Driver == "HAM", "GridPosition"] = 1.0
+    res.loc[res.Driver == "VER", "GridPosition"] = 3.0
+    res.loc[res.Driver == "BOT", "GridPosition"] = 2.0
+    meta = ex.race_meta(2020, "British Grand Prix", state_df(), res, prior_df())
+    assert meta["grid"] == ["HAM", "BOT", "VER"]
+    s = state_df()[lambda d: d.Race == "British Grand Prix"]
+    lap0 = ex.lap_chunks(s, pairs_df(), live_df(), grid=meta["grid"])[0]["laps"]["0"]["cars"]
+    assert [c["d"] for c in lap0] == ["HAM", "BOT", "VER"] and [c["pos"] for c in lap0] == [1, 2, 3]
 
 
 def test_lap1_retiree_kept():
@@ -264,3 +279,25 @@ def test_write_uses_quali_only_table(tmp_path):
     ex.write_site_data(t, ex.calendar_from_jolpica(jolpica_payload()), str(tmp_path), "2026-11-17")
     wg = json.loads((tmp_path / "index.json").read_text(encoding="utf8"))["weekendGrid"]
     assert wg["round"] == 22 and [g["driver"] for g in wg["grid"]] == ["HAM", "VER"]
+
+
+def test_strategy_splits_wet_races_and_counts_races():
+    s = strat_state()
+    # C GP is wet: everyone starts on inters
+    c = s[s.Race == "A GP"].assign(Race="C GP", Year=2021)
+    c.loc[c.LapNumber < 5, "Compound"] = "INTERMEDIATE"
+    p = ex.strategy_profiles(pd.concat([s, c]))["Monza"]
+    assert p["races"] == 3 and p["dryRaces"] == 2
+    assert all("I" not in pl["seq"] for pl in p["plans"])
+    assert p["plans"][0]["races"] == 2
+    assert p["wet"]["races"] == 1 and p["wet"]["years"] == [2021]
+    assert all("I" in pl["seq"] for pl in p["wet"]["plans"])
+
+
+def test_strategy_drops_a_different_layout():
+    s = strat_state()
+    # a 20-lap race on a short layout under the same name (Sakhir 2020) is left out
+    rows = s[s.Race == "A GP"].copy()
+    longer = pd.concat([rows.assign(LapNumber=rows.LapNumber + 10 * k) for k in range(2)]).assign(Race="Outer GP", Year=2020)
+    p = ex.strategy_profiles(pd.concat([s, longer]))["Monza"]
+    assert p["races"] == 2 and p["years"] == [2024, 2025] and p["laps"] == 10

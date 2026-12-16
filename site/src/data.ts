@@ -1,3 +1,4 @@
+import { normalizeProfiles } from "./strategy";
 import { raceEnd } from "./season/calendar";
 export type RaceEntry = { slug: string; year: number; round: number; race: string; circuit: string; location: string; date: string; laps: number | null; hasLaps: boolean; hasLive: boolean; hasPrior: boolean };
 export type CalendarEntry = { year: number; round: number; race: string; location: string; circuit: string; circuitId?: string | null; sessions: { quali: string | null; sprint: string | null; race: string | null } };
@@ -37,7 +38,7 @@ export function nextRace(calendar: CalendarEntry[], now: Date): CalendarEntry | 
 }
 
 export const loadHowWeKnow = () => get<{ live: Record<string, any>[]; podium: Record<string, any>[]; bands: Record<string, any>[] }>("howweknow.json");
-export const loadStrategy = () => get<Record<string, import("./views/Lab").Profile>>("strategy.json");
+export const loadStrategy = () => get<Parameters<typeof normalizeProfiles>[0]>("strategy.json").then(normalizeProfiles);
 
 export type Pick = { driver: string; p: number; finish: number | null };
 export type ScoredRace = { slug: string; year: number; round: number; race: string; date: string | null; source: "backtest" | "frozen"; frozenAt: string | null; picks: Pick[];

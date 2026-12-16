@@ -90,3 +90,9 @@
 .dumb figcaption i.band { width: 18px; height: 8px; border-radius: 4px; background: #8a8a9c55; }
 .claim .lead { font-family: var(--mono); font-size: 28px; font-weight: 500; color: var(--cyantext); letter-spacing: -.03em; margin: 0 0 4px; }
 .claim .lead small { font-size: 14px; color: var(--dim); font-weight: 400; letter-spacing: 0; }
+.labhead { margin: 28px 0 14px; }
+.labhead h2 { margin: 0; font-size: clamp(26px, 3.2vw, 34px); font-weight: 600; letter-spacing: -0.02em; }
+.labhead p { margin: 4px 0 0; color: var(--dim); font-size: 15px; font-variant-numeric: tabular-nums; }
+.note { margin: 0 0 14px; color: var(--dim); font-size: 14px; }
+.wcols.thin .plan-h b, .wcols.thin .stints { opacity: .6; }
+.wet-h { border-top: 1px solid var(--line); margin-top: 4px; }
