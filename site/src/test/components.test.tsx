@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ValuePair } from "../components/ValuePair";
 import { Tower } from "../components/Tower";
 import { Shell } from "../components/Shell";
@@ -40,4 +40,21 @@ test("shell hides the Race tab away from the laptop's live server", () => {
   render(<Shell asOf="2026-11-16">content</Shell>);
   expect(screen.getAllByText("Replay").length).toBeGreaterThan(0);
   expect(screen.queryByText("Race")).toBeNull();
+});
+
+test("the ? explains a number and closes again", async () => {
+  const { Info } = await import("../components/Info");
+  render(<p>Usual from P3<Info label="usual from P3">How often P3 has made the podium.</Info></p>);
+  const b = screen.getByRole("button", { name: "What is usual from P3?" });
+  expect(screen.queryByRole("note")).toBeNull();
+  fireEvent.click(b);
+  expect(screen.getByRole("note")).toHaveTextContent("How often P3");
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("note")).toBeNull();
+});
+
+test("the usual rate says Same when it matches our number", async () => {
+  const { ChanceSplit } = await import("../components/Chance");
+  render(<ChanceSplit p={0.812} baseline={0.808} grid={1} />);
+  expect(screen.getByText("Same")).toBeInTheDocument();
 });

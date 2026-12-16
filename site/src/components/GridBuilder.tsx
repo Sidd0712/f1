@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import type { Entry, PodiumModel } from "../model/podium";
 import { teamSprite } from "./sprites";
+import { ChanceSplit } from "./Chance";
 import "./grid.css";
 
 type Colors = Record<string, { color: string; accent: string }>;
@@ -37,6 +38,7 @@ export function GridBuilder({ model, entries, colors, mobility, children, readOn
   const placed = useMemo(() => order.map((e, i) => ({ ...e, grid: i + 1, gap: null })), [order]);
   const preds = useMemo(() => model.predict(placed, mobility), [model, placed, mobility]);
   const factors = useMemo(() => model.explain(placed, focus, mobility), [model, placed, focus, mobility]);
+  const base = useMemo(() => model.explainBase(placed, focus, mobility), [model, placed, focus, mobility]);
   const top = Math.max(...factors.map((f) => Math.abs(f.pts)), 1e-9);
   const fd = placed[focus];
   const fp = preds[focus];
@@ -99,7 +101,7 @@ export function GridBuilder({ model, entries, colors, mobility, children, readOn
                     className={`slot${sel === i ? " sel" : ""}${focus === i ? " focus" : ""}`}
                     data-code={e.driver}
                     aria-pressed={readOnly ? undefined : sel === i}
-                    aria-label={`P${i + 1} ${e.driver}, podium chance ${pct(p.p)}, grid slot alone ${pct(p.baseline)}`}
+                    aria-label={`P${i + 1} ${e.driver}, podium chance ${pct(p.p)}, usual from P${i + 1} ${pct(p.baseline)}`}
                     onClick={() => tap(i)}
                     onKeyDown={(ev) => ev.key === "Escape" && setSel(null)}
                   >
@@ -116,10 +118,7 @@ export function GridBuilder({ model, entries, colors, mobility, children, readOn
             <span className="ring" style={{ ["--tc" as string]: fc.color }}>{fd.driver}</span>
             <span><b>P{focus + 1}</b><span>{fd.team}</span></span>
           </div>
-          <div className="split">
-            <div><span>Podium chance</span><b>{pct(fp.p)}</b></div>
-            <div><span>P{focus + 1} slot alone</span><b>{pct(fp.baseline)}</b></div>
-          </div>
+          <ChanceSplit p={fp.p} baseline={fp.baseline} grid={focus + 1} />
         </div>
         <p className="hint">Drag or scroll sideways for the back of the grid</p>
       </div>
@@ -138,6 +137,7 @@ export function GridBuilder({ model, entries, colors, mobility, children, readOn
           <h3>Why {fd.driver} is on {pct(fp.p)}</h3>
           <p className="whyline">{model.why(placed, focus, mobility)}</p>
           <ul>
+            <li className="sum"><span className="fl">An average car in this field</span><span /><b>{pct(base)}</b></li>
             {factors.map((f) => (
               <li key={f.key}>
                 <span className="fl">{f.detail}</span>
@@ -145,8 +145,9 @@ export function GridBuilder({ model, entries, colors, mobility, children, readOn
                 <b className={f.pts >= 0 ? "up" : "dn"}>{pts(f.pts)}</b>
               </li>
             ))}
+            <li className="sum total"><span className="fl">Podium chance</span><span /><b>{pct(fp.p)}</b></li>
           </ul>
-          <p className="legend">Points of podium chance each factor adds or takes away compared with an average car in this field.</p>
+          <p className="legend">Start from an average car in this field, then add what each factor is worth, in percentage points. The steps add up to {fd.driver}'s {pct(fp.p)}.</p>
         </section>
         {children}
       </div>

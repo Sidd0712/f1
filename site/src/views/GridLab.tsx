@@ -122,7 +122,7 @@ export function GridLab({ index, model: baseModel, now = new Date(), strat = nul
             <span className="big">{pct(p.p)}</span>
             <div className="who">
               <span className="ring" style={{ ["--tc" as string]: colors[p.driver]?.color ?? "#888" }}>{p.driver}</span>
-              <span><b>{p.team}</b> <span>P{p.grid} slot alone {pct(p.baseline)}</span></span>
+              <span><b>{p.team}</b> <span>Usual from P{p.grid}: {pct(p.baseline)}</span></span>
             </div>
           </div>
         ))}

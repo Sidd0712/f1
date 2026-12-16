@@ -6,6 +6,8 @@ import { Hero } from "../components/Hero";
 import { formatDay } from "../components/Shell";
 import { TrackOutline } from "./SeasonBrowser";
 import { COLOR, NAME, findProfile, type Profile } from "./Lab";
+import { ChanceSplit, MODEL_HELP, slotHelp } from "../components/Chance";
+import { Info } from "../components/Info";
 import { isThin, racesWord, sampleSize, usualPlanLabel } from "../strategy";
 const seqName = (seq: string) => seq.split("-").map((c) => NAME[c] ?? c).join(" → ");
 import { markWatched, weekendState } from "../weekend/state";
@@ -143,10 +145,7 @@ function Favourite({ p, color, set }: { p: Pred; color?: string; set: boolean })
         <span className="ring" style={{ ["--tc" as string]: color ?? GREY }}>{p.driver}</span>
         <span><b>{p.team}</b> <span>starts P{p.grid}</span></span>
       </div>
-      <div className="split">
-        <div><span>Model podium</span><b>{pct(p.p)}</b></div>
-        <div><span>P{p.grid} slot alone</span><b>{pct(p.baseline)}</b></div>
-      </div>
+      <ChanceSplit p={p.p} baseline={p.baseline} grid={p.grid} />
     </div>
   );
 }
@@ -155,8 +154,8 @@ function Call({ p, color, reason }: { p: Pred; color?: string; reason: string })
   const diff = Math.round((p.p - p.baseline) * 100);
   return (
     <div className="glass dc" data-testid="disagree" data-code={p.driver}>
-      <div className="k"><span>{diff > 0 ? "Beats" : "Trails"} the grid slot</span><span>Grid alone {pct(p.baseline)}</span></div>
-      <span className="big">{pct(p.p)}<small className={diff > 0 ? "up" : "dn"}>{diff > 0 ? "+" : ""}{diff} pts</small></span>
+      <div className="k"><span>{diff > 0 ? "Better" : "Worse"} than the usual from P{p.grid}<Info label="this card">{`Podium chance ${pct(p.p)}, against ${pct(p.baseline)} for an average car starting P${p.grid}. ${slotHelp(p.grid)}`}</Info></span><span>Usual {pct(p.baseline)}</span></div>
+      <span className="big">{pct(p.p)}<small className={diff > 0 ? "up" : "dn"}>{diff > 0 ? "+" : "−"}{Math.abs(diff)} vs usual</small></span>
       <div className="who">
         <span className="ring" style={{ ["--tc" as string]: color ?? GREY }}>{p.driver}</span>
         <span><b>{p.team}</b> <span>P{p.grid}</span></span>
@@ -232,7 +231,7 @@ export function Podium({ preds, colors }: { preds: Pred[]; colors: Colors }) {
   const top = [...preds].sort((a, b) => b.p - a.p).slice(0, 8);
   return (
     <div className="panel">
-      <div className="ph"><h2>Podium chances</h2><span className="meta">Tick = grid slot alone</span></div>
+      <div className="ph"><h2>Podium chances<Info label="podium chances">{`${MODEL_HELP} The tick on each bar is the usual podium rate for that driver's grid slot.`}</Info></h2><span className="meta">Tick = usual for the slot</span></div>
       <ul className="podlist">
         {top.map((p) => (
           <li key={p.driver}>
@@ -242,6 +241,7 @@ export function Podium({ preds, colors }: { preds: Pred[]; colors: Colors }) {
           </li>
         ))}
       </ul>
+      <p className="podnote">Not track-specific yet: these odds come from the grid and each team's and driver's recent form, the same at every circuit. Only how much overtaking a track allows changes them.</p>
     </div>
   );
 }

@@ -53,3 +53,6 @@
   .gview .hint { display: none; }
   .whatif { grid-template-columns: 1fr; padding: 12px 12px 0; }
 }
+.why li.sum { color: var(--body); }
+.why li.sum b { color: var(--ink); font-weight: 600; }
+.why li.total { border-top: 1px solid var(--line); padding-top: 8px; }
