@@ -314,3 +314,14 @@ def test_standings_from_jolpica():
     assert s["drivers"][1]["pos"] == 2 and s["drivers"][1]["code"] == "DRI"
     assert s["teams"][0]["team"] == "Mercedes"
     assert ex.standings_from_jolpica({}, {}) is None
+
+
+def test_calibration_bins():
+    rows = [dict(Year=2025, Race=f"R{i}", Driver="X", Prior=0.85, FinalPosition=1.0 if i < 16 else 9.0) for i in range(20)]
+    rows += [dict(Year=2025, Race=f"R{i}", Driver="Y", Prior=0.02, FinalPosition=12.0) for i in range(40)]
+    rows += [dict(Year=2025, Race=f"R{i}", Driver="Z", Prior=0.5, FinalPosition=2.0) for i in range(5)]  # too few: left out
+    cal = ex.calibration(pd.DataFrame(rows))
+    assert [(c["lo"], c["n"]) for c in cal] == [(0.0, 40), (0.8, 20)]
+    hi = cal[1]
+    assert hi["predicted"] == 0.85 and hi["observed"] == 0.8 and hi["obsLo"] < 0.8 < hi["obsHi"]
+    assert ex.calibration(pd.DataFrame()) == []

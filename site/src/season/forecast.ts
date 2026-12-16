@@ -28,17 +28,33 @@ export function seasonCalls(fc: (c: CalendarEntry) => Forecaster, calendar: Cale
 }
 
 /** expected podiums over the races still to run: the sum of each race's podium chance */
-export function expectedPodiums(calls: RaceCall[]): { driver: string; team: string; podiums: number }[] {
-  const by = new Map<string, { driver: string; team: string; podiums: number }>();
+/** 5th and 95th percentile of a count of independent events with these chances (Poisson-binomial) */
+export function countRange(ps: number[], lo = 0.05, hi = 0.95): [number, number] {
+  let dist = [1];
+  for (const p of ps) {
+    const next = new Array(dist.length + 1).fill(0);
+    dist.forEach((v, k) => { next[k] += v * (1 - p); next[k + 1] += v * p; });
+    dist = next;
+  }
+  let acc = 0, a = 0, b = dist.length - 1;
+  for (let k = 0; k < dist.length; k++) { acc += dist[k]; if (acc >= lo) { a = k; break; } }
+  acc = 0;
+  for (let k = 0; k < dist.length; k++) { acc += dist[k]; if (acc >= hi) { b = k; break; } }
+  return [a, b];
+}
+
+export function expectedPodiums(calls: RaceCall[]): { driver: string; team: string; podiums: number; range: [number, number] }[] {
+  const by = new Map<string, { driver: string; team: string; podiums: number; ps: number[] }>();
   for (const c of calls) {
     if (c.basis === "done") continue;
     for (const p of c.preds) {
-      const t = by.get(p.driver) ?? { driver: p.driver, team: p.team, podiums: 0 };
+      const t = by.get(p.driver) ?? { driver: p.driver, team: p.team, podiums: 0, ps: [] };
       t.podiums += p.p;
+      t.ps.push(p.p);
       by.set(p.driver, t);
     }
   }
-  return [...by.values()].sort((a, b) => b.podiums - a.podiums);
+  return [...by.values()].map(({ ps, ...t }) => ({ ...t, range: countRange(ps) })).sort((a, b) => b.podiums - a.podiums);
 }
 
 /** the season the 2027 page is about: the first one with a race still to run */

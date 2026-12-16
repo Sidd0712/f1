@@ -256,8 +256,39 @@ def podium_bundle(model_json, drivers, teams, circuits, recent_grids):
     return dict(model=json.loads(model_json), drivers=_records(drivers), teams=_records(teams), circuits=_records(circuits), recentGrids=_records(recent_grids))
 
 
-def how_we_know(live_bt, podium_bt, bands):
-    return dict(live=_records(live_bt), podium=_records(podium_bt), bands=_records(bands))
+CAL_EDGES = [0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0001]
+
+
+def _wilson(k, n, z=1.96):
+    if n == 0:
+        return (0.0, 1.0)
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return (max(0.0, c - h), min(1.0, c + h))
+
+
+def calibration(prior):
+    """Pre-race podium chances grouped into bins, against how often those drivers made the podium (walk-forward, so out of sample)."""
+    if prior is None or prior.empty:
+        return []
+    d = prior.dropna(subset=["Prior"]).copy()
+    d["Hit"] = (d["FinalPosition"] <= 3).astype(float)
+    out = []
+    for lo, hi in zip(CAL_EDGES[:-1], CAL_EDGES[1:]):
+        b = d[(d["Prior"] >= lo) & (d["Prior"] < hi)]
+        if len(b) < 10:
+            continue
+        k = int(b["Hit"].sum())
+        a, z = _wilson(k, len(b))
+        out.append(dict(lo=lo, hi=min(hi, 1.0), n=int(len(b)), predicted=round(float(b["Prior"].mean()), 4), observed=round(k / len(b), 4),
+                        obsLo=round(float(a), 4), obsHi=round(float(z), 4)))
+    return out
+
+
+def how_we_know(live_bt, podium_bt, bands, prior=None):
+    return dict(live=_records(live_bt), podium=_records(podium_bt), bands=_records(bands), calibration=calibration(prior))
 
 
 def _iso(s):
@@ -328,7 +359,7 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
         _write(out / "pace.json", pace)
     # loaded only by the Scorecard page, never up front: it holds results
     _write(out / "scorecard.json", sc.build(prior, results, ledger + ([frozen] if frozen else [])))
-    _write(out / "howweknow.json", how_we_know(t["f1_live_backtest"], t["f1_podium_backtest"], t["f1_battle_bands"]))
+    _write(out / "howweknow.json", how_we_know(t["f1_live_backtest"], t["f1_podium_backtest"], t["f1_battle_bands"], prior))
     _write(out / "strategy.json", strategy_profiles(state))
     files, n = 3, 0
     by_race = dict(tuple(state.groupby(KEY)))

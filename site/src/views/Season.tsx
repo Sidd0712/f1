@@ -92,7 +92,7 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           lead && (
             <div className="glass dc" key="lead">
               <div className="k"><span>Most podiums expected</span><span>{left.length} races left</span></div>
-              <span className="big">{lead.podiums.toFixed(1)}<small>podiums</small></span>
+              <span className="big">{lead.podiums.toFixed(1)}<small>podiums · likely {lead.range[0]}–{lead.range[1]}</small></span>
               <div className="who"><span className="ring" style={{ ["--tc" as string]: colors[lead.driver]?.color ?? GREY }}>{lead.driver}</span><span className="nm"><b>{model.displayName(lead.driver)}</b><small>{lead.team}</small></span></div>
             </div>
           ),
@@ -147,15 +147,15 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           <div className="sh">
             <div>
               <h2 id="exp-h">Podiums over the season</h2>
-              <p>Each driver's podium chances added up across the {left.length} races still to run. It's an expected count, not a guarantee.</p>
+              <p>Each driver's podium chances added up across the {left.length} races still to run, with the range we'd expect 9 times in 10 from race-to-race luck alone. Before testing, not knowing how fast the {year} cars are makes the real range wider.</p>
             </div>
           </div>
           <ul className="podlist explist">
             {exp.map((d) => (
               <li key={d.driver}>
                 <span className="who"><i style={{ background: colors[d.driver]?.color ?? GREY }} /><b>{d.driver}</b><small>{d.team}</small></span>
-                <span className="bar"><i style={{ width: `${(d.podiums / Math.max(left.length, 1)) * 100}%` }} /></span>
-                <b className="v">{d.podiums.toFixed(1)}</b>
+                <span className="bar"><i style={{ width: `${(d.podiums / Math.max(left.length, 1)) * 100}%` }} /><em className="rg" style={{ left: `${(d.range[0] / Math.max(left.length, 1)) * 100}%`, width: `${((d.range[1] - d.range[0]) / Math.max(left.length, 1)) * 100}%` }} /></span>
+                <b className="v">{d.podiums.toFixed(1)}<small>{d.range[0]}–{d.range[1]}</small></b>
               </li>
             ))}
           </ul>
