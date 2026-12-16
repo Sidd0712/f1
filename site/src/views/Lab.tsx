@@ -6,6 +6,7 @@ import "./gridlab.css";
 
 import { Info } from "../components/Info";
 import { TyreWear } from "../components/TyreWear";
+import { UndercutCalc } from "./UndercutCalc";
 import { THIN, conditionLines, tyreLines, isThin, normalizeProfile, racesWord, sampleSize, type Plan, type Profile } from "../strategy";
 import { placeName } from "../names";
 export type { Profile } from "../strategy";
@@ -103,6 +104,7 @@ export function Lab({ data, initial, locations, onCircuit }: { data: Record<stri
               <TrackOutline circuit={circ} className="outline" />
             </div>
           </div>
+          {p.tyres && Object.keys(p.tyres.compounds).length > 0 && <UndercutCalc key={circ} t={p.tyres} place={place} />}
         </>
       )}
     </section>

@@ -123,3 +123,30 @@ export function tyreLines(t: Tyres | undefined): string[] {
   }
   return out;
 }
+
+/** a lap on `c` at tyre age `age`, in seconds against a new soft (fuel taken out) */
+const lapOn = (t: Tyres, c: "S" | "M" | "H", age: number) => {
+  const w = t.compounds[c]!;
+  // past the oldest stint on record, keep wearing at the fitted rate instead of flattening off
+  const extra = age > w.maxAge ? (age - w.maxAge) * w.perLap : 0;
+  return w.offset + wearAt(w, Math.min(age, w.maxAge)) + extra;
+};
+
+export type UndercutInput = { gap: number; on: "S" | "M" | "H"; age: number; to: "S" | "M" | "H"; maxLaps?: number };
+
+/**
+ * The undercut: you stop now and fit `to`; the car `gap` seconds ahead, on the same `on` tyres at `age`, stops `k` laps
+ * later and fits the same. Both pay the same pit loss, so what decides it is the laps you run on new rubber while they
+ * run on old. Returns, for k = 1.., where you'd be against them once they've stopped (+ = ahead). Equal car pace assumed.
+ */
+export function undercutMargins(t: Tyres, { gap, on, age, to, maxLaps = 6 }: UndercutInput): number[] {
+  if (!t.compounds[on] || !t.compounds[to]) return [];
+  const out: number[] = [];
+  let gain = 0;
+  for (let k = 1; k <= maxLaps; k++) {
+    gain += lapOn(t, on, age + k) - lapOn(t, to, k);
+    // they then come out on new `to` tyres, k laps fresher than yours: that's only a threat later, not to the position now
+    out.push(gain - gap);
+  }
+  return out;
+}
