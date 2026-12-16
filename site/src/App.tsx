@@ -33,6 +33,8 @@ export function App({ now = new Date() }: { now?: Date }) {
   const hash = useHash();
   const slug = route === "replay" ? hash.split("/")[2] ?? "" : "";
   const labPage = route === "lab" ? hash.split("/")[2] ?? "" : "";
+  // a page about one race sits on that circuit, seen from above
+  const raceCircuit = slug ? index?.races.find((r) => r.slug === slug)?.circuit : undefined;
   const ahead = index ? aheadYear(fullCalendar(index.calendar), now) : null;
   useEffect(() => {
     loadIndex().then(setIndex, (e: Error) => setError(e.message));
@@ -42,7 +44,7 @@ export function App({ now = new Date() }: { now?: Date }) {
     loadStrategy().then(setStrat, () => setStrat(null));
   }, []);
   return (
-    <Shell asOf={index?.asOf} live={live} ahead={ahead} backdrop={index ? heroCircuit(index.calendar, index.races, index.weekendGrid, now) : undefined}>
+    <Shell asOf={index?.asOf} live={live} ahead={ahead} backdrop={index ? raceCircuit ?? heroCircuit(index.calendar, index.races, index.weekendGrid, now) : undefined} satellite={!!raceCircuit}>
       {error && <p className="sub" role="alert">The data didn't load: {error}. Try reloading.</p>}
       {!index && !error && <Skeleton />}
       {index && route === "weekend" && <Weekend index={index} model={model} now={now} strat={strat} pace={pace} />}

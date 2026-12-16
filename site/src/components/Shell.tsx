@@ -66,7 +66,7 @@ export function formatDay(iso: string) {
   return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-export function Shell({ asOf, live = false, ahead, backdrop, children }: { asOf?: string; live?: boolean; ahead?: number | null; backdrop?: string; children: ReactNode }) {
+export function Shell({ asOf, live = false, ahead, backdrop, satellite = false, children }: { asOf?: string; live?: boolean; ahead?: number | null; backdrop?: string; satellite?: boolean; children: ReactNode }) {
   const route = useRoute();
   // the Race tab shows only where the laptop's live server answers (home Wi-Fi); #/race still opens by direct link for alert setup
   const routes = ROUTES.filter((r) => r.path !== "race" || live);
@@ -77,10 +77,10 @@ export function Shell({ asOf, live = false, ahead, backdrop, children }: { asOf?
     );
   };
   useScrollDim();
-  const flush = route === "weekend" || route === "season" || /^#\/lab\/grid/.test(window.location.hash);
+  const flush = route === "weekend" || route === "season" || /^#\/lab\/grid/.test(window.location.hash) || /^#\/replay\/[^/]+/.test(window.location.hash);
   return (
     <div className="frame">
-      {backdrop && !flush && <Backdrop circuit={backdrop} />}
+      {backdrop && (!flush || satellite) && <Backdrop circuit={backdrop} satellite={satellite} />}
       <header className="bar">
         <a className="brand" href="#/weekend" aria-label="Undercut, home"><Logo className="mark" /><span>undercut</span></a>
         <nav className="top" aria-label="Main">{routes.map((r) => link(r, r.label))}</nav>

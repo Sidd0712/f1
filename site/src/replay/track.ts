@@ -69,3 +69,50 @@ export function sampleAt(chunks: PosChunk[], hz: number, tau: number): Record<st
   }
   return out;
 }
+
+/** Rough lap time used to turn a gap to the leader into a distance around the lap, when real positions are missing. */
+export const LAP_S = 88;
+
+/** Leader lap-end times when there are no real positions: every lap takes LAP_S. */
+export const syntheticTimes = (last: number) => Array.from({ length: Math.max(last, 0) + 1 }, (_, i) => i * LAP_S);
+
+/** Seconds the leader took over lap `lap` -> `lap + 1`. */
+export function lapSeconds(t: number[], lap: number): number {
+  const i = Math.max(0, Math.min(lap, t.length - 2));
+  const d = t.length > 1 ? t[i + 1] - t[i] : LAP_S;
+  return d > 1 ? d : LAP_S;
+}
+
+/**
+ * Without real positions: where a car is around the lap (0..1) at race time `tau`, from its gap to the leader
+ * at the end of this lap and the next. The leader runs the lap at an even pace; everyone else trails by their gap.
+ */
+export function gapFrac(tau: number, lap: number, lead: number, nextLead: number | null): number {
+  const w = tau / LAP_S - lap;
+  const g = nextLead == null ? lead : lead + (nextLead - lead) * Math.max(0, Math.min(1, w));
+  const s = w - g / LAP_S;
+  return ((s % 1) + 1) % 1;
+}
+
+/** 1:02:07 or 4:05: race time since lights out. */
+export function raceClock(s: number): string {
+  const t = Math.max(0, Math.floor(s));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+}
+
+/**
+ * Which cars get a name label, front-runners first, skipping any whose label would sit on one already placed.
+ * pts are screen points in the same units as w and h (label box size).
+ */
+export function labelled(pts: { d: string; x: number; y: number }[], w: number, h: number): Set<string> {
+  const kept: { x: number; y: number }[] = [];
+  const out = new Set<string>();
+  for (const p of pts) {
+    if (kept.some((k) => Math.abs(k.x - p.x) < w && Math.abs(k.y - p.y) < h)) continue;
+    kept.push(p);
+    out.add(p.d);
+  }
+  return out;
+}
