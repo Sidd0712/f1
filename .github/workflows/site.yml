@@ -45,6 +45,8 @@ jobs:
         env:
           # ArcGIS Location Platform key for satellite imagery; public in the page, so restrict it to the site's referrer
           VITE_ARCGIS_KEY: ${{ vars.ARCGIS_KEY }}
+          # public half of the race-week alert key; the private half is the VAPID_PRIVATE_KEY secret
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
         run: |
           npm ci
           npx vitest --run

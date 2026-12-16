@@ -1,0 +1,55 @@
+name: Race-week alert
+
+# Thursday morning of a race week: build the brief from the published site data and push it to the phones
+# set up on #/preview/alerts. Other weeks it finds no race within six days and sends nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Send now even if it isn't race week (to test a phone)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 8 * * 4"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: race-week
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download the published site data
+        run: |
+          mkdir -p data
+          for f in index.json podium.json strategy.json pace.json; do
+            curl -fsSL "https://sidd0712.github.io/f1/data/$f" -o "data/$f" || rm -f "data/$f"
+          done
+          test -f data/index.json && test -f data/podium.json
+      - name: Build the brief
+        working-directory: site
+        env:
+          FORCE: ${{ inputs.force && '1' || '0' }}
+        run: |
+          npm ci
+          npx vite-node scripts/race-week.ts -- ../data ../race-week.json
+      - name: Send the alert
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUBSCRIPTIONS: ${{ secrets.PUSH_SUBSCRIPTIONS }}
+        run: |
+          pip install --quiet pywebpush
+          python -m live.race_week race-week.json
