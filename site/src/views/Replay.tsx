@@ -4,6 +4,7 @@ import { WatchScore } from "../components/WatchScore";
 import { watchWhy, watchWord } from "../replay/watch";
 import { clockReducer, raceChangers, type Laps } from "../replay/logic";
 import { Board, ChangerStrip } from "./Board";
+import { RacePace } from "./RacePace";
 import { ValuePair } from "../components/ValuePair";
 import { Skeleton } from "../components/Skeleton";
 import { StartLights } from "../components/StartLights";
@@ -229,6 +230,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
           {changers.length > 0 && <p className="sub">Race changers we flagged: {changers.map((c) => `lap ${c.lap} (${c.reason})`).join(", ")}.</p>}
         </div>
       )}
+      {result && state.revealed >= last && <RacePace laps={laps} result={result} colors={colors} />}
       </div>
     </section>
   );
