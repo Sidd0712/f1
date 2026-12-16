@@ -8,6 +8,7 @@ import { StartLights } from "../components/StartLights";
 import { TrackMap } from "../components/TrackMap";
 import { markWatched } from "../weekend/state";
 import "./replay.css";
+import { placeName } from "../names";
 
 const CHUNK = 10;
 const calm = () => !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -97,7 +98,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   return (
     <section className="replay">
       <a className="back" href="#/replay">← All races</a>
-      <h1 className="ev">{entry?.location ?? meta.circuit} <span>{meta.race} · {meta.year} · results hidden</span></h1>
+      <h1 className="ev">{entry ? placeName(entry.location) : meta.circuit} <span>{meta.race} · {meta.year} · results hidden</span></h1>
 
       {prior && state.lap === 0 && (
         <div className="panel prerace">

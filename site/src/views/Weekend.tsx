@@ -11,6 +11,7 @@ import { SeasonWrap } from "./SeasonWrap";
 import { fullCalendar } from "../season/calendar";
 import { forecaster, type Pace } from "../season/pace";
 import "./weekend.css";
+import { placeName } from "../names";
 
 type Colors = Record<string, { color: string; accent: string }>;
 
@@ -24,7 +25,6 @@ export function driverColors(index: SiteIndex): Colors {
 const day = (iso: string | null) => (iso ? formatDay(iso.slice(0, 10)) : "");
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const GREY = "#888";
-const place = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function Weekend({ index, model: baseModel, now = new Date(), strat = null, pace = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null; pace?: Pace | null }) {
   const [, bump] = useState(0);
@@ -37,7 +37,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
       <section className="wk">
         <Hero
           circuit={r.circuit}
-          title={place(r.location)}
+          title={placeName(r.location)}
           subtitle={`${r.race} · ${formatDay(r.date)}`}
           aside={
             <div className="glass gatecard">
@@ -64,7 +64,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
   if (!model || !fc)
     return (
       <section className="wk">
-        <Hero circuit={next.circuit} title={place(next.location)} subtitle={subtitle} />
+        <Hero circuit={next.circuit} title={placeName(next.location)} subtitle={subtitle} />
         <p className="sub wrapx">Loading the podium model…</p>
       </section>
     );
@@ -83,7 +83,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
     <section className="wk">
       <Hero
         circuit={next.circuit}
-        title={place(next.location)}
+        title={placeName(next.location)}
         subtitle={subtitle}
         aside={<Favourite p={fav} color={colors[fav.driver]?.color} set={set} />}
         dock={disagree.map((p) => <Call key={p.driver} p={p} color={colors[p.driver]?.color} reason={model.reason(p.driver, p.team, p.p > p.baseline)} />)}
@@ -153,7 +153,7 @@ function Call({ p, color, reason }: { p: Pred; color?: string; reason: string })
   const diff = Math.round((p.p - p.baseline) * 100);
   return (
     <div className="glass dc" data-testid="disagree" data-code={p.driver}>
-      <div className="k"><span>{diff > 0 ? "Beats" : "Trails"} the grid slot</span><span>grid alone {pct(p.baseline)}</span></div>
+      <div className="k"><span>{diff > 0 ? "Beats" : "Trails"} the grid slot</span><span>Grid alone {pct(p.baseline)}</span></div>
       <span className="big">{pct(p.p)}<small className={diff > 0 ? "up" : "dn"}>{diff > 0 ? "+" : ""}{diff} pts</small></span>
       <div className="who">
         <span className="ring" style={{ ["--tc" as string]: color ?? GREY }}>{p.driver}</span>
@@ -229,7 +229,7 @@ export function Podium({ preds, colors }: { preds: Pred[]; colors: Colors }) {
   const top = [...preds].sort((a, b) => b.p - a.p).slice(0, 8);
   return (
     <div className="panel">
-      <div className="ph"><h2>Podium chances</h2><span className="meta">tick = grid slot alone</span></div>
+      <div className="ph"><h2>Podium chances</h2><span className="meta">Tick = grid slot alone</span></div>
       <ul className="podlist">
         {top.map((p) => (
           <li key={p.driver}>
