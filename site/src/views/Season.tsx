@@ -11,6 +11,7 @@ import { forecaster, type Pace } from "../season/pace";
 import { aheadYear, expectedPodiums, seasonCalls, testingPhase, type Basis, type Phase, type RaceCall } from "../season/forecast";
 import "./weekend.css";
 import "./ahead.css";
+import { placeName } from "../names";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const day = (iso: string | null) => (iso ? formatDay(iso.slice(0, 10)) : "");
@@ -59,7 +60,7 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
   const ph = testingPhase(year, now);
   const first = calls[0], last = calls[calls.length - 1];
   const prevIds = new Set(index.calendar.filter((c) => c.year === year - 1).map((c) => c.circuitId));
-  const fresh = calls.filter((c) => prevIds.size && !prevIds.has(c.race.circuitId)).map((c) => c.race.location);
+  const fresh = calls.filter((c) => prevIds.size && !prevIds.has(c.race.circuitId)).map((c) => placeName(c.race.location));
   const sprints = calls.filter((c) => c.race.sessions.sprint).length;
   const teams = model.teamForm();
   const maxPace = Math.max(...teams.map((t) => t.pace ?? 0), 1);
@@ -93,7 +94,7 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           <div className="glass dc" key="first">
             <div className="k"><span>Opening race</span><span>Round 1</span></div>
             <span className="big">{short(first.race.sessions.race)}</span>
-            <p>{first.race.race}, {first.race.location}.{ph.kind === "before" ? ` Testing ${short(ph.from)} in ${ph.place}.` : ""}</p>
+            <p>{first.race.race}, {placeName(first.race.location)}.{ph.kind === "before" ? ` Testing ${short(ph.from)} in ${ph.place}.` : ""}</p>
           </div>,
           <div className="glass dc" key="new">
             <div className="k"><span>Not raced in {year - 1}</span></div>
@@ -180,7 +181,7 @@ function RaceRow({ c, avg, prof, colors }: { c: RaceCall; avg: number | null; pr
       <span className="rd"><b>R{r.round}</b><small>{short(r.sessions.race)}</small></span>
       <span className="nm">
         <b>{r.race.replace(/ Grand Prix$/, "")}</b>
-        <small>{r.location}{r.sessions.sprint && <em className="chip-s">Sprint</em>}{c.atRisk && <em className="chip-s risk" title="Flagged as uncertain when the calendar came out">Date at risk</em>}</small>
+        <small>{placeName(r.location)}{r.sessions.sprint && <em className="chip-s">Sprint</em>}{c.atRisk && <em className="chip-s risk" title="Flagged as uncertain when the calendar came out">Date at risk</em>}</small>
       </span>
       <TrackOutline circuit={r.circuit} className="rr-o" />
       <span className="mv"><small>Overtaking</small><b>{ratio != null ? `${ratio.toFixed(1)}×` : "–"}</b></span>
