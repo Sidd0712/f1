@@ -1,0 +1,165 @@
+/* ---------- Replay: the circuit fills the first screen; everything else floats on it ---------- */
+.page.flush > section.rp:first-child { margin-top: 0; }
+.page > section.rp.rp { max-width: none; padding: 0; }
+.rp-body { max-width: 1440px; margin: 0 auto; padding: 28px 32px 0; position: relative; }
+.rp-stage { position: relative; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; background: #030304; }
+
+.trackmap { position: absolute; inset: 0; overflow: hidden;
+  background: radial-gradient(90% 70% at 45% 40%, #18233a 0%, #0b101b 45%, #030304 80%); }
+.tm-stage { position: absolute; inset: 84px 360px 120px 2vw; perspective: 1100px; }
+.tm-svg { display: block; width: 100%; height: 100%; overflow: visible; transform: rotateX(36deg) rotateZ(-4deg) scale(1.2); transform-origin: 50% 58%; }
+.tm-glow { fill: none; stroke: #3ad6ff; stroke-width: 10; opacity: .08; filter: blur(4px); stroke-linejoin: round; }
+.tm-asphalt { fill: none; stroke: #232836; stroke-width: 6; stroke-linejoin: round; }
+.tm-line { fill: none; stroke: #ffffffc8; stroke-width: .8; stroke-linejoin: round; }
+.tm-draw { fill: none; stroke: #fff; stroke-width: 1.2; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.tm-sf rect { fill: #fff; opacity: .9; }
+.tm-car .dot { fill: var(--tc); stroke: #000000b0; }
+.tm-car.lead .dot { stroke: #fff; }
+.tm-car text { fill: #fff; font-family: var(--sans); font-weight: 600; letter-spacing: .02em; paint-order: stroke; stroke: #000000b8; stroke-linejoin: round; }
+.tm-car .halo { mix-blend-mode: screen; }
+/* darkens the top (under the menu) and bottom (under the controls) so the glass reads, plus a soft vignette */
+.tm-shade { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, #000000b0 0, #00000000 22%, #00000000 62%, #000000c8 100%),
+    radial-gradient(120% 90% at 45% 50%, transparent 55%, #000000a0 100%); }
+.tm-credit { position: absolute; right: 14px; bottom: 8px; font-size: 10px; color: #ffffff70; letter-spacing: .01em; pointer-events: none; z-index: 2; }
+
+/* satellite: imagery graded down so the cars are the brightest things on screen */
+.tm-sat { filter: saturate(.85) brightness(.8) contrast(1.06); }
+.tm-far { filter: blur(.6px) brightness(.85); }
+.tm-tint { fill: #05070c; opacity: .14; }
+.trackmap.sat { background: #030304; }
+.trackmap.sat .tm-asphalt { display: none; }
+.trackmap.sat .tm-glow { stroke: #fff; stroke-width: 5; opacity: .07; }
+.trackmap.sat .tm-line { stroke: #ffffffb8; stroke-width: .6; }
+.trackmap.night .tm-sat { filter: grayscale(.55) brightness(.55) contrast(1.2); }
+.trackmap.night .tm-tint { fill: #1a3a7a; opacity: .5; mix-blend-mode: multiply; }
+.trackmap.night .tm-glow { stroke: #ffd9a0; stroke-width: 6; opacity: .24; filter: blur(3px); }
+.trackmap.night .tm-line { stroke: #fff1d6; stroke-width: .8; filter: drop-shadow(0 0 1.5px #ffcf8a); }
+
+/* ---------- intro: a drone pulls back and tilts, the lap draws itself from the line, then the field appears ---------- */
+.trackmap.intro .tm-svg { animation: tm-fly 2.6s cubic-bezier(.16, 1, .3, 1) both; }
+.trackmap.intro .tm-sat { animation: tm-reveal 2.2s cubic-bezier(.16, 1, .3, 1) both; }
+.trackmap.intro .tm-line, .trackmap.intro .tm-glow, .trackmap.intro .tm-sf { animation: fade .7s ease-out 1.9s both; }
+.trackmap.intro .tm-draw { animation: tm-draw 1.7s cubic-bezier(.45, 0, .2, 1) .5s both; }
+.trackmap.intro .tm-car { animation: fade .5s ease-out both; animation-delay: calc(2.05s + var(--i, 1) * 45ms); }
+.trackmap.intro .tm-shade { animation: fade 1.2s ease-out both; }
+@keyframes tm-fly {
+  from { transform: rotateX(0deg) rotateZ(-22deg) scale(2.4); }
+  to { transform: rotateX(36deg) rotateZ(-4deg) scale(1.2); }
+}
+@keyframes tm-reveal { from { opacity: 0; filter: blur(10px) brightness(.4); } }
+@keyframes tm-draw {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  80% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+/* ---------- glass on the map ---------- */
+.rp .ov { position: absolute; z-index: 3; animation: rise .7s var(--ease) both; animation-delay: var(--d, 0s); }
+.rp .glass { border-radius: 20px; background: #16161a8c; border: .5px solid #ffffff22; box-shadow: 0 20px 40px -20px #000c;
+  backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6); }
+
+.rp-title { left: clamp(16px, 3vw, 40px); top: 92px; max-width: min(640px, 44vw); text-shadow: 0 1px 12px #0008; }
+.rp-title .back { display: inline-flex; align-items: center; gap: 6px; color: #ffffffb0; font-size: 14px; text-decoration: none; margin-bottom: 6px; }
+.rp-title .back::before { content: ""; width: 7px; height: 7px; border-left: 1.6px solid; border-bottom: 1.6px solid; transform: rotate(45deg); }
+.rp-title .back:hover { color: #fff; }
+.rp-title h1 { margin: 0; font-family: var(--display); font-weight: 600; font-size: clamp(34px, 4.4vw, 60px); line-height: 1; letter-spacing: -.03em; }
+.rp-title p { margin: 8px 0 0; color: #ffffffb8; font-size: 16px; }
+
+.rp-prior { margin-top: 22px; padding: 12px 14px; width: 300px; text-shadow: none; }
+.rp-prior .k { display: block; color: #ffffffa8; font-size: 12px; margin-bottom: 6px; }
+.rp-prior ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rp-prior li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.rp-prior li i { width: 3px; height: 14px; border-radius: 2px; }
+.rp-prior li .vp { margin-left: auto; }
+
+.rp-order { right: clamp(12px, 2vw, 28px); top: 84px; max-height: calc(100% - 204px); width: 280px; display: flex; flex-direction: column; overflow: hidden; }
+.rp-order-h { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px 8px; border-bottom: .5px solid #ffffff1a; }
+.rp-order-h span { color: #ffffffa8; font-size: 13px; }
+.rp-order-h b { color: #fff; font-size: 22px; font-weight: 600; margin-left: 6px; letter-spacing: -.02em; }
+.rp-order-h small { color: #ffffff80; font-size: 14px; }
+.rp-order-h em { font-style: normal; font-size: 12px; font-weight: 600; color: #111; background: var(--amber); padding: 2px 8px; border-radius: 999px; }
+.rp-order ol { list-style: none; margin: 0; padding: 6px 8px 8px; overflow-y: auto; scrollbar-width: none; flex: 1; }
+.rp-order li { display: grid; grid-template-columns: 22px 3px 1fr auto; align-items: center; gap: 8px; height: 27px; padding: 0 8px; border-radius: 8px; font-size: 14px; transition: background-color .3s; }
+.rp-order li:first-child { background: #ffffff0f; }
+.rp-order li .p { color: #ffffff90; text-align: right; font-size: 13px; }
+.rp-order li i { height: 14px; border-radius: 2px; background: var(--tc); }
+.rp-order li b { font-weight: 600; letter-spacing: .01em; }
+.rp-order li .g { color: #ffffffa0; font-size: 13px; }
+
+.rp-toast { position: absolute; z-index: 4; left: 50%; top: 84px; transform: translateX(-50%); width: min(560px, calc(100% - 700px)); }
+.rp-toast .strip { margin: 0; border-radius: 16px; background: #3a0d0bb8; border-color: #ff453a80; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+.rp-lights { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; background: #0000004d; animation: fade .2s both; }
+.rp-lights .lights { border: 0; background: none; flex-direction: column; }
+.rp-lights .gantry { padding: 14px 16px; border-radius: 16px; background: #050507e6; }
+.rp-lights .gantry i { width: 30px; height: 30px; }
+
+.rp-dock { left: 50%; bottom: 28px; transform: translateX(-50%); width: min(880px, calc(100% - 32px)); display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border-radius: 999px; }
+.rp-dock.ov { animation-name: rise-x; }
+@keyframes rise-x { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translateX(-50%); } }
+.rp-dock .play { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; color: #000; display: grid; place-items: center; cursor: pointer; transition: transform .15s, background-color .2s; }
+.rp-dock .play:hover { background: #e8e8ed; }
+.rp-dock .play:active { transform: scale(.94); }
+.rp-dock .steps { display: flex; gap: 4px; }
+.rp-dock .ctl { min-height: 34px; min-width: 40px; padding: 4px 10px; font-size: 13px; background: #ffffff10; border: 0; }
+.rp-dock .ctl:hover { background: #ffffff22; }
+.rp-dock .read { display: flex; flex-direction: column; line-height: 1.15; min-width: 92px; }
+.rp-dock .lapnow { color: #ffffffa0; font-size: 12px; }
+.rp-dock .lapnow b { color: #fff; font-size: 17px; font-weight: 600; margin-left: 4px; }
+.rp-dock .lapnow small { color: #ffffff80; font-size: 13px; }
+.rp-dock .time { color: #fff; font-size: 13px; font-weight: 500; }
+.rp-dock .time small { color: #ffffff70; font-size: 11px; margin-left: 4px; }
+.rp-dock input[type="range"] { flex: 1; min-width: 80px; height: 28px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.rp-dock input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #fff 0 var(--p), #ffffff59 var(--p) var(--r), #ffffff1f var(--r)); }
+.rp-dock input[type="range"]::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #fff 0 var(--p), #ffffff59 var(--p) var(--r), #ffffff1f var(--r)); }
+.rp-dock input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px #0008; }
+.rp-dock input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.rp-dock .speeds { display: flex; padding: 3px; border-radius: 999px; background: #ffffff10; }
+.rp-dock .speeds button { border: 0; background: none; color: #ffffffa8; font-size: 12px; font-weight: 600; padding: 6px 9px; border-radius: 999px; cursor: pointer; min-width: 36px; font-variant-numeric: tabular-nums; transition: background-color .2s, color .2s; }
+.rp-dock .speeds button.on { background: #ffffff2e; color: #fff; }
+.rp-dock .confirm { flex: 1; background: none; border: 0; padding: 4px 8px; }
+
+/* below the first screen: the satellite backdrop stays, darker, behind the detail */
+.backdrop.is-sat .sat-img { position: absolute; inset: 0; width: 100%; height: 100%; filter: saturate(.75) brightness(.6) blur(2px); transform: scale(1.04); animation: fade .8s var(--ease) both; }
+.backdrop.is-sat .sat-img.night { filter: grayscale(.6) brightness(.4) blur(2px); }
+.backdrop.is-sat .scrim { opacity: calc(.55 + .3 * var(--scrolled, 0)); }
+
+@media (max-width: 1100px) {
+  .tm-stage { right: 300px; }
+  .rp-order { width: 260px; }
+  .rp-toast { width: min(520px, calc(100% - 340px)); left: calc(50% - 140px); }
+}
+@media (max-width: 820px) {
+  .rp-stage { height: calc(100svh - 64px); min-height: 520px; }
+  .rp-body { padding: 18px 12px 0; }
+  .tm-stage { inset: 160px 0 200px 0; }
+  .tm-svg { transform: rotateX(30deg) rotateZ(-4deg) scale(1.18); transform-origin: 50% 50%; }
+  .trackmap.intro .tm-svg { animation-name: tm-fly-sm; }
+  @keyframes tm-fly-sm { from { transform: rotateX(0deg) rotateZ(-22deg) scale(2.6); } to { transform: rotateX(30deg) rotateZ(-4deg) scale(1.18); } }
+  .rp-title { top: 70px; left: 16px; right: 16px; max-width: none; }
+  .rp-title .back { margin-bottom: 2px; font-size: 13px; }
+  .rp-title h1 { font-size: 32px; }
+  .rp-title p { font-size: 14px; margin-top: 4px; }
+  .rp-prior { display: none; }
+  .rp-order { top: auto; bottom: 132px; left: 12px; right: 12px; width: auto; border-radius: 16px; }
+  .rp-order-h { display: none; }
+  .rp-order ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 6px; padding: 6px; }
+  .rp-order li { grid-template-columns: 16px 3px 1fr auto; gap: 5px; padding: 0 6px; height: 28px; font-size: 13px; }
+  .rp-order li:nth-child(n + 4) { display: none; }
+  .rp-order li .g { font-size: 11px; }
+  .rp-toast { top: auto; bottom: 182px; left: 12px; right: 12px; width: auto; transform: none; }
+  .rp-dock { bottom: 14px; flex-wrap: wrap; border-radius: 22px; gap: 8px 10px; padding: 10px 12px; }
+  .rp-dock .play { width: 42px; height: 42px; }
+  .rp-dock .play { order: 1; }
+  .rp-dock .read { order: 2; }
+  .rp-dock .speeds { order: 3; margin-left: auto; }
+  .rp-dock .steps { order: 4; }
+  .rp-dock input[type="range"] { order: 5; flex: 1 1 120px; }
+  .rp-dock .speeds button { padding: 6px 7px; min-width: 30px; }
+  .tm-credit { bottom: auto; top: 54px; right: 12px; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp .ov, .rp-dock.ov { animation: none; }
+}
+.trackmap.wait .tm-stage, .trackmap.wait .tm-shade { opacity: 0; }
+.rp-stage:has(.trackmap.wait) .ov { animation-play-state: paused; }

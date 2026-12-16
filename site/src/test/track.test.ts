@@ -39,3 +39,20 @@ test("samples interpolate across the line and across chunks", () => {
   expect(sampleAt(chunks, 1, 2.5).AAA).toBeCloseTo(0.04, 6);
   expect(sampleAt(chunks, 1, 2.5).BBB).toBeUndefined();
 });
+
+test("cars without real positions run the lap and trail the leader by their gap", async () => {
+  const { gapFrac, LAP_S, raceClock, labelled, lapSeconds, syntheticTimes } = await import("../replay/track");
+  // leader starts lap 3 on the line, half a lap later is halfway round
+  expect(gapFrac(3 * LAP_S, 3, 0, 0)).toBeCloseTo(0);
+  expect(gapFrac(3.5 * LAP_S, 3, 0, 0)).toBeCloseTo(0.5);
+  // 22 s behind is a quarter lap back
+  expect(gapFrac(3.5 * LAP_S, 3, 22, 22)).toBeCloseTo(0.25);
+  // the gap eases toward next lap's value
+  expect(gapFrac(4 * LAP_S, 3, 22, 44)).toBeCloseTo(0.5);
+  expect(raceClock(65)).toBe("1:05");
+  expect(raceClock(3727)).toBe("1:02:07");
+  const s = labelled([{ d: "A", x: 0, y: 0 }, { d: "B", x: 2, y: 1 }, { d: "C", x: 30, y: 0 }], 10, 4);
+  expect([...s]).toEqual(["A", "C"]);
+  expect(lapSeconds([0, 100, 190], 1)).toBe(90);
+  expect(lapSeconds(syntheticTimes(3), 5)).toBe(LAP_S);
+});

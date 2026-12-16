@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { circuitPhoto } from "./photos";
+import { isNight, tileUrl, tilesFor, trackGeo } from "../replay/track";
+import tracks from "../tracks.json";
 import "./hero.css";
 
 export function Hero({ circuit, title, subtitle, aside, dock }: { circuit: string; title: string; subtitle?: ReactNode; aside?: ReactNode; dock?: ReactNode }) {
@@ -18,11 +20,27 @@ export function Hero({ circuit, title, subtitle, aside, dock }: { circuit: strin
   );
 }
 
-/** The same circuit photo as the hero, fixed behind any page without one. */
-export function Backdrop({ circuit }: { circuit: string }) {
+/** The circuit from above on satellite imagery, cropped to fill, with its outline traced faintly. Null without imagery. */
+export function SatImage({ circuit }: { circuit: string }) {
+  const g = trackGeo(circuit);
+  if (!g || !tileUrl(0, 0, 0)) return null;
+  const box: [number, number, number, number] = [-120, -110, 420, 280];
+  const tiles = tilesFor(g, box, 2.2);
+  const d = (tracks as Record<string, string>)[circuit];
   return (
-    <div className="backdrop" aria-hidden="true">
-      <img src={circuitPhoto(circuit).src} alt="" />
+    <svg className={`sat-img${isNight(circuit) ? " night" : ""}`} viewBox="-60 -50 420 270" preserveAspectRatio="xMidYMid slice">
+      {tiles.map((t) => <image key={`${t.z}/${t.x}/${t.y}`} href={tileUrl(t.z, t.x, t.y)!} x={t.sx} y={t.sy} width={t.size + 0.1} height={t.size + 0.1} preserveAspectRatio="none" />)}
+      {d && <path d={d} fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth=".8" strokeLinejoin="round" />}
+    </svg>
+  );
+}
+
+/** The same circuit photo as the hero, fixed behind any page without one; a race's own page uses its satellite view. */
+export function Backdrop({ circuit, satellite = false }: { circuit: string; satellite?: boolean }) {
+  const sat = satellite && trackGeo(circuit) && tileUrl(0, 0, 0) ? <SatImage circuit={circuit} /> : null;
+  return (
+    <div className={`backdrop${sat ? " is-sat" : ""}`} aria-hidden="true">
+      {sat ?? <img src={circuitPhoto(circuit).src} alt="" />}
       <div className="scrim" />
     </div>
   );

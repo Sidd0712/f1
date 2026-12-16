@@ -5,16 +5,25 @@ import { Board, ChangerStrip } from "./Board";
 import { ValuePair } from "../components/ValuePair";
 import { Skeleton } from "../components/Skeleton";
 import { StartLights } from "../components/StartLights";
-import { TrackMap } from "../components/TrackMap";
+import { TrackMap, usePositions } from "../components/TrackMap";
+import { lapSeconds, syntheticTimes } from "../replay/track";
+import type { Car } from "../data";
 import { markWatched } from "../weekend/state";
 import "./replay.css";
+import "./trackmap.css";
 import { placeName } from "../names";
 
 const CHUNK = 10;
 const calm = () => !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 type Key = number | "final";
 const chunkOf = (lap: number, last: number): Key => (lap >= last ? "final" : Math.floor(lap / CHUNK));
-const SPEEDS = [{ ms: 2000, label: "1 lap / 2s" }, { ms: 5000, label: "1 lap / 5s" }, { ms: 90000, label: "Real time" }];
+/** how many times faster than the real race the clock runs */
+const SPEEDS = [1, 10, 20, 50];
+const Icon = ({ playing }: { playing: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+    {playing ? <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /> : <path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.2-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5z" fill="currentColor" />}
+  </svg>
+);
 
 export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   const [meta, setMeta] = useState<RaceMeta | null>(null);
@@ -28,6 +37,9 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   const pending = useRef(new Set<Key>());
   const [resultError, setResultError] = useState(false);
   const [lights, setLights] = useState(false);
+  const [mult, setMult] = useState(20);
+  const clockEl = useRef<HTMLSpanElement>(null);
+  const pos = usePositions(slug, clock.lap);
 
   useEffect(() => {
     loadMeta(slug).then(setMeta, (e: Error) => setError(e.message));
@@ -73,11 +85,14 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   }, [meta, state.revealed, last, result, slug, resultError]);
 
   const ready = loaded.has(chunkOf(state.lap, last));
+  const fake = useMemo(() => syntheticTimes(last), [last]);
+  const times = pos.idx ? pos.idx.t : fake;
+  const lapMs = (lapSeconds(times, clock.lap) * 1000) / mult;
   useEffect(() => {
     if (!clock.playing || !ready || !meta) return;
-    const t = setTimeout(() => dispatch({ type: "tick" }), clock.speed);
+    const t = setTimeout(() => dispatch({ type: "tick" }), lapMs);
     return () => clearTimeout(t);
-  }, [clock.playing, clock.lap, clock.speed, ready, meta]);
+  }, [clock.playing, clock.lap, lapMs, ready, meta]);
 
   const changers = useMemo(() => raceChangers(laps, state.lap), [laps, state.lap]);
   useEffect(() => {
@@ -95,47 +110,78 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   const latest = changers[changers.length - 1];
   const prior = meta.prior ? [...meta.prior].sort((x, y) => y.p - x.p).slice(0, 5) : null;
 
+  const grid: Car[] = meta.grid.map((d, i) => ({ d, pos: i + 1, gap: null, lead: i * 0.6, cmp: null, age: null, pit: false, out: false }));
+  const cars = laps[state.lap]?.cars ?? (state.lap > 0 ? [] : grid);
+  const order = cars.filter((c) => !c.out && c.pos != null).sort((x, y) => x.pos! - y.pos!);
+  const real = pos.idx && pos.chunks.length ? { idx: pos.idx, chunks: pos.chunks } : null;
+  const start = () => (state.lap === 0 && !clock.playing && !lights && !calm() ? setLights(true) : act({ type: clock.playing ? "pause" : "play" }));
+
   return (
-    <section className="replay">
-      <a className="back" href="#/replay">← All races</a>
-      <h1 className="ev">{entry ? placeName(entry.location) : meta.circuit} <span>{meta.race} · {meta.year} · results hidden</span></h1>
+    <section className="replay rp">
+      <div className="rp-stage">
+        <TrackMap circuit={meta.circuit} cars={cars} next={laps[state.lap + 1]?.cars} colors={colors} lap={state.lap} times={times} real={real} playing={clock.playing && ready} lapMs={lapMs} clockRef={clockEl} />
 
-      {prior && state.lap === 0 && (
-        <div className="panel prerace">
-          <div className="ph"><h2>Before the race, our podium read</h2><span className="meta">Ours · grid slot alone in grey</span></div>
-          <ul>{prior.map((p) => <li key={p.code}><i style={{ background: colors[p.code] }} /><b>{p.code}</b><ValuePair model={p.p} base={p.baseline} /></li>)}</ul>
+        <header className="rp-title ov" style={{ ["--d" as string]: "1.5s" }}>
+          <a className="back" href="#/replay">All races</a>
+          <h1>{entry ? placeName(entry.location) : meta.circuit}</h1>
+          <p>{meta.race} · {meta.year}</p>
+          {prior && state.lap === 0 && (
+            <div className="rp-prior glass">
+              <span className="k">Our podium read before the race</span>
+              <ul>{prior.map((p) => <li key={p.code}><i style={{ background: colors[p.code] }} /><b>{p.code}</b><ValuePair model={p.p} base={p.baseline} /></li>)}</ul>
+            </div>
+          )}
+        </header>
+
+        <aside className="rp-order glass ov" aria-label="Running order" style={{ ["--d" as string]: "1.7s" }}>
+          <div className="rp-order-h"><span>Lap <b className="num">{state.lap}</b><small className="num">/{last}</small></span>{laps[state.lap]?.sc && <em>Safety car</em>}</div>
+          <ol>
+            {order.map((c) => (
+              <li key={c.d} style={{ ["--tc" as string]: colors[c.d] ?? "#888" }}>
+                <span className="p num">{c.pos}</span><i /><b>{c.d}</b>
+                <span className="g num">{c.pit ? "Pit" : c.pos === 1 ? (state.lap ? "Leader" : "Pole") : c.gap != null ? `+${c.gap.toFixed(1)}` : ""}</span>
+              </li>
+            ))}
+          </ol>
+        </aside>
+
+        <div className="rp-toast"><ChangerStrip latest={latest} lap={state.lap} /></div>
+        {lights && <div className="rp-lights"><StartLights onDone={() => { setLights(false); act({ type: "play" }); }} /></div>}
+
+        <div className="rp-dock glass ov" style={{ ["--d" as string]: "1.8s" }}>
+          {clock.needsConfirm != null ? (
+            <div className="confirm" role="alertdialog" aria-label="Skip ahead">
+              <span>This will show you laps you haven't seen.</span>
+              <button className="ctl" onClick={() => act({ type: "seek", lap: clock.needsConfirm!, confirmed: true })}>Show lap {clock.needsConfirm}</button>
+              <button className="ctl" onClick={() => act({ type: "cancel" })}>Stay here</button>
+            </div>
+          ) : (
+            <>
+              <button className="play" aria-label={clock.playing ? "Pause" : state.lap === 0 ? "Start" : "Play"} onClick={start}><Icon playing={clock.playing} /></button>
+              <div className="steps">
+                <button className="ctl" aria-label="Back a lap" onClick={() => act({ type: "step", delta: -1 })}>−1</button>
+                <button className="ctl" aria-label="Forward a lap" onClick={() => act({ type: "step", delta: 1 })}>+1</button>
+                <button className="ctl" aria-label="+5 laps" onClick={() => act({ type: "jump" })}>+5</button>
+              </div>
+              <div className="read">
+                <span className="lapnow">Lap <b data-testid="lap-now" className="num">{state.lap}</b><small className="num">/{last}</small></span>
+                <span className="time" title={real ? "Race time since lights out" : "Estimated race time"}><span ref={clockEl} className="num">0:00</span>{!real && <small>est.</small>}</span>
+              </div>
+              <input type="range" aria-label="Lap" min={0} max={last} value={state.lap} onChange={(e) => act({ type: "seek", lap: Number(e.target.value) })} style={{ ["--p" as string]: `${last ? (100 * state.lap) / last : 0}%`, ["--r" as string]: `${last ? (100 * state.revealed) / last : 0}%` }} />
+              <div className="speeds" role="radiogroup" aria-label="Speed">
+                {SPEEDS.map((m) => <button key={m} role="radio" aria-checked={mult === m} className={mult === m ? "on" : ""} onClick={() => setMult(m)}>{m}×</button>)}
+              </div>
+            </>
+          )}
         </div>
-      )}
+      </div>
 
-      <TrackMap circuit={meta.circuit} cars={laps[state.lap]?.cars ?? (state.lap > 0 ? [] : meta.grid.map((d, i) => ({ d, pos: i + 1, gap: null, lead: i * 0.6, cmp: null, age: null, pit: false, out: false })))} colors={colors} lap={state.lap} last={last} slug={slug} playing={clock.playing && ready} speed={clock.speed} />
-      <ChangerStrip latest={latest} lap={state.lap} />
-
+      <div className="rp-body">
       <Board
         meta={meta} laps={laps} lap={state.lap} last={last} index={index} changers={changers}
-        controls={
-          <div className="clock">
-            <div className="lapnow">LAP <b data-testid="lap-now">{state.lap}</b><span> / {last}</span></div>
-            <button className="ctl primary" onClick={() => (state.lap === 0 && !clock.playing && !lights && !calm() ? setLights(true) : act({ type: clock.playing ? "pause" : "play" }))}>{clock.playing ? "Pause" : state.lap === 0 ? "Start" : "Play"}</button>
-            <button className="ctl" aria-label="Back a lap" onClick={() => act({ type: "step", delta: -1 })}>−1</button>
-            <button className="ctl" aria-label="Forward a lap" onClick={() => act({ type: "step", delta: 1 })}>+1</button>
-            <button className="ctl" onClick={() => act({ type: "jump" })}>+5 laps</button>
-            <select aria-label="Speed" value={clock.speed} onChange={(e) => act({ type: "speed", speed: Number(e.target.value) })}>
-              {SPEEDS.map((sp) => <option key={sp.ms} value={sp.ms}>{sp.label}</option>)}
-            </select>
-            <input type="range" aria-label="Lap" min={0} max={last} value={state.lap} onChange={(e) => act({ type: "seek", lap: Number(e.target.value) })} />
-            <span className="hid">{state.revealed < last ? `Laps after ${state.revealed} are hidden` : "Race complete"}</span>
-          </div>
-        }
+        controls={null}
         notices={
           <>
-            {lights && <StartLights onDone={() => { setLights(false); act({ type: "play" }); }} />}
-            {clock.needsConfirm != null && (
-              <div className="confirm" role="alertdialog" aria-label="Skip ahead">
-                <span>This will show you laps you haven't seen.</span>
-                <button className="ctl" onClick={() => act({ type: "seek", lap: clock.needsConfirm!, confirmed: true })}>Show lap {clock.needsConfirm}</button>
-                <button className="ctl" onClick={() => act({ type: "cancel" })}>Stay here</button>
-              </div>
-            )}
             {error && <p className="sub" role="alert">{error} <button className="ctl" onClick={() => { setError(null); setLoaded(new Set(loaded)); }}>Retry</button></p>}
             {resultError && <p className="sub" role="alert">Couldn't load the result. <button className="ctl" onClick={() => setResultError(false)}>Retry</button></p>}
           </>
@@ -157,6 +203,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
           {changers.length > 0 && <p className="sub">Race changers we flagged: {changers.map((c) => `lap ${c.lap} (${c.reason})`).join(", ")}.</p>}
         </div>
       )}
+      </div>
     </section>
   );
 }
