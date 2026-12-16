@@ -4,12 +4,13 @@
 .src { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .05em; padding: 2px 7px; border: 1px solid var(--line); color: var(--dim); }
 .src.frozen { color: var(--amber); border-color: #e6c34a66; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 12px; }
-.chips button { background: var(--panel); border: 1px solid var(--line); color: var(--dim); padding: 6px 12px; font-weight: 600; cursor: pointer; min-height: 36px; }
-.chips button.on { color: var(--ink); border-color: var(--red); background: var(--panel2); }
+.chips button { background: #1e1e1e8c; border: .5px solid #ffffff24; color: #ffffffc0; padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 36px; transition: color .25s var(--ease), background-color .25s var(--ease); }
+.chips button:hover { color: #fff; background: #ffffff14; }
+.chips button.on { color: #111; background: #fff; border-color: #fff; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
-.tile { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
-.tile small { color: var(--dim); font-size: 13px; letter-spacing: .04em; }
-.tile b { font-size: 34px; font-weight: 900; font-style: italic; font-variant-numeric: tabular-nums; }
+.tile { padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
+.tile small { color: var(--dim); font-size: 13px; }
+.tile b { font-family: var(--display); font-size: 40px; font-weight: 600; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .tile span { color: var(--dim); font-size: 14px; }
 .scols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
 .sc-h { margin: 0; padding: 16px 16px 4px; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
@@ -52,7 +53,7 @@
 .calib .ax line { stroke: var(--line); }
 .calib .ax text, .calib .axl { fill: var(--dim); font-size: 11px; }
 .calib .ideal { stroke: #ffffff59; stroke-dasharray: 4 4; stroke-width: 1.5; }
-.calib .pt circle { fill: var(--amber); stroke: var(--panel); stroke-width: 2; }
+.calib .pt circle { fill: var(--cyan); stroke: var(--panel); stroke-width: 2; }
 .calib .pt:focus circle, .calib .pt:hover circle { stroke: var(--ink); }
 .calib figcaption { color: var(--dim); font-size: 13px; margin-top: 6px; }
 .calib details { margin-top: 8px; font-size: 13px; color: var(--dim); }

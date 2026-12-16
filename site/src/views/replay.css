@@ -39,9 +39,9 @@
 .tyre i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 10px; font-weight: 600; color: var(--ink); background: #111; }
 .dimtxt { color: var(--dim); }
 .seg { display: flex; border-bottom: 1px solid var(--line); }
-.seg button { flex: 1; background: none; border: none; padding: 11px 6px; font-weight: 600; font-size: 14px; color: var(--dim); cursor: pointer; border-bottom: 3px solid transparent; min-height: 44px; transition: color .2s, border-color .25s; }
+.seg button { flex: 1; background: none; border: none; padding: 11px 6px; font-weight: 600; font-size: 14px; color: var(--dim); cursor: pointer; border-bottom: 2px solid transparent; min-height: 44px; transition: color .2s, border-color .25s; }
 .seg button:hover { color: var(--ink); }
-.seg button.on { color: var(--ink); border-color: var(--red); }
+.seg button.on { color: var(--ink); border-color: var(--ink); }
 .fc, .item { padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .fc .pair { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .fc .pair .v { color: var(--dim); font-weight: 400; font-size: 13px; }
