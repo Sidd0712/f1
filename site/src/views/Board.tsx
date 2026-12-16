@@ -65,6 +65,7 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
 }) {
   const [tab, setTab] = useState<"b" | "m" | "s">("b");
   const colors = Object.fromEntries(meta.drivers.map((d) => [d.code, d.color]));
+  const surname = Object.fromEntries(meta.drivers.map((d) => [d.code, d.name?.split(" ").pop() ?? ""]));
   const cur = laps[lap];
   const stops = stopsUpTo(laps, lap);
   const dec = String(Math.min(9, Math.floor((10 * lap) / Math.max(last, 1))));
@@ -84,7 +85,7 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
     const lv = live.get(c.d);
     const rank = String(c.pos ?? "");
     return {
-      pos: c.pos, code: c.d, color: colors[c.d] ?? "#888", dim: c.out,
+      pos: c.pos, code: c.d, name: surname[c.d], color: colors[c.d] ?? "#888", dim: c.out,
       cells: {
         gap: c.out ? "Out" : c.pos === 1 ? "Leader" : c.gap != null ? `+${c.gap.toFixed(1)}` : "",
         tyre: <Tyre cmp={c.cmp} age={c.age} />,
