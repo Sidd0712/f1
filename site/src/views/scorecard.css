@@ -30,7 +30,7 @@
 .sr-picks i, .sr-more i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .sr-picks b { font-weight: 400; }
 .sr-picks .hit { color: var(--ink); }
-.sr-picks .miss { color: #ebebf54d; }
+.sr-picks .miss { color: #ebebf580; }
 .sr-picks .miss i { opacity: .35; }
 .sr-hide { margin-top: 6px; font-size: 14px; color: var(--dim); }
 .sr-score { flex: none; font-size: 22px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }

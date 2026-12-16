@@ -3,7 +3,7 @@
   --bg: #000; --panel: #1c1c1e; --panel2: #2c2c2e; --raised: #3a3a3c;
   --line: #5454585c; --edge: #ffffff0d; --hi: #ffffff14;
   --ink: #f5f5f7; --dim: #98989d; --body: #d1d1d6;
-  --red: #ff3b30; --redtext: #ff453a; --green: #30d158; --amber: #ffd60a; --blue: #0a84ff; --link: #2997ff;
+  --red: #ff3b30; --redtext: #ff453a; --green: #30d158; --amber: #ffd60a; --blue: #0a84ff; --blue-fill: #0071e3; --link: #2997ff;
   /* model output reads cyan, what happened reads white */
   --cyan: #64d2ff; --cyantext: #64d2ff;
   --soft: #ff4a3d; --med: #f5c518; --hard: #e8e8ee; --inter: #3ddc84; --wet: #3a8dff; --row: 26px;
@@ -44,3 +44,11 @@ a { color: inherit; }
 
 h1, h2, h3, .hero-h, .big { font-family: var(--display); }
 .big, .num, .v, .split b, .chip span, .total b, .why b { font-variant-numeric: tabular-nums; }
+
+/* on touch screens, small controls get a 44px target without changing how they look on desktop */
+@media (pointer: coarse) {
+  .labtabs a, .uc-seg button, .chips button, .dr-seg button, .oseg button, .ics-btn { min-height: 44px; }
+  .rr > a { padding: 13px 0; }
+  .brand { padding-block: 8px; }
+  .uc-in input[type="range"] { height: 28px; }
+}

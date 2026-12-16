@@ -98,7 +98,7 @@
 .latest .lt { display: grid; gap: 2px; min-width: 0; }
 .latest .rnd, .latest .cir { color: var(--dim); font-size: 13px; }
 .latest b { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
-.latest .go { border-radius: 999px; background: var(--blue, #0a84ff); color: #fff; padding: 10px 18px; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.latest .go { border-radius: 999px; background: var(--blue-fill); color: #fff; padding: 10px 18px; font-weight: 600; font-size: 15px; white-space: nowrap; }
 .races { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .racecard { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; }
 .racecard .outline { width: 64px; height: 40px; flex: none; margin: 0; }

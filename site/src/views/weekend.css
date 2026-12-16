@@ -2,8 +2,8 @@
 .gate h2 { font-size: 28px; font-weight: 600; letter-spacing: -.02em; margin: 0 0 8px; }
 .gate p { color: var(--body); max-width: 460px; margin: 0 auto 18px; line-height: 1.5; }
 .gate .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-.btn { display: inline-flex; align-items: center; background: var(--blue); color: #fff; border: none; border-radius: 999px; padding: 10px 22px; font-weight: 600; cursor: pointer; text-decoration: none; min-height: 44px; transition: background-color .2s, transform .15s; }
-.btn:hover { background: #409cff; }
+.btn { display: inline-flex; align-items: center; background: var(--blue-fill); color: #fff; border: none; border-radius: 999px; padding: 10px 22px; font-weight: 600; cursor: pointer; text-decoration: none; min-height: 44px; transition: background-color .2s, transform .15s; }
+.btn:hover { background: #0077ed; }
 .btn:active { transform: translateY(1px); }
 .up { color: var(--green); font-weight: 500; }
 .dn { color: var(--redtext); font-weight: 500; }
