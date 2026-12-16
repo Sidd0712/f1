@@ -13,7 +13,7 @@ export type Outcome = { win: number; podium: number; top10: number; points: numb
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 
 /** small fast seeded generator, so the same grid always gives the same numbers */
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -45,10 +45,8 @@ function simulate(logw: number[], sims: number, seed: number, dnf: number): Outc
   return acc.map((o) => ({ win: o.win / sims, podium: o.podium / sims, top10: o.top10 / sims, points: o.points / sims }));
 }
 
-/** podium chances in, full odds out; the podium column comes back as the model's own numbers */
-export function outcomes(podium: number[], sims = 12000, seed = 7, dnf = 0.07): Outcome[] {
-  const n = podium.length;
-  if (!n) return [];
+/** Plackett-Luce log-strengths whose simulated podium odds match these podium chances */
+export function strengths(podium: number[], seed = 7, dnf = 0.07): number[] {
   const target = podium.map((p) => Math.min(Math.max(p, 1e-4), 0.999));
   let logw = target.map((p) => Math.log(p / (1 - p)));
   // tune the strengths until the simulated podium odds match the model's
@@ -56,6 +54,14 @@ export function outcomes(podium: number[], sims = 12000, seed = 7, dnf = 0.07): 
     const sim = simulate(logw, 3000, seed + it, dnf);
     logw = logw.map((w, i) => w + 0.8 * (Math.log(target[i]) - Math.log(Math.max(sim[i].podium, 1e-4))));
   }
+  return logw;
+}
+
+/** podium chances in, full odds out; the podium column comes back as the model's own numbers */
+export function outcomes(podium: number[], sims = 12000, seed = 7, dnf = 0.07): Outcome[] {
+  const n = podium.length;
+  if (!n) return [];
+  const logw = strengths(podium, seed, dnf);
   const out = simulate(logw, sims, seed, dnf);
   return out.map((o, i) => ({ ...o, podium: podium[i] }));
 }

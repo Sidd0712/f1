@@ -13,6 +13,7 @@ import { aheadYear, expectedPodiums, seasonCalls, testingPhase, type Basis, type
 import "./weekend.css";
 import "./ahead.css";
 import { placeName } from "../names";
+import { TitleOdds, titlePct, useChampionship } from "./TitleOdds";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const day = (iso: string | null) => (iso ? formatDay(iso.slice(0, 10)) : "");
@@ -45,10 +46,11 @@ function phaseLine(ph: Phase, prev: number, pace: Pace | null | undefined, year:
 export function Season({ index, model, now = new Date(), strat = null, pace = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null; pace?: Pace | null }) {
   const cal = fullCalendar(index.calendar);
   const year = aheadYear(cal, now);
+  const fc = year && model ? forecaster(model, pace) : null;
+  const calls = fc && year ? seasonCalls(fc, cal, year, index.weekendGrid, now) : [];
+  const odds = useChampionship(calls, index.standings);
   if (!year) return <section><p className="sub">No future races in our data yet. The next calendar shows up here once it's published.</p></section>;
   if (!model) return <Skeleton />;
-  const fc = forecaster(model, pace);
-  const calls = seasonCalls(fc, cal, year, index.weekendGrid, now);
   const testing = pace?.year === year ? pace.testing : null;
   const weekend = pace?.year === year ? pace.weekend : null;
   const tGap = new Map(testing?.teams.map((t) => [t.team, t]) ?? []);
@@ -70,7 +72,7 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
   const teams = [...model.teamForm()].sort((a, b) => (teamPods.get(b.team) ?? 0) - (teamPods.get(a.team) ?? 0) || (b.pace ?? -1) - (a.pace ?? -1));
   const maxPace = Math.max(...teams.map((t) => t.pace ?? 0), 1);
   const lineup = (team: string) => left[0]?.preds.filter((p) => p.team === team).map((p) => p.driver) ?? [];
-  const lead = exp[0];
+  const fav = odds?.drivers[0];
   const avg = model.mobilityAvg();
   const locations = Object.fromEntries(index.races.map((r) => [r.circuit, r.location]));
   const profileFor = (c: RaceCall) => { const n = strat ? findProfile(strat, c.race, locations) : undefined; return n && strat ? strat[n] : undefined; };
@@ -89,13 +91,15 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           </div>
         }
         dock={[
-          lead && (
-            <div className="glass dc" key="lead">
-              <div className="k"><span>Most podiums expected</span><span>{left.length} races left</span></div>
-              <span className="big">{lead.podiums.toFixed(1)}<small>podiums · likely {lead.range[0]}–{lead.range[1]}</small></span>
-              <div className="who"><span className="ring" style={{ ["--tc" as string]: colors[lead.driver]?.color ?? GREY }}>{lead.driver}</span><span className="nm"><b>{model.displayName(lead.driver)}</b><small>{lead.team}</small></span></div>
-            </div>
-          ),
+          <div className="glass dc" key="fav">
+            <div className="k"><span>{odds?.decided ? `${year} champion` : "Title favourite"}</span><span>{odds ? (odds.fromRound ? `${odds.racesLeft} races left` : "Before round 1") : ""}</span></div>
+            {fav ? (
+              <>
+                <span className="big">{titlePct(fav.title)}<small>title chance · {Math.round(fav.lo)}–{Math.round(fav.hi)} pts</small></span>
+                <div className="who"><span className="ring" style={{ ["--tc" as string]: colors[fav.driver]?.color ?? GREY }}>{fav.driver}</span><span className="nm"><b>{model.displayName(fav.driver)}</b><small>{fav.team}</small></span></div>
+              </>
+            ) : <span className="big">–<small>playing out the season</small></span>}
+          </div>,
           <div className="glass dc" key="first">
             <div className="k"><span>Opening race</span><span>Round 1</span></div>
             <span className="big">{short(first.race.sessions.race)}</span>
@@ -108,6 +112,8 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           </div>,
         ]}
       />
+
+      <TitleOdds odds={odds} displayName={(c) => model.displayName(c)} colors={colors} year={year} />
 
       <section className="band" aria-labelledby="cars-h">
         <div className="wrapx">
