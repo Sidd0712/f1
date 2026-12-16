@@ -508,4 +508,11 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
         watch.write(out)
     except Exception as e:  # never let it stop the export
         print("watch ratings failed:", repr(e))
+    # pit duels (undercut and overcut) per race and per circuit, from the same laps
+    try:
+        from site_export import undercut
+
+        undercut.write(out)
+    except Exception as e:
+        print("undercut failed:", repr(e))
     return dict(races=n, files=files, frozen=frozen, tyres=tyre and tyre["check"])

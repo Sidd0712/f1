@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { loadLaps, loadMeta, loadResult, loadWatch, type LapState, type RaceMeta, type RaceResult, type SiteIndex, type WatchRating } from "../data";
+import { loadLaps, loadMeta, loadResult, loadUndercut, loadWatch, type Duel, type LapState, type RaceMeta, type RaceResult, type SiteIndex, type WatchRating } from "../data";
 import { WatchScore } from "../components/WatchScore";
 import { watchWhy, watchWord } from "../replay/watch";
 import { clockReducer, raceChangers, type Laps } from "../replay/logic";
@@ -48,10 +48,12 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   const [ghost, setGhost] = useState<{ d: string; lead: number } | null>(null);
 
   const [watch, setWatch] = useState<WatchRating | null>(null);
+  const [duels, setDuels] = useState<Duel[] | null>(null);
   const mine = useMine();
   useEffect(() => {
     loadMeta(slug).then(setMeta, (e: Error) => setError(e.message));
     loadWatch().then((w) => setWatch(w[slug] ?? null), () => setWatch(null));
+    loadUndercut().then((u) => setDuels(u.races[slug] ?? []), () => setDuels(null));
   }, [slug]);
 
   const last = meta?.laps ?? 0;
@@ -203,6 +205,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
         meta={meta} laps={laps} lap={state.lap} last={last} index={index} changers={changers}
         controls={null}
         onGhost={setGhost}
+        duels={duels}
         notices={
           <>
             {error && <p className="sub" role="alert">{error} <button className="ctl" onClick={() => { setError(null); setLoaded(new Set(loaded)); }}>Retry</button></p>}
