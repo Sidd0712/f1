@@ -9,6 +9,8 @@ export type LiveRow = { d: string; g: number; pit: boolean };
 
 /** svg box the close-up imagery covers, and the much wider one the coarse imagery fills out to the screen edges */
 const NEAR: [number, number, number, number] = [-80, -80, 380, 250];
+/** the track itself, drawn from one zoom level sharper, so the close-up start of the intro and high-density screens stay crisp */
+const CORE: [number, number, number, number] = [-30, -30, 330, 210];
 const FAR: [number, number, number, number] = [-640, -560, 940, 760];
 const calm = () => !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const dataUrl = (p: string) => `${import.meta.env.BASE_URL}data/${p}`;
@@ -141,6 +143,7 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
   const g = trackGeo(circuit);
   const sat = !!(g && tileUrl(0, 0, 0));
   const near = useMemo(() => (g && sat ? tilesFor(g, NEAR) : []), [g, sat]);
+  const core = useMemo(() => (g && sat ? tilesFor(g, CORE, 10) : []), [g, sat]);
   const far = useMemo(() => (g && sat ? tilesFor(g, FAR, 1) : []), [g, sat]);
   const night = isNight(circuit);
   const tau = useRaceTime(times, lap, playing, lapMs);
@@ -152,11 +155,11 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
   const onTile = useRef(() => {});
   onTile.current = () => {
     loadedTiles.current += 1;
-    if (phase === "wait" && loadedTiles.current >= near.length * 0.7) setPhase("intro");
+    if (phase === "wait" && loadedTiles.current >= near.length + core.length) setPhase("intro");
   };
   useEffect(() => {
     if (phase === "wait") {
-      const t = setTimeout(() => setPhase("intro"), sat ? 1200 : 0);
+      const t = setTimeout(() => setPhase("intro"), sat ? 3000 : 0);
       return () => clearTimeout(t);
     }
     if (phase === "intro") {
@@ -195,9 +198,14 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
           <image key={`${t.z}/${t.x}/${t.y}`} onLoad={() => onTile.current()} onError={() => onTile.current()} href={tileUrl(t.z, t.x, t.y)!} x={t.sx} y={t.sy} width={t.size + 0.05} height={t.size + 0.05} preserveAspectRatio="none" />
         ))}
       </g>
+      <g mask={`url(#c${uid})`}>
+        {core.map((t) => (
+          <image key={`${t.z}/${t.x}/${t.y}`} onLoad={() => onTile.current()} onError={() => onTile.current()} href={tileUrl(t.z, t.x, t.y)!} x={t.sx} y={t.sy} width={t.size + 0.03} height={t.size + 0.03} preserveAspectRatio="none" />
+        ))}
+      </g>
       <rect className="tm-tint" x={FAR[0]} y={FAR[1]} width={FAR[2] - FAR[0]} height={FAR[3] - FAR[1]} />
     </g>
-  ), [sat, near, far, uid]);
+  ), [sat, near, core, far, uid]);
 
   if (!d) return null;
   const running = cars.filter((c) => !c.out && c.pos != null).sort((a, b) => a.pos! - b.pos!);
@@ -242,6 +250,13 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
                 </radialGradient>
                 <mask id={`m${uid}`} maskUnits="userSpaceOnUse" x={NEAR[0]} y={NEAR[1]} width={NEAR[2] - NEAR[0]} height={NEAR[3] - NEAR[1]}>
                   <rect x={NEAR[0]} y={NEAR[1]} width={NEAR[2] - NEAR[0]} height={NEAR[3] - NEAR[1]} fill={`url(#f${uid})`} />
+                </mask>
+                <radialGradient id={`cf${uid}`} cx="50%" cy="50%" r="50%">
+                  <stop offset="70%" stopColor="#fff" />
+                  <stop offset="100%" stopColor="#000" />
+                </radialGradient>
+                <mask id={`c${uid}`} maskUnits="userSpaceOnUse" x={CORE[0]} y={CORE[1]} width={CORE[2] - CORE[0]} height={CORE[3] - CORE[1]}>
+                  <rect x={CORE[0]} y={CORE[1]} width={CORE[2] - CORE[0]} height={CORE[3] - CORE[1]} fill={`url(#cf${uid})`} />
                 </mask>
               </>
             )}

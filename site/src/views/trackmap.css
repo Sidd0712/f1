@@ -10,7 +10,8 @@
   -webkit-mask-image: linear-gradient(180deg, #000 0, #000 72%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 72%, transparent 100%);
   background: radial-gradient(90% 70% at 45% 40%, #18233a 0%, #0b101b 45%, #030304 80%); }
 .tm-stage { position: absolute; inset: 84px 360px 120px 2vw; perspective: 1100px; }
-.tm-svg { display: block; width: 100%; height: 100%; overflow: visible; transform: rotateX(36deg) rotateZ(-4deg) scale(1.2); transform-origin: 50% 58%; }
+.tm-svg { --tilt: 36deg; --spin: -4deg; --zoom: 1.2; display: block; width: 100%; height: 100%; overflow: visible;
+  transform: rotateX(var(--tilt)) rotateZ(var(--spin)) scale(var(--zoom)); transform-origin: 50% 58%; }
 .tm-glow { fill: none; stroke: #3ad6ff; stroke-width: 10; opacity: .08; filter: blur(4px); stroke-linejoin: round; }
 .tm-asphalt { fill: none; stroke: #232836; stroke-width: 6; stroke-linejoin: round; }
 .tm-line { fill: none; stroke: #ffffffc8; stroke-width: .8; stroke-linejoin: round; }
@@ -39,18 +40,18 @@
 .trackmap.night .tm-glow { stroke: #ffd9a0; stroke-width: 6; opacity: .24; filter: blur(3px); }
 .trackmap.night .tm-line { stroke: #fff1d6; stroke-width: .8; filter: drop-shadow(0 0 1.5px #ffcf8a); }
 
-/* ---------- intro: a drone pulls back and tilts, the lap draws itself from the line, then the field appears ---------- */
+/* ---------- intro: a drone pulls back and tilts, the lap draws itself from the line, then the field appears.
+   Keep animated opacity and filters off the imagery itself: an opacity animation on the filtered, masked imagery
+   made the browser paint it at low resolution until the intro ended, then snap sharp. The fade-in is a plain
+   black veil over the map instead. ---------- */
 .trackmap.intro .tm-svg { animation: tm-fly 2.6s cubic-bezier(.16, 1, .3, 1) both; }
-.trackmap.intro .tm-sat { animation: tm-reveal 2.2s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes tm-fly { from { transform: rotateX(0deg) rotateZ(-22deg) scale(2.4); } }
 .trackmap.intro .tm-line, .trackmap.intro .tm-glow, .trackmap.intro .tm-sf { animation: fade .7s ease-out 1.9s both; }
 .trackmap.intro .tm-draw { animation: tm-draw 1.7s cubic-bezier(.45, 0, .2, 1) .5s both; }
 .trackmap.intro .tm-car { animation: fade .5s ease-out both; animation-delay: calc(2.05s + var(--i, 1) * 45ms); }
 .trackmap.intro .tm-shade { animation: fade 1.2s ease-out both; }
-@keyframes tm-fly {
-  from { transform: rotateX(0deg) rotateZ(-22deg) scale(2.4); }
-  to { transform: rotateX(36deg) rotateZ(-4deg) scale(1.2); }
-}
-@keyframes tm-reveal { from { opacity: 0; filter: blur(10px) brightness(.4); } }
+.trackmap.intro::after { content: ""; position: absolute; inset: 0; background: #030304; pointer-events: none; animation: tm-unveil 1.6s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes tm-unveil { to { opacity: 0; } }
 @keyframes tm-draw {
   0% { stroke-dashoffset: 1; opacity: 1; }
   80% { stroke-dashoffset: 0; opacity: 1; }
@@ -136,9 +137,7 @@
   .rp-stage { height: calc(100svh - 64px); min-height: 520px; }
   .rp-body { padding: 18px 12px 0; }
   .tm-stage { inset: 160px 0 200px 0; }
-  .tm-svg { transform: rotateX(30deg) rotateZ(-4deg) scale(1.18); transform-origin: 50% 50%; }
-  .trackmap.intro .tm-svg { animation-name: tm-fly-sm; }
-  @keyframes tm-fly-sm { from { transform: rotateX(0deg) rotateZ(-22deg) scale(2.6); } to { transform: rotateX(30deg) rotateZ(-4deg) scale(1.18); } }
+  .tm-svg { --tilt: 30deg; --zoom: 1.18; transform-origin: 50% 50%; }
   .rp-title { top: 70px; left: 16px; right: 16px; max-width: none; }
   .rp-title .back { margin-bottom: 2px; font-size: 13px; }
   .rp-title h1 { font-size: 32px; }
