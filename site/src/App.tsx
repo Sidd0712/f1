@@ -52,7 +52,7 @@ export function App({ now = new Date() }: { now?: Date }) {
       {index && route === "about" && (how ? <HowWeKnow data={how} /> : <Skeleton />)}
       {index && route === "race" && <Race index={index} />}
       {index && route === "season" && <Season index={index} model={model} now={now} strat={strat} pace={pace} />}
-      {index && route === "lab" && labPage === "grid" && <GridLab index={index} model={model} now={now} strat={strat} pick={hash.split("/")[3]} pace={pace} />}
+      {index && route === "lab" && labPage === "grid" && <GridLab index={index} model={model} now={now} strat={strat} pick={hash.split("/")[3]} shared={hash.split("/")[4]} pace={pace} />}
       {index && route === "lab" && labPage !== "grid" && (strat ? <Lab data={strat} initial={nextRace(fullCalendar(index.calendar), now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} /> : <Skeleton />)}
       {index && route === "scorecard" && <Scorecard index={index} now={now} />}
       <Footer />

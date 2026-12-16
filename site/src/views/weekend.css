@@ -108,3 +108,6 @@
   .glance > div + div { border-left: 0; border-top: 1px solid var(--line); }
   .glance > div { padding: 11px 16px; }
 }
+.oseg { display: flex; margin: 12px 18px 2px; padding: 2px; border-radius: 9px; background: #7676803d; }
+.oseg button { flex: 1; min-height: 32px; border: 0; border-radius: 7px; background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color .2s; }
+.oseg button.on { background: #636366; box-shadow: 0 3px 8px #0000001f, 0 3px 1px #0000000a; }

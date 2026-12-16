@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { CalendarEntry, SiteIndex } from "../data";
 import type { Entry, PodiumModel, Pred } from "../model/podium";
 import { GridBuilder } from "../components/GridBuilder";
@@ -7,6 +7,8 @@ import { formatDay } from "../components/Shell";
 import { TrackOutline } from "./SeasonBrowser";
 import { COLOR, NAME, findProfile, type Profile } from "./Lab";
 import { ChanceSplit, MODEL_HELP, slotHelp } from "../components/Chance";
+import { outcomes } from "../model/outcomes";
+const OUTCOME_HELP = "Worked out from our podium chances: we run the race 12,000 times with each car's strength set so its podium odds match ours, and a 7% chance of retiring. An estimate, not a separately tested model.";
 import { Info } from "../components/Info";
 import { Glance } from "../weekend/Glance";
 import { isThin, racesWord, sampleSize, usualPlanLabel } from "../strategy";
@@ -230,17 +232,33 @@ export function Plans({ prof }: { prof?: Profile }) {
   );
 }
 
+const MODES = [
+  { k: "win", label: "Win", help: "Chance of winning the race." },
+  { k: "podium", label: "Podium", help: "" },
+  { k: "top10", label: "Top 10", help: "Chance of finishing in the points, top 10." },
+  { k: "points", label: "Points", help: "Championship points we expect from this race, on average (25 for a win down to 1 for 10th, no sprint)." },
+] as const;
+type Mode = (typeof MODES)[number]["k"];
+
 export function Podium({ preds, colors }: { preds: Pred[]; colors: Colors }) {
-  const top = [...preds].sort((a, b) => b.p - a.p).slice(0, 8);
+  const [mode, setMode] = useState<Mode>("podium");
+  const odds = useMemo(() => outcomes(preds.map((p) => p.p)), [preds]);
+  const rows = preds.map((p, i) => ({ p, o: odds[i] })).sort((a, b) => b.o[mode] - a.o[mode]).slice(0, mode === "top10" || mode === "points" ? 12 : 8);
+  const max = mode === "points" ? Math.max(...rows.map((r) => r.o.points), 1) : 1;
+  const val = (v: number) => (mode === "points" ? v.toFixed(1) : pct(v));
+  const help = mode === "podium" ? `${MODEL_HELP} The tick on each bar is the usual podium rate for that driver's grid slot.` : `${MODES.find((m) => m.k === mode)!.help} ${OUTCOME_HELP}`;
   return (
     <div className="panel">
-      <div className="ph"><h2>Podium chances<Info label="podium chances">{`${MODEL_HELP} The tick on each bar is the usual podium rate for that driver's grid slot.`}</Info></h2><span className="meta">Tick = usual for the slot</span></div>
+      <div className="ph"><h2>{mode === "points" ? "Expected points" : `${MODES.find((m) => m.k === mode)!.label} chances`}<Info label="these odds">{help}</Info></h2>{mode === "podium" && <span className="meta">Tick = usual for the slot</span>}</div>
+      <div className="oseg" role="tablist" aria-label="Odds">
+        {MODES.map((m) => <button key={m.k} role="tab" aria-selected={mode === m.k} className={mode === m.k ? "on" : ""} onClick={() => setMode(m.k)}>{m.label}</button>)}
+      </div>
       <ul className="podlist">
-        {top.map((p) => (
+        {rows.map(({ p, o }) => (
           <li key={p.driver}>
             <span className="who"><i style={{ background: colors[p.driver]?.color ?? GREY }} /><b>{p.driver}</b><small>P{p.grid}</small></span>
-            <span className="bar"><i style={{ width: pct(p.p) }} /><em style={{ left: pct(p.baseline) }} /></span>
-            <b className="v">{pct(p.p)}</b>
+            <span className="bar"><i style={{ width: `${(o[mode] / max) * 100}%` }} />{mode === "podium" && <em style={{ left: pct(p.baseline) }} />}</span>
+            <b className="v">{val(o[mode])}</b>
           </li>
         ))}
       </ul>
