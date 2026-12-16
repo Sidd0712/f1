@@ -66,3 +66,7 @@ export type Ratings = {
 };
 // built from qualifying gaps and race laps, so only the Drivers page loads it
 export const loadRatings = () => get<Ratings>("ratings.json");
+
+/** How watchable each race was (site_export/watch.py): parts ranked 0..1 against every race, score out of 10. No result in it. */
+export type WatchRating = { score: number; passing: number; fight: number; chaos: number; passes: number; periods: number };
+export const loadWatch = () => get<{ races: Record<string, WatchRating> }>("watch.json").then((w) => w.races);
