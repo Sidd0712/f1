@@ -11,6 +11,7 @@ import { outcomes } from "../model/outcomes";
 const OUTCOME_HELP = "Worked out from our podium chances: we run the race 12,000 times with each car's strength set so its podium odds match ours, and a 7% chance of retiring. An estimate, not a separately tested model.";
 import { Info } from "../components/Info";
 import { Glance } from "../weekend/Glance";
+import { YourCall } from "../weekend/YourCall";
 import { conditionLines, isThin, racesWord, sampleSize, usualPlanLabel } from "../strategy";
 const seqName = (seq: string) => seq.split("-").map((c) => NAME[c] ?? c).join(" → ");
 import { markWatched, weekendState } from "../weekend/state";
@@ -97,6 +98,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
         dock={disagree.map((p) => <Call key={p.driver} p={p} color={colors[p.driver]?.color} name={model.displayName(p.driver)} reason={model.reason(p.driver, p.team, p.p > p.baseline)} />)}
       />
       <Glance race={next} now={now} gridSet={set} pole={set && pole ? { code: pole.driver, name: model.displayName(pole.driver) } : null} favourite={{ code: fav.driver, p: fav.p }} />
+      <YourCall race={next} preds={preds} colors={colors} now={now} name={(c) => model.displayName(c)} />
 
       <section className="band" aria-labelledby="grid-h">
         <div className="wrapx sh">
