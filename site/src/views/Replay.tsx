@@ -14,6 +14,8 @@ import { markWatched } from "../weekend/state";
 import "./replay.css";
 import "./trackmap.css";
 import { placeName } from "../names";
+import { mineKind, useMine } from "../mine";
+import "../components/mine.css";
 
 const CHUNK = 10;
 const calm = () => !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -46,6 +48,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   const [ghost, setGhost] = useState<{ d: string; lead: number } | null>(null);
 
   const [watch, setWatch] = useState<WatchRating | null>(null);
+  const mine = useMine();
   useEffect(() => {
     loadMeta(slug).then(setMeta, (e: Error) => setError(e.message));
     loadWatch().then((w) => setWatch(w[slug] ?? null), () => setWatch(null));
@@ -117,6 +120,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   if (!meta) return <Skeleton />;
 
   const entry = index.races.find((r) => r.slug === slug);
+  const teamOf = Object.fromEntries(meta.drivers.map((d) => [d.code, d.team]));
   const colors = Object.fromEntries(meta.drivers.map((d) => [d.code, d.color]));
   const latest = changers[changers.length - 1];
   const prior = meta.prior ? [...meta.prior].sort((x, y) => y.p - x.p).slice(0, 5) : null;
@@ -134,7 +138,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   return (
     <section className="replay rp">
       <div className="rp-stage">
-        <TrackMap circuit={meta.circuit} cars={cars} next={laps[state.lap + 1]?.cars} colors={colors} lap={state.lap} times={times} real={real} playing={clock.playing && ready} lapMs={lapMs} clockRef={clockEl} pitLaps={pitLaps} onOrder={setLiveRows} ghost={clock.playing ? null : ghost} />
+        <TrackMap circuit={meta.circuit} cars={cars} next={laps[state.lap + 1]?.cars} colors={colors} lap={state.lap} times={times} real={real} playing={clock.playing && ready} lapMs={lapMs} clockRef={clockEl} pitLaps={pitLaps} onOrder={setLiveRows} ghost={clock.playing ? null : ghost} mine={mine?.driver} />
 
         <header className="rp-title ov" style={{ ["--d" as string]: "1.5s" }}>
           <a className="back" href="#/replay">All races</a>
@@ -155,7 +159,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
           <div className="rp-order-h"><span>Lap <b className="num">{state.lap}</b><small className="num">/{last}</small></span>{laps[state.lap]?.sc && <em>Safety car</em>}</div>
           <ol>
             {order.map((c) => (
-              <li key={c.d} style={{ ["--tc" as string]: colors[c.d] ?? "#888" }}>
+              <li key={c.d} className={{ driver: "is-mine", team: "is-mate", none: "" }[mineKind(mine, c.d, teamOf[c.d]) ?? "none"]} style={{ ["--tc" as string]: colors[c.d] ?? "#888" }}>
                 <span className="p num">{c.pos}</span><i /><b>{c.d}</b>
                 <span className="g num">{c.pit ? "Pit" : c.pos === 1 ? (state.lap || clock.playing ? "Leader" : "Pole") : c.gap != null ? `+${c.gap.toFixed(1)}` : ""}</span>
               </li>

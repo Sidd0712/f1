@@ -13,7 +13,9 @@ import { aheadYear, expectedPodiums, seasonCalls, testingPhase, type Basis, type
 import "./weekend.css";
 import "./ahead.css";
 import { placeName } from "../names";
-import { TitleOdds, titlePct, useChampionship } from "./TitleOdds";
+import { ordinal, TitleOdds, titlePct, useChampionship } from "./TitleOdds";
+import { MinePicker } from "../components/MinePicker";
+import { useMine } from "../mine";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const day = (iso: string | null) => (iso ? formatDay(iso.slice(0, 10)) : "");
@@ -73,6 +75,8 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
   const maxPace = Math.max(...teams.map((t) => t.pace ?? 0), 1);
   const lineup = (team: string) => left[0]?.preds.filter((p) => p.team === team).map((p) => p.driver) ?? [];
   const fav = odds?.drivers[0];
+  const mine = useMine();
+  const myOdds = mine ? odds?.drivers.find((d) => d.driver === mine.driver) : undefined;
   const avg = model.mobilityAvg();
   const locations = Object.fromEntries(index.races.map((r) => [r.circuit, r.location]));
   const profileFor = (c: RaceCall) => { const n = strat ? findProfile(strat, c.race, locations) : undefined; return n && strat ? strat[n] : undefined; };
@@ -105,15 +109,23 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
             <span className="big">{short(first.race.sessions.race)}</span>
             <p>{first.race.race}, {placeName(first.race.location)}.{ph.kind === "before" ? ` Testing ${short(ph.from)} in ${ph.place}.` : ""}</p>
           </div>,
+          myOdds && myOdds.driver !== fav?.driver ? (
+          <div className="glass dc" key="mine">
+            <div className="k"><span>Your driver</span><span>{ordinal(odds!.drivers.indexOf(myOdds) + 1)} favourite</span></div>
+            <span className="big">{titlePct(myOdds.title)}<small>title chance · {Math.round(myOdds.lo)}–{Math.round(myOdds.hi)} pts</small></span>
+            <div className="who"><span className="ring" style={{ ["--tc" as string]: colors[myOdds.driver]?.color ?? GREY }}>{myOdds.driver}</span><span className="nm"><b>{model.displayName(myOdds.driver)}</b><small>{myOdds.team}</small></span></div>
+          </div>
+          ) : (
           <div className="glass dc" key="new">
             <div className="k"><span>Not raced in {year - 1}</span></div>
             <span className="big">{fresh.length}<small>venue{fresh.length === 1 ? "" : "s"}</small></span>
             <p>{fresh.length ? fresh.join(", ") : "Same venues as last season."}</p>
-          </div>,
+          </div>
+          ),
         ]}
       />
 
-      <TitleOdds odds={odds} displayName={(c) => model.displayName(c)} colors={colors} year={year} />
+      <TitleOdds odds={odds} displayName={(c) => model.displayName(c)} colors={colors} year={year} picker={<MinePicker index={index} name={(c) => model.displayName(c)} roster={calls[0]?.preds} />} />
 
       <section className="band" aria-labelledby="cars-h">
         <div className="wrapx">

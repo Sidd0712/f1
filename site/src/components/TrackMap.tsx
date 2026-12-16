@@ -113,7 +113,7 @@ const ZOOM = 1.2;
  * angle, with a small glowing dot and a name per car. It flies in and draws the track on first show.
  * Races from 2023 use real car positions once a second; older ones run the cars round by their gap to the leader.
  */
-export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, playing = false, lapMs = 4000, clockRef, pitLaps, onOrder, ghost }: {
+export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, playing = false, lapMs = 4000, clockRef, pitLaps, onOrder, ghost, mine }: {
   circuit: string; cars: Car[]; next?: Car[]; colors: Record<string, string>; lap: number;
   /** leader lap-end times, real or synthetic */
   times: number[];
@@ -127,6 +127,8 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
   onOrder?: (rows: LiveRow[]) => void;
   /** a hollow dot where this driver would rejoin after a stop, `lead` seconds behind the leader */
   ghost?: { d: string; lead: number } | null;
+  /** the fan's own driver: always named, drawn on top */
+  mine?: string;
 }) {
   const d = (tracks as Record<string, string>)[circuit];
   const tm: TrackMeta = (trackmeta as Record<string, TrackMeta>)[circuit] ?? { dir: 1, sf: 0 };
@@ -289,13 +291,13 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
             </g>
           )}
           <g className="tm-cars">
-            {[...placed].reverse().map(({ c, x, y, pit }) => {
+            {[...placed].reverse().sort((a, b) => Number(a.c.d === mine) - Number(b.c.d === mine)).map(({ c, x, y, pit }) => {
               const lead = c.pos === 1;
               return (
-                <g key={c.d} className={`tm-car${lead ? " lead" : ""}${pit ? " pit" : ""}`} transform={`translate(${x} ${y})`} style={{ ["--tc" as string]: colors[c.d] ?? "#888", ["--i" as string]: c.pos }}>
+                <g key={c.d} className={`tm-car${lead ? " lead" : ""}${pit ? " pit" : ""}${c.d === mine ? " mine" : ""}`} transform={`translate(${x} ${y})`} style={{ ["--tc" as string]: colors[c.d] ?? "#888", ["--i" as string]: c.pos }}>
                   <circle className="halo" r={R * 4.2} fill={`url(#h${uid}${c.d})`} />
-                  <circle className="dot" r={R} strokeWidth={0.9 * u} />
-                  {(named.has(c.d) || pit) && <text x={R + 4 * u} y={3.6 * u} fontSize={11.5 * u} strokeWidth={3 * u}>{c.d}{pit && <tspan className="pit-tag" dx={3 * u}>PIT</tspan>}</text>}
+                  <circle className="dot" r={c.d === mine ? R * 1.35 : R} strokeWidth={0.9 * u} />
+                  {(named.has(c.d) || pit || c.d === mine) && <text x={R + 4 * u} y={3.6 * u} fontSize={11.5 * u} strokeWidth={3 * u}>{c.d}{pit && <tspan className="pit-tag" dx={3 * u}>PIT</tspan>}</text>}
                 </g>
               );
             })}

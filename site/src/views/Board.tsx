@@ -6,6 +6,7 @@ import { ValuePair } from "../components/ValuePair";
 import { BattleCards } from "./BattleCards";
 import { MyBattles } from "./MyBattles";
 import { PitNow } from "./PitNow";
+import { mineKind, useMine } from "../mine";
 import "./replay.css";
 
 export const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -68,6 +69,8 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
 }) {
   const [tab, setTab] = useState<"b" | "m" | "s" | "p">("b");
   const colors = Object.fromEntries(meta.drivers.map((d) => [d.code, d.color]));
+  const mine = useMine();
+  const teamOf = Object.fromEntries(meta.drivers.map((d) => [d.code, d.team]));
   const cur = laps[lap];
   const stops = stopsUpTo(laps, lap);
   const dec = String(Math.min(9, Math.floor((10 * lap) / Math.max(last, 1))));
@@ -87,7 +90,7 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
     const lv = live.get(c.d);
     const rank = String(c.pos ?? "");
     return {
-      pos: c.pos, code: c.d, color: colors[c.d] ?? "#888", dim: c.out,
+      pos: c.pos, code: c.d, color: colors[c.d] ?? "#888", dim: c.out, mine: mineKind(mine, c.d, teamOf[c.d]),
       cells: {
         gap: c.out ? "Out" : c.pos === 1 ? "Leader" : c.gap != null ? `+${c.gap.toFixed(1)}` : "",
         tyre: <Tyre cmp={c.cmp} age={c.age} />,
@@ -130,7 +133,7 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
         {tab === "b" && (cur?.cards ? <BattleCards cards={cur.cards} tally={cur.tally} paused={cur.paused} lap={lap} stale={stale ?? 0} colors={colors} fallback={oldList} /> : oldList)}
         {tab === "m" && (ms.length ? ms.map((x, i) => <div className="item" key={i}><b>Lap {x.lap}</b><p>{x.text}</p></div>) : <p className="empty">Nothing yet. Moments unlock as you go.</p>)}
         {tab === "s" && <Swings laps={laps} upTo={lap} changers={changers} colors={colors} />}
-        {tab === "p" && <PitNow cars={cur?.cars ?? []} circuit={meta.circuit} lap={lap} last={last} sc={!!cur?.sc} colors={colors} onGhost={onGhost} />}
+        {tab === "p" && <PitNow mine={mine?.driver} cars={cur?.cars ?? []} circuit={meta.circuit} lap={lap} last={last} sc={!!cur?.sc} colors={colors} onGhost={onGhost} />}
         {footer}
       </div>
     </div>

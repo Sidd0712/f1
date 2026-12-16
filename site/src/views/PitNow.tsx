@@ -46,13 +46,16 @@ function Ruler({ cars, r, colors }: { cars: Car[]; r: Rejoin; colors: Record<str
   );
 }
 
-export function PitNow({ cars, circuit, lap, last, sc, colors, onGhost }: {
+export function PitNow({ cars, circuit, lap, last, sc, colors, onGhost, mine }: {
+  /** the fan's own driver: asked about first, when running */
+  mine?: string;
   cars: Car[]; circuit: string; lap: number; last: number; sc: boolean; colors: Record<string, string>;
   onGhost?: (g: { d: string; lead: number } | null) => void;
 }) {
   const running = cars.filter((c) => !c.out && c.pos != null).sort((a, b) => a.pos! - b.pos!);
   const [pick, setPick] = useState<string | null>(null);
-  const driver = pick && running.some((c) => c.d === pick) ? pick : likelyStopper(cars);
+  const ok = (d: string | null | undefined) => !!d && running.some((c) => c.d === d && !c.pit);
+  const driver = pick && running.some((c) => c.d === pick) ? pick : ok(mine) ? mine! : likelyStopper(cars);
   const L = pitLoss(circuit);
   const stopped = running.find((c) => c.d === driver)?.pit ?? false;
   const r = useMemo(() => (driver && lap > 0 && !stopped ? rejoin(cars, driver, L.loss, sc) : null), [cars, driver, L.loss, sc, lap, stopped]);
