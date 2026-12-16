@@ -149,7 +149,7 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
               );
             })}
           </div>
-          <p className="tt-foot">Teams are ranked by the podiums the model expects from their drivers this season. Form: average finishing score per car over the team's last 4 races, 21 for a win down to 1 for 20th. Qualifying gap: how far off pole the team's cars were on average.</p>
+          <p className="tt-foot">Ranked by expected podiums. Form scores each car's last 4 finishes, 21 for a win down to 1 for 20th. Qualifying gap is the average distance to pole.</p>
         </div>
       </section>
 

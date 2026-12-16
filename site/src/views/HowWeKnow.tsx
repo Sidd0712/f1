@@ -82,7 +82,7 @@ export function HowWeKnow({ data }: { data: HowData }) {
         )}
         <div className="panel claim">
           <h2>Strategy Lab</h2>
-          <p>Built on 2018–23 cars and not retrained since, so treat it as indicative. Its stint lengths use an even split, because the model we tried did no better.</p>
+          <p>Trained on 2018–23 cars, so read it as a guide. Stints are split evenly: the model we tried did no better.</p>
         </div>
       </div>
     </section>
