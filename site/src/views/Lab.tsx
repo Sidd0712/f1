@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { loadUndercut, type Undercut } from "../data";
-import { pitLoss } from "../replay/pitnow";
 import { TrackOutline } from "./SeasonBrowser";
 import { LabTabs } from "./LabTabs";
 import "./weekend.css";
@@ -41,16 +40,14 @@ function Duels({ circuit }: { circuit: string }) {
   const [u, setU] = useState<Undercut["circuits"] | null>(null);
   useEffect(() => { loadUndercut().then((x) => setU(x.circuits), () => setU(null)); }, []);
   const c = u?.[circuit];
-  const loss = pitLoss(circuit);
-  if (!c && !loss.measured) return null;
+  if (!c) return null;
   const row = (label: string, [w, n]: [number, number]) => (
     <li key={label}><span>{label}</span><i style={{ width: n ? `${(100 * w) / n}%` : "0%" }} /><b>{n ? `${w} of ${n}` : "–"}</b></li>
   );
   return (
     <>
-      <div className="ph"><h2>Undercut or overcut<Info label="pit duels">A pit duel is two cars within 3 s where one stops and the other stops within 3 laps. The car behind either stopped first (undercut) or stayed out longer (overcut), and it worked if it came out ahead once both had stopped. Duels with a safety car between the stops aren't counted.</Info></h2>{c && <span className="meta">{c.years[0]}–{c.years[c.years.length - 1]}</span>}</div>
-      {c && <ul className="stopbars duelbars">{row("Stop first", c.undercut)}{row("Stay out", c.overcut)}</ul>}
-      {loss.measured && <p className="duelnote">A stop costs about <b>{loss.loss.toFixed(1)} s</b> here, in the lane and on the slow laps in and out ({loss.n} stops).</p>}
+      <div className="ph"><h2>Undercut or overcut<Info label="pit duels">A pit duel is two cars within 3 s where one stops and the other stops within 3 laps. The car behind either stopped first (undercut) or stayed out longer (overcut), and it worked if it came out ahead once both had stopped. Duels with a safety car between the stops aren't counted.</Info></h2><span className="meta">{c.years[0]}–{c.years[c.years.length - 1]}</span></div>
+      <ul className="stopbars duelbars">{row("Stop first", c.undercut)}{row("Stay out", c.overcut)}</ul>
     </>
   );
 }

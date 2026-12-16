@@ -515,4 +515,11 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
         undercut.write(out)
     except Exception as e:
         print("undercut failed:", repr(e))
+    # head to head for every pair of drivers, from the same race files
+    try:
+        from site_export import rivals
+
+        rivals.write(out)
+    except Exception as e:
+        print("rivals failed:", repr(e))
     return dict(races=n, files=files, frozen=frozen, tyres=tyre and tyre["check"])

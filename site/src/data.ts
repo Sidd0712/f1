@@ -75,3 +75,8 @@ export const loadWatch = () => get<{ races: Record<string, WatchRating> }>("watc
 export type Duel = { a: string; d: string; how: "undercut" | "overcut"; first: number; second: number; settled: number; before: number; after: number | null; worked: boolean; sc: boolean };
 export type Undercut = { races: Record<string, Duel[]>; circuits: Record<string, { undercut: [number, number]; overcut: [number, number]; years: number[] }> };
 export const loadUndercut = () => get<Undercut>("undercut.json");
+
+/** Head to head for every pair who raced each other (site_export/rivals.py), keyed "AAA-BBB" alphabetically. */
+export type Rivalry = { races: number; ahead: [number, number]; passes: [number, number]; last: [string, number | null, number | null, boolean, boolean][]; best: [[string, number] | null, [string, number] | null] };
+export type Rivals = { pairs: Record<string, Rivalry>; names: Record<string, string>; races: Record<string, [number, string, string | null]> };
+export const loadRivals = () => get<Rivals>("rivals.json");
