@@ -320,6 +320,31 @@ def _wear(g):
     return out
 
 
+def attach_tyres(strat, state):
+    """Put the tyre wear model's curves on each circuit's strategy profile, and its numbers in the circuit's 'Tyre wear'
+    line, but only when the model passed its walk-forward check; otherwise the straight-line figures stay."""
+    from site_export import tyres as ty
+
+    try:
+        t = ty.build(state)
+    except Exception as e:  # a model problem must never stop the export
+        print("tyre model failed:", repr(e))
+        return None
+    if not t:
+        return None
+    if t["ships"]:
+        c = t["check"]
+        checked = dict(years=c["years"], races=c["races"], model=c["mae"]["Model"], baseline=c["mae"][c["baseline"]],
+                       baselineName="straight line per stint" if c["baseline"] == "Line" else "no change")
+        for circ, prof in t["circuits"].items():
+            if circ in strat:
+                strat[circ]["tyres"] = dict(prof, checked=checked)
+                cond = strat[circ].get("conditions")
+                if cond is not None:
+                    cond["wear"] = {k: v["perLap"] for k, v in prof["compounds"].items()}
+    return t
+
+
 def _plans(g, laps, top=3):
     if g.empty:
         return []
@@ -459,6 +484,7 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
     for circ, c in race_conditions(state).items():
         if circ in strat:
             strat[circ]["conditions"] = c
+    tyre = attach_tyres(strat, state)
     _write(out / "strategy.json", strat)
     files, n = 3, 0
     by_race = dict(tuple(state.groupby(KEY)))
@@ -475,4 +501,4 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
             files += 1
         files += 2
         n += 1
-    return dict(races=n, files=files, frozen=frozen)
+    return dict(races=n, files=files, frozen=frozen, tyres=tyre and tyre["check"])

@@ -357,3 +357,23 @@ def test_race_conditions():
 def test_race_conditions_without_lap_times():
     c = ex.race_conditions(cond_state().drop(columns=["LapTime"]))["Monza"]
     assert c == {"races": 3, "sc": 1}
+
+
+def test_tyre_model_feeds_the_strategy_lab_only_when_it_ships(monkeypatch):
+    from site_export import test_tyres as tt
+    from site_export import tyres as ty
+
+    state = tt.fake_state()
+    strat = {"Alpha": {"conditions": {"races": 3, "sc": 0, "wear": {"S": 0.5}}}, "Nowhere": {}}
+    t = ex.attach_tyres(strat, state)
+    assert t["ships"]
+    a = strat["Alpha"]
+    assert set(a["tyres"]["compounds"]) == {"S", "M", "H"} and a["tyres"]["checked"]["model"] < a["tyres"]["checked"]["baseline"]
+    assert abs(a["conditions"]["wear"]["S"] - 0.10) < 0.02  # the model's figure replaces the straight-line one
+    assert "tyres" not in strat["Nowhere"]
+
+    real = ty.build
+    monkeypatch.setattr(ty, "build", lambda s: dict(real(s), ships=False))
+    strat = {"Alpha": {"conditions": {"wear": {"S": 0.5}}}}
+    ex.attach_tyres(strat, state)
+    assert strat == {"Alpha": {"conditions": {"wear": {"S": 0.5}}}}
