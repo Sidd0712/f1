@@ -1,3 +1,4 @@
+import { shortTeam } from "../names";
 import { useEffect, useState } from "react";
 import { loadMeta, loadResult, type SiteIndex } from "../data";
 import { summarize, type SeasonSummary } from "../weekend/season";
@@ -99,7 +100,7 @@ export function SeasonWrap({ index }: { index: SiteIndex }) {
               <ul className="podbars">
                 {sum.drivers.slice(0, 8).map((d, i) => (
                   <li key={d.code} style={{ ["--tc" as string]: d.color, animationDelay: `${i * 60}ms` }}>
-                    <span className="who"><b>{d.code}</b><small>{d.team}</small></span>
+                    <span className="who"><b>{d.code}</b><small>{shortTeam(d.team)}</small></span>
                     <span className="pbar">
                       <i className="w" style={{ width: `${(100 * d.wins) / max}%` }} />
                       <i className="p" style={{ width: `${(100 * (d.podiums - d.wins)) / max}%` }} />

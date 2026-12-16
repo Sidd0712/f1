@@ -46,3 +46,6 @@ export function placeName(s: string | null | undefined): string {
   if (/[A-Z]/.test(s)) return s;
   return s.split(/[_\s]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
+
+/** team names short enough for a row label: "Red Bull", "Haas", "Racing Bulls" */
+export const shortTeam = (t: string) => t.replace(/ Racing$/, "").replace(/ F1 Team$/, "");

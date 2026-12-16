@@ -12,7 +12,7 @@ import { forecaster, type Pace } from "../season/pace";
 import { aheadYear, expectedPodiums, seasonCalls, testingPhase, type Basis, type Phase, type RaceCall } from "../season/forecast";
 import "./weekend.css";
 import "./ahead.css";
-import { placeName } from "../names";
+import { placeName, shortTeam } from "../names";
 import { TitleOdds, titlePct, useChampionship } from "./TitleOdds";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -163,7 +163,7 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           <ul className="podlist explist">
             {exp.map((d) => (
               <li key={d.driver}>
-                <span className="who"><i style={{ background: colors[d.driver]?.color ?? GREY }} /><b>{d.driver}</b><small>{d.team}</small></span>
+                <span className="who"><i style={{ background: colors[d.driver]?.color ?? GREY }} /><b>{d.driver}</b><small>{shortTeam(d.team)}</small></span>
                 <span className="bar"><i style={{ width: `${(d.podiums / Math.max(left.length, 1)) * 100}%` }} /><em className="rg" style={{ left: `${(d.range[0] / Math.max(left.length, 1)) * 100}%`, width: `${((d.range[1] - d.range[0]) / Math.max(left.length, 1)) * 100}%` }} /></span>
                 <b className="v">{d.podiums.toFixed(1)}<small>{d.range[0]}–{d.range[1]}</small></b>
               </li>
