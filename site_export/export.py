@@ -443,6 +443,15 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
     pace = pc.pace_json(t.get("f1_session_pace"), calendar, dt.date.fromisoformat(as_of), team_of)
     if pace:
         _write(out / "pace.json", pace)
+    # car-adjusted driver ratings: loaded only by the Drivers page (built from qualifying gaps and race laps)
+    try:
+        from site_export import ratings as rt
+
+        ratings = rt.ratings_json(results, state, as_of)
+        if ratings:
+            _write(out / "ratings.json", ratings)
+    except Exception as e:  # never let the ratings stop the export
+        print("ratings failed:", repr(e))
     # loaded only by the Scorecard page, never up front: it holds results
     _write(out / "scorecard.json", sc.build(prior, results, ledger + ([frozen] if frozen else [])))
     _write(out / "howweknow.json", how_we_know(t["f1_live_backtest"], t["f1_podium_backtest"], t["f1_battle_bands"], prior))

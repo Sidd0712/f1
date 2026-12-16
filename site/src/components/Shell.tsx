@@ -8,6 +8,7 @@ export const ROUTES = [
   { path: "weekend", label: "This weekend", short: "Weekend" },
   { path: "race", label: "Race", short: "Race" },
   { path: "season", label: "Season ahead", short: "Ahead" },
+  { path: "drivers", label: "Drivers", short: "Drivers" },
   { path: "replay", label: "Replay", short: "Replay" },
   { path: "lab", label: "Lab", short: "Lab" },
   { path: "scorecard", label: "Scorecard", short: "Score" },
