@@ -56,3 +56,27 @@ test("cars without real positions run the lap and trail the leader by their gap"
   expect(lapSeconds([0, 100, 190], 1)).toBe(90);
   expect(lapSeconds(syntheticTimes(3), 5)).toBe(LAP_S);
 });
+
+test("outline direction and start line, and the pit lane stretch", async () => {
+  const { onOutline, pitShare } = await import("../replay/track");
+  expect(onOutline({ dir: 1, sf: 0.9 }, 0.2)).toBeCloseTo(0.1);
+  expect(onOutline({ dir: -1, sf: 0.1 }, 0.2)).toBeCloseTo(0.9);
+  const m = { dir: 1, sf: 0, pit: { d: "", in: 0.95, out: 0.05 } };
+  expect(pitShare(m, 0)).toBeCloseTo(0.5);
+  expect(pitShare(m, 0.5)).toBeNull();
+  const r = { dir: -1, sf: 0, pit: { d: "", in: 0.05, out: 0.95 } };
+  expect(pitShare(r, 0)).toBeCloseTo(0.5);
+  expect(pitShare(r, 0.9)).toBeNull();
+});
+
+test("measured circuit facts are well formed", async () => {
+  const meta = (await import("../trackmeta.json")).default as Record<string, { dir: number; sf: number; pit?: { d: string; in: number; out: number } }>;
+  const tracks = (await import("../tracks.json")).default as Record<string, string>;
+  for (const [c, m] of Object.entries(meta)) {
+    expect(tracks[c], c).toBeTruthy();
+    expect([1, -1]).toContain(m.dir);
+    expect(m.sf).toBeGreaterThanOrEqual(0);
+    expect(m.sf).toBeLessThan(1);
+    if (m.pit) expect(m.pit.d.startsWith("M")).toBe(true);
+  }
+});

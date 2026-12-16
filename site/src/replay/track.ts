@@ -88,10 +88,34 @@ export function lapSeconds(t: number[], lap: number): number {
  * at the end of this lap and the next. The leader runs the lap at an even pace; everyone else trails by their gap.
  */
 export function gapFrac(tau: number, lap: number, lead: number, nextLead: number | null): number {
-  const w = tau / LAP_S - lap;
+  const { x } = progress(tau, syntheticTimes(lap + 2), lap, lead, nextLead);
+  return ((x % 1) + 1) % 1;
+}
+
+/**
+ * How far round the race a car is at race time `tau`, in laps from the start line (x), and how far it is behind
+ * the leader in seconds (g), easing from this lap's gap toward the next lap's so passes happen during the lap.
+ */
+export function progress(tau: number, t: number[], lap: number, lead: number, nextLead: number | null): { x: number; g: number } {
+  const len = lapSeconds(t, lap);
+  const w = (tau - lapTime(t, lap)) / len;
   const g = nextLead == null ? lead : lead + (nextLead - lead) * Math.max(0, Math.min(1, w));
-  const s = w - g / LAP_S;
-  return ((s % 1) + 1) % 1;
+  return { x: lap + w - g / len, g };
+}
+
+/** Facts about a circuit beyond its outline, measured from OpenF1 data (site_export/trackmeta.py). */
+export type TrackMeta = { dir: number; sf: number; pit?: { d: string; in: number; out: number } };
+
+/** Where on the outline (0..1, path order) a car is that has run `x` laps from the start line. */
+export const onOutline = (m: Pick<TrackMeta, "dir" | "sf">, x: number) => ((((m.sf + m.dir * x) % 1) + 1) % 1);
+
+/** If outline position s lies in the pit lane's stretch of track, how far down the lane (0..1) it is; else null. */
+export function pitShare(m: TrackMeta, s: number): number | null {
+  if (!m.pit) return null;
+  const fwd = (a: number, b: number) => ((((b - a) * m.dir) % 1) + 1) % 1;
+  const span = fwd(m.pit.in, m.pit.out);
+  const at = fwd(m.pit.in, s);
+  return span > 0 && at <= span ? at / span : null;
 }
 
 /** 1:02:07 or 4:05: race time since lights out. */

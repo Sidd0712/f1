@@ -2,9 +2,12 @@
 .page.flush > section.rp:first-child { margin-top: 0; }
 .page > section.rp.rp { max-width: none; padding: 0; }
 .rp-body { max-width: 1440px; margin: 0 auto; padding: 28px 32px 0; position: relative; }
-.rp-stage { position: relative; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; background: #030304; }
+.rp-stage { position: relative; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; }
 
+/* the map dissolves into the page's own satellite backdrop at the bottom, so scrolling shows no seam */
+/* the map dissolves into the page's own satellite backdrop at the bottom, so scrolling shows no seam */
 .trackmap { position: absolute; inset: 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 72%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 72%, transparent 100%);
   background: radial-gradient(90% 70% at 45% 40%, #18233a 0%, #0b101b 45%, #030304 80%); }
 .tm-stage { position: absolute; inset: 84px 360px 120px 2vw; perspective: 1100px; }
 .tm-svg { display: block; width: 100%; height: 100%; overflow: visible; transform: rotateX(36deg) rotateZ(-4deg) scale(1.2); transform-origin: 50% 58%; }
@@ -27,7 +30,7 @@
 .tm-sat { filter: saturate(.85) brightness(.8) contrast(1.06); }
 .tm-far { filter: blur(.6px) brightness(.85); }
 .tm-tint { fill: #05070c; opacity: .14; }
-.trackmap.sat { background: #030304; }
+.trackmap.sat { background: transparent; }
 .trackmap.sat .tm-asphalt { display: none; }
 .trackmap.sat .tm-glow { stroke: #fff; stroke-width: 5; opacity: .07; }
 .trackmap.sat .tm-line { stroke: #ffffffb8; stroke-width: .6; }
@@ -163,3 +166,9 @@
 }
 .trackmap.wait .tm-stage, .trackmap.wait .tm-shade { opacity: 0; }
 .rp-stage:has(.trackmap.wait) .ov { animation-play-state: paused; }
+/* a car in the pits: hollow dot, faded glow, and a PIT tag next to its name */
+.tm-car.pit .dot { fill: #000000a0; stroke: var(--tc); }
+.tm-car.pit .halo { opacity: .35; }
+.tm-car .pit-tag { fill: var(--amber); font-weight: 700; letter-spacing: .04em; }
+.tm-pitlane { fill: none; stroke: #ffffff70; stroke-width: .45; stroke-dasharray: 1.2 1; stroke-linejoin: round; }
+.trackmap.intro .tm-pitlane { animation: fade .7s ease-out 2s both; }
