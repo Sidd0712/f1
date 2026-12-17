@@ -56,6 +56,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
                 <a className="btn" href={`#/replay/${r.slug}`}>Start at lap 0</a>
                 <button className="ghost" onClick={() => { markWatched(r.slug); bump((n) => n + 1); }}>I've seen it</button>
               </div>
+              <a className="gate-debrief" href={`#/scorecard/${r.slug}`} onClick={() => markWatched(r.slug)}>Seen it? Read the debrief</a>
             </div>
           }
         />
@@ -100,6 +101,12 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
       />
       <Glance race={next} now={now} gridSet={set} pole={set && pole ? { code: pole.driver, name: model.displayName(pole.driver) } : null} favourite={{ code: fav.driver, p: fav.p }} />
 
+      {st.last && (
+        <a className="lastout wrapx" href={`#/scorecard/${st.last.slug}`}>
+          <span><small>Last time out</small><b>{st.last.race}</b></span>
+          <span className="go">What we said against what happened</span>
+        </a>
+      )}
       <section className="band" aria-labelledby="grid-h">
         <div className="wrapx sh">
           <div>
@@ -133,6 +140,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
               <h2 id="odds-h">Strategy and odds</h2>
               <p>What has worked here before, and who the model puts on the podium from this grid.</p>
             </div>
+            <a className="ghost" href={`#/preview/${next.year}-${next.round}`}>Race-week brief</a>
           </div>
           <div className="two">
             <Plans prof={prof} />

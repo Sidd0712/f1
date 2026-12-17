@@ -4,8 +4,8 @@ import { nextRace, type CalendarEntry, type RaceEntry } from "../data";
 export type WeekendGrid = { year: number; round: number; grid: { driver: string; team: string; grid: number }[] };
 export type WeekendState =
   | { kind: "gate"; gated: RaceEntry; next: CalendarEntry | null }
-  | { kind: "grid"; next: CalendarEntry; grid: WeekendGrid }
-  | { kind: "pre"; next: CalendarEntry }
+  | { kind: "grid"; next: CalendarEntry; grid: WeekendGrid; last?: RaceEntry }
+  | { kind: "pre"; next: CalendarEntry; last?: RaceEntry }
   | { kind: "done" };
 
 /** how long after a race the home page still asks whether you've watched it */
@@ -42,8 +42,10 @@ export function weekendState(calendar: CalendarEntry[], races: RaceEntry[], week
   // between seasons: keep the wrap up until the new season is a month out
   const lastYear = Math.max(0, ...races.filter((r) => r.hasLaps).map((r) => r.year));
   if (lastYear && next.year > lastYear && (raceEnd(next) ?? 0) - now.getTime() > 30 * 864e5) return { kind: "done" };
-  if (weekendGrid && weekendGrid.year === next.year && weekendGrid.round === next.round && weekendGrid.grid.length) return { kind: "grid", next, grid: weekendGrid };
-  return { kind: "pre", next };
+  // the race just watched stays a tap away, as its debrief, until the gate window closes
+  const last = latest && recent ? latest : undefined;
+  if (weekendGrid && weekendGrid.year === next.year && weekendGrid.round === next.round && weekendGrid.grid.length) return { kind: "grid", next, grid: weekendGrid, ...(last && { last }) };
+  return { kind: "pre", next, ...(last && { last }) };
 }
 
 /** The circuit the This weekend hero shows, so every page can share its photo. */

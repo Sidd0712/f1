@@ -92,7 +92,7 @@ function RaceRow({ r, color, hidden, replay }: { r: ScoredRace; color: (d: strin
           </table>
           {r.surprise && <p>{r.surprise.driver} finished {place(r.surprise.finish)} from a {pct(r.surprise.p)} chance.</p>}
           <p>{r.brier < r.baseBrier ? "Our odds beat going by grid order." : "Grid order alone did better this time."}</p>
-          {replay && <a href={`#/replay/${r.slug}`}>Watch the replay</a>}
+          {replay && <span className="sr-links"><a href={`#/scorecard/${r.slug}`}>Full debrief</a><a href={`#/replay/${r.slug}`}>Watch the replay</a></span>}
         </div>
       )}
     </li>

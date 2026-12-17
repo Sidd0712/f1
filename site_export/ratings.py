@@ -288,3 +288,79 @@ def ratings_json(results, state, as_of=None):
         if c["years"]:
             career[d] = c
     return dict(asOf=as_of, lap=LAP, years=[int(y) for y in seasons], kinds=kinds, seasons=seasons, drivers=career)
+
+
+def race_steps(obs, fitted, rounds):
+    """Ratings just before and just after each race, for the post-race debrief.
+
+    Keeps the noise and prior widths of the full fit and adds races one at a time in calendar order. Teammate rows only
+    ever compare drivers within one race, so each race adds its own block to the normal equations. Returns, per
+    (Year, Race): the teammate calls made beforehand (chance the first driver is quicker, and who was) and each
+    driver's season rating before and after, in seconds per lap (+ = quicker).
+    """
+    if obs is None or obs.empty:
+        return {}
+    Z, drivers, dy = _design(obs)
+    Zw, _ = _within(obs, Z)
+    yw, _ = _within(obs, obs["Y"].to_numpy(float))
+    k = len(drivers)
+    lam = np.r_[np.full(k, fitted["tauSkill"] ** 2), np.full(len(dy), fitted["tauForm"] ** 2)]
+    s2 = fitted["sigma"] ** 2
+    di = {d: i for i, d in enumerate(drivers)}
+    yi = {key: k + j for j, key in enumerate(dy)}
+    order = obs.assign(Round=[rounds.get((int(y), r), 0) for y, r in zip(obs["Year"], obs["Race"])])
+    keys = order.drop_duplicates(["Year", "Race"]).sort_values(["Year", "Round"])[["Year", "Race"]].itertuples(index=False)
+    ZZ, Zy = np.zeros((Z.shape[1],) * 2), np.zeros(Z.shape[1])
+
+    def post():
+        cov = np.linalg.inv(ZZ / s2 + np.diag(1 / lam))
+        return cov @ Zy / s2, cov
+
+    def season(mean, cov, d, y):
+        w = np.zeros(len(mean))
+        w[di[d]] = 1
+        w[yi[(d, y)]] = 1
+        return w
+
+    def rate(mean, cov, w):
+        return float(w @ mean), float(np.sqrt(max(w @ cov @ w, 0)))
+
+    out = {}
+    yr, rc = obs["Year"].to_numpy(), obs["Race"].to_numpy()
+    for y, race in keys:
+        rows = np.where((yr == y) & (rc == race))[0]
+        before = post()
+        ZZ += Zw[rows].T @ Zw[rows]
+        Zy += Zw[rows].T @ yw[rows]
+        after = post()
+        here = obs.iloc[rows]
+        moves = {}
+        for d in here["Driver"].unique():
+            w = season(*before, d, int(y))
+            (mb, _), (ma, _) = rate(*before, w), rate(*after, w)
+            moves[d] = [round(float(_sec(mb)), 3), round(float(_sec(ma)), 3)]
+        calls = []
+        for _, g in here.groupby("Team"):
+            if len(g) != 2:
+                continue
+            a, b = g.sort_values("Driver").itertuples()
+            w = season(*before, a.Driver, int(y)) - season(*before, b.Driver, int(y))
+            m, sd = rate(*before, w)
+            from math import erf, sqrt
+            p = 0.5 * (1 + erf(-m / (sqrt(2) * max(sd, 1e-9))))
+            calls.append(dict(a=a.Driver, b=b.Driver, p=round(p, 3), quicker=a.Driver if a.Y < b.Y else b.Driver, gap=round(float(_sec(a.Y - b.Y)), 3)))
+        out[(int(y), race)] = dict(calls=calls, moves=moves)
+    return out
+
+
+def debrief_steps(results, state):
+    """race_steps for qualifying and race pace: {(Year, Race): {"quali": ..., "race": ...}}."""
+    rounds = {(int(y), r): int(n) for y, r, n in results[["Year", "Race", "Round"]].drop_duplicates().itertuples(index=False)}
+    out = {}
+    for kind, raw, split in (("quali", quali_obs(results), QUALI_SPLIT), ("race", race_obs(state, results), RACE_SPLIT)):
+        o = teammate_pairs(raw, split) if len(raw) else raw
+        if len(o) < 20:
+            continue
+        for key, v in race_steps(o.reset_index(drop=True), fit(o), rounds).items():
+            out.setdefault(key, {})[kind] = v
+    return out

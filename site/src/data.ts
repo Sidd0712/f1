@@ -76,3 +76,21 @@ export const loadUndercut = () => get<Undercut>("undercut.json");
 export type Rivalry = { races: number; ahead: [number, number]; passes: [number, number]; last: [string, number | null, number | null, boolean, boolean][]; best: [[string, number] | null, [string, number] | null] };
 export type Rivals = { pairs: Record<string, Rivalry>; names: Record<string, string>; races: Record<string, [number, string, string | null]> };
 export const loadRivals = () => get<Rivals>("rivals.json");
+
+export type DebriefCall = { t: string; l: string; lap: number; p: number; y: number };
+export type TeammateCall = { a: string; b: string; p: number; quicker: string; gap: number };
+export type RatingStep = { calls: TeammateCall[]; moves: Record<string, [number, number]> };
+export type Debrief = {
+  slug: string; year: number; round: number; race: string;
+  finish: { d: string; pos: number | null; status: string }[];
+  /** every driver's pre-race podium chance: the locked call when there was one, else the walk-forward backtest */
+  podium?: { source: "frozen" | "backtest"; frozenAt: string | null; rows: { d: string; grid: number | null; p: number; base: number | null; finish: number | null; status: string | null }[]; hits: number; brier: number; baseBrier: number };
+  /** per lap: [lap, model favourite, its win chance, the eventual winner's win chance] */
+  live?: { laps: [number, string, number, number][]; winnerSince: number | null; podiumSince: number | null };
+  /** hi/lo: [passes, calls, average chance] for calls at 50%+ and under */
+  battles?: { fights: number; expected: number; passes: number; hi: [number, number, number | null]; lo: [number, number, number | null]; surprises: DebriefCall[]; held: DebriefCall[] };
+  strategy?: { laps: number; usual: { seq: string; share: number; races: number; stints: number[] } | null; top: { d: string; finish: number; seq: string; pits: number[] }[]; onPlan: number | null };
+  ratings?: Partial<Record<"quali" | "race", RatingStep>>;
+};
+// holds results, so only the debrief page loads it
+export const loadDebrief = (slug: string) => get<Debrief>(`races/${slug}/debrief.json`);
