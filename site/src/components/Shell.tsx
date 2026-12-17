@@ -14,6 +14,8 @@ export const ROUTES = [
   { path: "lab", label: "Lab", short: "Lab" },
   { path: "scorecard", label: "Scorecard", short: "Score" },
   { path: "about", label: "How we know", short: "About" },
+  // the race-week brief: reached from This weekend, not the nav
+  { path: "preview", label: "Race week", short: "Week" },
 ] as const;
 
 export type Route = (typeof ROUTES)[number]["path"];
@@ -72,7 +74,7 @@ export function Shell({ asOf, live = false, ahead, backdrop, satellite = false, 
   const route = useRoute();
   // the Race tab shows only where the laptop's live server answers (home Wi-Fi); #/race still opens by direct link for alert setup
   // Testing is a tab around pre-season testing only; the rest of the year it's a link from the season page
-  const routes = ROUTES.filter((r) => (r.path !== "race" || live) && (r.path !== "testing" || testing || route === "testing"));
+  const routes = ROUTES.filter((r) => (r.path !== "race" || live) && r.path !== "preview" && (r.path !== "testing" || testing || route === "testing"));
   const link = (r: (typeof ROUTES)[number], label: string) => {
     const text = r.path === "season" && ahead ? String(ahead) : label;
     return (
@@ -80,7 +82,7 @@ export function Shell({ asOf, live = false, ahead, backdrop, satellite = false, 
     );
   };
   useScrollDim();
-  const flush = route === "weekend" || route === "season" || /^#\/lab\/grid/.test(window.location.hash) || /^#\/replay\/[^/]+/.test(window.location.hash);
+  const flush = route === "weekend" || route === "season" || route === "preview" || /^#\/lab\/grid/.test(window.location.hash) || /^#\/replay\/[^/]+/.test(window.location.hash);
   return (
     <div className="frame">
       {backdrop && (!flush || satellite) && <Backdrop circuit={backdrop} satellite={satellite} />}
