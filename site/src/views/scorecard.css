@@ -46,6 +46,7 @@
 .sr-more p { margin: 4px 0 0; color: var(--dim); }
 .sr-more a { display: inline-block; margin-top: 8px; color: var(--link); text-decoration: none; font-weight: 500; min-height: 32px; line-height: 32px; }
 .sr-more a:hover { text-decoration: underline; }
+.sr-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .side .note { color: var(--dim); font-size: 13px; line-height: 1.5; padding: 0 14px 14px; margin: 0; }
 .calib { margin: 0; padding: 12px 14px; }
 .calib svg { width: 100%; height: auto; display: block; }
