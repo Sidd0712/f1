@@ -171,3 +171,9 @@
 .tm-car .pit-tag { fill: var(--amber); font-weight: 700; letter-spacing: .04em; }
 .tm-pitlane { fill: none; stroke: #ffffff70; stroke-width: .45; stroke-dasharray: 1.2 1; stroke-linejoin: round; }
 .trackmap.intro .tm-pitlane { animation: fade .7s ease-out 2s both; }
+.tm-ghost circle { fill: #ffffff22; stroke: #fff; filter: drop-shadow(0 0 3px var(--tc)); }
+.tm-ghost text { fill: #fff; font-family: var(--sans); font-weight: 600; letter-spacing: .02em; paint-order: stroke; stroke: #000000b8; stroke-linejoin: round; }
+.tm-ghost { animation: fade .3s both; }
+.tm-car.mine .dot { stroke: #fff; }
+.tm-car.mine text { fill: #fff; font-weight: 700; }
+.tm-car.mine .halo { transform: scale(1.5); }

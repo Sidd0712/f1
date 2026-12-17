@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { loadScorecard, type Scorecard as Card, type ScoredRace, type SiteIndex } from "../data";
 import { Skeleton } from "../components/Skeleton";
 import "./scorecard.css";
-import { YouVsUs } from "../weekend/YouVsUs";
+import { League } from "../weekend/League";
+import { readWatched } from "../weekend/state";
 
 const pct = (v: number) => (v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
 const DAY = 86400e3;
@@ -141,6 +142,7 @@ export function ScorecardView({ data, index, now = new Date() }: { data: Card; i
           </div>
         );
       })}
+      <League races={data.races} hidden={(r) => recent(r) && !readWatched(r.slug)} color={(y) => colorOf(index, y)} />
       <div className="chips" role="group" aria-label="Season">
         {(["all", ...years] as const).map((y) => (
           <button key={y} aria-pressed={year === y} className={year === y ? "on" : ""} onClick={() => setYear(y)}>{y === "all" ? "All seasons" : y}</button>
@@ -151,7 +153,6 @@ export function ScorecardView({ data, index, now = new Date() }: { data: Card; i
         <div className="panel tile"><small>Better than the grid</small><b className={sk > 0 ? "up" : "dn"}>{sk > 0 ? "+" : ""}{Math.round(sk * 100)}%</b><span>less error than going by grid slot</span></div>
         <div className="panel tile"><small>Locked before the race</small><b>{frozen.length}</b><span>{frozen.length ? "graded live calls" : "first one locks after the next qualifying"}</span></div>
       </div>
-      <YouVsUs races={data.races} color={colorOf(index, data.races[data.races.length - 1]?.year ?? 2026)} />
       <div className="scols">
         <div className="panel"><h2 className="sc-h">Race by race</h2><RaceList races={races} index={index} hidden={recent} withLaps={withLaps} byYear={year === "all"} /></div>
         <div className="panel side">

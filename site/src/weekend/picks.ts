@@ -1,43 +1,78 @@
-import type { CalendarEntry, ScoredRace } from "../data";
-
-/** a fan's podium call for one race, kept in this browser only */
-export type MyPick = { slug: string; race: string; mine: string[]; model: string[]; at: string };
-
-const KEY = "undercut.picks.v1";
-export const raceSlug = (c: { year: number; round: number }) => `${c.year}-${String(c.round).padStart(2, "0")}`;
-
-export function readPicks(): Record<string, MyPick> {
-  try { return JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {}; } catch { return {}; }
-}
-
-export function savePick(p: MyPick) {
-  try { localStorage.setItem(KEY, JSON.stringify({ ...readPicks(), [p.slug]: p })); } catch { /* private mode: the call just isn't kept */ }
-}
-
-/** picks lock at lights out; a race with no time yet locks at the start of race day */
-export const timed = (c: CalendarEntry) => (c.sessions.race?.length ?? 0) > 10;
-export function lockAt(c: CalendarEntry): number | null {
-  const r = c.sessions.race;
-  if (!r) return null;
-  return new Date(r.length <= 10 ? `${r}T00:00:00Z` : r).getTime();
-}
-
-export type Graded = { slug: string; race: string; year: number; round: number; mine: { driver: string; finish: number | null | undefined }[]; you: number; us: number };
-
 /**
- * Your calls against ours, race by race. Ours is the Scorecard's call for that race (locked or
- * backtest); a race the Scorecard hasn't graded yet is left out.
+ * Podium calls by the fan and their friends, kept on this device. A call is three driver codes, P1 to P3,
+ * made before lights out. A friend's call arrives as a link (#/scorecard/call/<race>/<name>/<A-B-C>), so a
+ * group chat can play a season-long league with no accounts.
  */
-export function grade(picks: Record<string, MyPick>, races: ScoredRace[]): Graded[] {
-  const out: Graded[] = [];
-  for (const r of races) {
-    const p = picks[r.slug];
-    if (!p || p.mine.length !== 3) continue;
-    const finish = new Map<string, number | null>([...r.picks, ...r.podium].map((x) => [x.driver, x.finish]));
-    const top3 = new Set(r.podium.filter((x) => x.finish != null && x.finish <= 3).map((x) => x.driver));
-    // undefined: finished off the podium, but the Scorecard does not say where
-    const mine = p.mine.map((d) => ({ driver: d, finish: finish.has(d) ? finish.get(d)! : undefined }));
-    out.push({ slug: r.slug, race: r.race, year: r.year, round: r.round, mine, you: p.mine.filter((d) => top3.has(d)).length, us: r.hits });
+export type Call = [string, string, string];
+export type RaceCalls = { mine?: Call; at?: string; friends: Record<string, Call> };
+type Store = Record<string, RaceCalls>;
+
+const KEY = "undercut.calls";
+const NAME_KEY = "undercut.name";
+
+function read(): Store {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    return v && typeof v === "object" ? v : {};
+  } catch {
+    return {};
   }
-  return out.sort((a, b) => b.year - a.year || b.round - a.round);
+}
+function write(s: Store) {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ }
+}
+
+export const allCalls = (): Store => read();
+export const callsFor = (race: string): RaceCalls => read()[race] ?? { friends: {} };
+
+export function saveMine(race: string, call: Call | null, at = new Date()): void {
+  const s = read();
+  const r = s[race] ?? { friends: {} };
+  if (call) { r.mine = call; r.at = at.toISOString(); } else { delete r.mine; delete r.at; }
+  s[race] = r;
+  write(s);
+}
+
+export function saveFriend(race: string, name: string, call: Call): void {
+  const s = read();
+  const r = s[race] ?? { friends: {} };
+  r.friends = { ...r.friends, [name]: call };
+  s[race] = r;
+  write(s);
+}
+
+export function removeFriend(name: string): void {
+  const s = read();
+  for (const r of Object.values(s)) delete r.friends?.[name];
+  write(s);
+}
+
+export const myName = (): string => { try { return localStorage.getItem(NAME_KEY) ?? ""; } catch { return ""; } };
+export const setMyName = (n: string) => { try { localStorage.setItem(NAME_KEY, n); } catch { /* private mode */ } };
+
+const CODE = /^[A-Z]{3}$/;
+/** a friend's name kept short and plain, so a link can't carry anything odd */
+export const cleanName = (n: string) => n.replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 20);
+
+export function callLink(race: string, name: string, call: Call): string {
+  const base = typeof location !== "undefined" ? `${location.origin}${location.pathname}` : "";
+  return `${base}#/scorecard/call/${race}/${encodeURIComponent(cleanName(name) || "A friend")}/${call.join("-")}`;
+}
+
+/** reads #/scorecard/call/<race>/<name>/<A-B-C>; null when it isn't a well-formed call */
+export function parseCallHash(hash: string): { race: string; name: string; call: Call } | null {
+  const m = hash.match(/^#\/scorecard\/call\/(\d{4}-\d{1,2})\/([^/]+)\/([A-Za-z]{3}-[A-Za-z]{3}-[A-Za-z]{3})$/);
+  if (!m) return null;
+  let name: string;
+  try { name = cleanName(decodeURIComponent(m[2])); } catch { return null; }
+  const call = m[3].toUpperCase().split("-") as Call;
+  if (!name || !call.every((c) => CODE.test(c)) || new Set(call).size !== 3) return null;
+  return { race: m[1], name, call };
+}
+
+/** 3 points for a driver in the right place, 1 for one on the podium in another place: 9 is a perfect call */
+export function scoreCall(call: Call, podium: string[]): { points: number; exact: number; on: number } {
+  let exact = 0, on = 0;
+  call.forEach((d, i) => { if (podium[i] === d) exact++; else if (podium.includes(d)) on++; });
+  return { points: 3 * exact + on, exact, on };
 }

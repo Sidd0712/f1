@@ -1,0 +1,26 @@
+.mp-open { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: #ffffff0d; font-weight: 600; font-size: 14px; cursor: pointer; transition: background-color .2s, border-color .2s; }
+.mp-open:hover { background: #ffffff1a; }
+.mp-open.set { border-color: color-mix(in srgb, var(--tc) 60%, transparent); background: color-mix(in srgb, var(--tc) 14%, transparent); }
+.mp-open i { width: 8px; height: 8px; border-radius: 50%; background: var(--tc); }
+.mp-open .mp-k { color: var(--dim); font-weight: 500; }
+.mp-plus { font-size: 18px; line-height: 1; color: var(--dim); }
+.mp-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: #000000a6; animation: fade .2s both; }
+.mp-sheet { width: min(760px, 100%); max-height: calc(100vh - 40px); overflow: auto; border-radius: 22px; background: #1c1c1ef2; -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: inset 0 1px 0 var(--hi), 0 30px 80px -20px #000; animation: rise .3s var(--ease) both; }
+.mp-head { padding: 22px 24px 8px; }
+.mp-head h2 { margin: 0; font-size: 22px; font-weight: 600; }
+.mp-head p { margin: 4px 0 0; color: var(--dim); font-size: 14px; }
+.mp-grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; padding: 12px 24px; }
+.mp-team { display: grid; align-content: start; gap: 4px; padding: 10px; border-radius: 14px; background: #ffffff08; box-shadow: inset 3px 0 0 var(--tc); }
+.mp-tn { font-size: 12px; color: var(--dim); padding: 0 6px 2px; }
+.mp-team button { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: none; text-align: left; font-weight: 600; font-size: 15px; cursor: pointer; transition: background-color .15s; }
+.mp-team button:hover { background: #ffffff12; }
+.mp-team button i { width: 8px; height: 8px; border-radius: 50%; background: var(--tc); opacity: .5; }
+.mp-team button[aria-pressed="true"] { background: var(--ink); color: #000; }
+.mp-team button[aria-pressed="true"] i { opacity: 1; }
+.mp-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 24px 20px; }
+.mp-foot button { min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0; font-weight: 600; font-size: 14px; cursor: pointer; }
+.mp-clear { background: #ffffff12; }
+.mp-done { background: var(--blue); color: #fff; }
+/* the fan's own car, wherever it's listed */
+.is-mine { position: relative; background: color-mix(in srgb, var(--tc, #fff) 11%, transparent) !important; box-shadow: inset 3px 0 0 var(--tc, #fff); }
+.is-mate { background: color-mix(in srgb, var(--tc, #fff) 5%, transparent) !important; }

@@ -105,3 +105,16 @@
   .latest b { font-size: 18px; }
   .latest .go { grid-column: 1 / -1; text-align: center; }
 }
+.rpace { margin-top: 16px; max-width: 760px; }
+.rpace ol { list-style: none; margin: 0; padding: 8px 14px; }
+.rpace li { display: grid; grid-template-columns: 20px 4px 44px minmax(0, 1fr) 84px 44px; align-items: center; gap: 10px; min-height: 30px; font-size: 14px; }
+.rpace .rk { color: var(--dim); text-align: right; font-weight: 600; }
+.rpace li > i { height: 14px; border-radius: 2px; }
+.rpace .rp-bar { height: 6px; border-radius: 3px; background: #ffffff10; overflow: hidden; }
+.rpace .rp-bar em { display: block; height: 100%; border-radius: 3px; opacity: .85; animation: grow-x .7s var(--ease) both; transform-origin: left; }
+.rpace .gp { color: var(--body); text-align: right; }
+.rpace .fin { text-align: right; font-weight: 600; }
+.rpace .fin.up { color: var(--green); }
+.rpace .fin.dn { color: var(--redtext); }
+.rpace-note { margin: 0; padding: 4px 14px 8px; color: var(--body); font-size: 14px; }
+.rpace-foot { margin: 0; padding: 0 14px 14px; color: var(--dim); font-size: 12px; }

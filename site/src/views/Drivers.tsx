@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { loadRatings, type Rating, type RatingRow, type Ratings, type SiteIndex } from "../data";
 import { Skeleton } from "../components/Skeleton";
 import "./drivers.css";
+import { Rivals } from "./Rivals";
+import { MinePicker } from "../components/MinePicker";
+import { mineKind, useMine } from "../mine";
 
 type Kind = "overall" | "quali" | "race";
 const KINDS: { k: Kind; label: string }[] = [{ k: "overall", label: "Overall" }, { k: "quali", label: "Qualifying" }, { k: "race", label: "Race pace" }];
@@ -70,12 +73,13 @@ function Row({ r, rank, kind, max, look, data, year }: { r: RatingRow; rank: num
   const [open, setOpen] = useState(false);
   const v = pick(r, kind)!;
   const team = look.team(r.code, r.team);
+  const mine = mineKind(useMine(), r.code, team);
   const mate = (kind === "race" ? r.race : r.quali)?.mate ?? r.quali?.mate ?? r.race?.mate;
   const mateKind = kind === "race" && r.race?.mate ? "race pace" : "qualifying";
   const id = `dr-${r.code}`;
   const lo = v.m - Z * v.sd, hi = v.m + Z * v.sd;
   return (
-    <li className={`dr${open ? " open" : ""}`}>
+    <li className={`dr${open ? " open" : ""}${mine === "driver" ? " is-mine" : mine === "team" ? " is-mate" : ""}`} style={{ ["--tc" as string]: look.color(r.code) }}>
       <button className="dr-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <span className="dr-rank">{rank}</span>
         <span className="dr-who">
@@ -113,6 +117,7 @@ export function DriversView({ data, index }: { data: Ratings; index: SiteIndex }
     <section className="drivers">
       <h1 className="ev">Drivers <span>Who is quickest once you take the car away</span></h1>
       <div className="dr-controls">
+        <MinePicker index={index} name={(c) => data.drivers[c]?.name ?? c} roster={(data.seasons[years[years.length - 1]] ?? []).flatMap((r) => (r.team ? [{ driver: r.code, team: r.team }] : []))} />
         <div className="dr-seg" role="group" aria-label="Measure">
           {KINDS.filter((x) => x.k === "overall" || data.kinds[x.k]).map((x) => (
             <button key={x.k} aria-pressed={kind === x.k} className={kind === x.k ? "on" : ""} onClick={() => setKind(x.k)}>{x.label}</button>
@@ -157,7 +162,7 @@ export function Drivers({ index }: { index: SiteIndex }) {
   const [data, setData] = useState<Ratings | null>(null);
   const [err, setErr] = useState(false);
   useEffect(() => { loadRatings().then(setData, () => setErr(true)); }, []);
-  if (err) return <section className="drivers"><h1 className="ev">Drivers</h1><p className="sub">Driver ratings appear after the next data export.</p></section>;
+  if (err) return <><section className="drivers"><h1 className="ev">Drivers</h1><p className="sub">Driver ratings appear after the next data export.</p></section><Rivals index={index} /></>;
   if (!data) return <Skeleton />;
-  return <DriversView data={data} index={index} />;
+  return <><DriversView data={data} index={index} /><Rivals index={index} /></>;
 }
