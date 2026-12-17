@@ -9,6 +9,7 @@ export const ROUTES = [
   { path: "weekend", label: "This weekend", short: "Weekend" },
   { path: "race", label: "Race", short: "Race" },
   { path: "season", label: "Season ahead", short: "Ahead" },
+  { path: "testing", label: "Testing", short: "Testing" },
   { path: "drivers", label: "Drivers", short: "Drivers" },
   { path: "replay", label: "Replay", short: "Replay" },
   { path: "lab", label: "Lab", short: "Lab" },
@@ -70,10 +71,11 @@ export function formatDay(iso: string) {
   return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-export function Shell({ asOf, live = false, ahead, backdrop, satellite = false, children }: { asOf?: string; live?: boolean; ahead?: number | null; backdrop?: string; satellite?: boolean; children: ReactNode }) {
+export function Shell({ asOf, live = false, ahead, backdrop, satellite = false, testing = false, children }: { asOf?: string; live?: boolean; ahead?: number | null; backdrop?: string; satellite?: boolean; testing?: boolean; children: ReactNode }) {
   const route = useRoute();
   // the Race tab shows only where the laptop's live server answers (home Wi-Fi); #/race still opens by direct link for alert setup
-  const routes = ROUTES.filter((r) => (r.path !== "race" || live) && r.path !== "preview");
+  // Testing is a tab around pre-season testing only; the rest of the year it's a link from the season page
+  const routes = ROUTES.filter((r) => (r.path !== "race" || live) && r.path !== "preview" && (r.path !== "testing" || testing || route === "testing"));
   const link = (r: (typeof ROUTES)[number], label: string, icon = false) => {
     const text = r.path === "season" && ahead ? String(ahead) : label;
     return (

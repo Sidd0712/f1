@@ -49,7 +49,8 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
   const year = aheadYear(cal, now);
   const fc = year && model ? forecaster(model, pace) : null;
   const calls = fc && year ? seasonCalls(fc, cal, year, index.weekendGrid, now) : [];
-  const odds = useChampionship(calls, index.standings);
+  const nextCall = calls.find((c) => c.basis !== "done") ?? calls[0];
+  const odds = useChampionship(calls, index.standings, fc && nextCall ? fc(nextCall.race).doubt : undefined);
   if (!year) return <section><p className="sub">No future races in our data yet. The next calendar shows up here once it's published.</p></section>;
   if (!model) return <Skeleton />;
   const testing = pace?.year === year ? pace.testing : null;
@@ -125,7 +126,7 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
           <div className="sh">
             <div>
               <h2 id="cars-h">Car performance</h2>
-              <p>{testing ? `Where each team stands: ${year - 1} form next to testing${weekend ? " and this weekend's practice" : ""}. Testing and practice gaps are % slower than the quickest team, half best lap and half long-run pace.` : `Where each team stands going in, on ${year - 1} form. Testing lap times join here from ${short(ph.kind === "before" ? ph.from : null) || "the first test"}, then practice from each race weekend.`}</p>
+              <p>{testing ? `Where each team stands: ${year - 1} form next to testing${weekend ? " and this weekend's practice" : ""}. Testing and practice gaps are % slower than the quickest team, half best lap and half long-run pace.` : `Where each team stands going in. Today that's ${year - 1} form only. Testing and practice lap times join once the cars run.`} <a href="#/testing">{testing ? "Testing in full" : `How testing works, and how ${year - 1}'s went`}</a></p>
             </div>
           </div>
           <div className={`panel cars${running ? "" : " pre"}`} role="table" aria-label="Car performance">
