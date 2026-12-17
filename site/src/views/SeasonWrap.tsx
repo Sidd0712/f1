@@ -112,9 +112,9 @@ export function SeasonWrap({ index }: { index: SiteIndex }) {
             </div>
             <div className="panel">
               <div className="ph"><h2>Every winner</h2><span className="meta">Tap a race to replay it</span></div>
-              <ol className="ribbon">
-                {sum.ribbon.map((r) => (
-                  <li key={r.slug}><a href={`#/replay/${r.slug}`} title={`${r.race}: ${r.winner}`} style={{ ["--tc" as string]: r.color }}><span className="num">R{r.round}</span><b>{r.winner}</b></a></li>
+              <ol className="ribbon" style={{ ["--rows" as string]: Math.ceil(sum.ribbon.length / 2) }}>
+                {sum.ribbon.map((r, i) => (
+                  <li key={r.slug} className={i === Math.ceil(sum.ribbon.length / 2) ? "col2" : undefined}><a href={`#/replay/${r.slug}`} aria-label={`${r.race}, won by ${r.winner}. Replay it`} style={{ ["--tc" as string]: r.color }}><span className="num">{r.round}</span><span className="rc">{r.race.replace(" Grand Prix", "")}</span><b>{r.winner}</b></a></li>
                 ))}
               </ol>
             </div>
