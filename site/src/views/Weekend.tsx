@@ -121,6 +121,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
               <h2 id="odds-h">Strategy and odds</h2>
               <p>What has worked here before, and who the model puts on the podium from this grid.</p>
             </div>
+            <a className="ghost" href={`#/preview/${next.year}-${next.round}`}>Race-week brief</a>
           </div>
           <div className="two">
             <Plans prof={prof} />

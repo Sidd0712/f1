@@ -68,10 +68,10 @@ export function SeasonBrowser({ index }: { index: SiteIndex }) {
         {races.filter((r) => r.year === year).sort((a, b) => b.round - a.round).map((r) => (
           <a key={r.slug} className="racecard" href={`#/replay/${r.slug}`}>
             <TrackOutline circuit={r.circuit} className="outline" />
-            <span className="rt">
-              <span className="rnd">R{r.round} · {formatDay(r.date)}{readWatched(r.slug) && <em className="seen">Watched</em>}</span>
-              <b>{r.race.replace(" Grand Prix", "")}</b>
-            </span>
+            {readWatched(r.slug) && <span className="seen">Watched</span>}
+            <span className="rnd">Round {r.round} · {formatDay(r.date)}</span>
+            <b>{r.race}</b>
+            <span className="cir">{r.circuit}</span>
           </a>
         ))}
       </div>
