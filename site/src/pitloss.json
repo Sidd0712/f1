@@ -1,0 +1,402 @@
+{
+ "default": 22.3,
+ "circuits": {
+  "Albert Park Circuit": {
+   "loss": 21.8,
+   "n": 77,
+   "years": [
+    2018,
+    2019,
+    2022,
+    2023,
+    2024,
+    2026
+   ]
+  },
+  "Bahrain International Circuit": {
+   "loss": 23.3,
+   "n": 249,
+   "years": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ]
+  },
+  "Shanghai International Circuit": {
+   "loss": 22.6,
+   "n": 87,
+   "years": [
+    2018,
+    2019,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Baku City Circuit": {
+   "loss": 21.6,
+   "n": 110,
+   "years": [
+    2018,
+    2019,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Circuit de Barcelona-Catalunya": {
+   "loss": 22.6,
+   "n": 260,
+   "years": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Circuit de Monaco": {
+   "loss": 20.7,
+   "n": 140,
+   "years": [
+    2018,
+    2019,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Circuit Gilles Villeneuve": {
+   "loss": 19.3,
+   "n": 141,
+   "years": [
+    2018,
+    2019,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Circuit Paul Ricard": {
+   "loss": 24.4,
+   "n": 60,
+   "years": [
+    2018,
+    2019,
+    2021,
+    2022
+   ]
+  },
+  "Red Bull Ring": {
+   "loss": 20.7,
+   "n": 243,
+   "years": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Silverstone Circuit": {
+   "loss": 20.4,
+   "n": 144,
+   "years": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Hockenheimring": {
+   "loss": 23.4,
+   "n": 33,
+   "years": [
+    2018,
+    2019
+   ]
+  },
+  "Hungaroring": {
+   "loss": 21.2,
+   "n": 226,
+   "years": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Circuit de Spa-Francorchamps": {
+   "loss": 19.0,
+   "n": 129,
+   "years": [
+    2018,
+    2019,
+    2020,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Autodromo Nazionale di Monza": {
+   "loss": 25.4,
+   "n": 122,
+   "years": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Marina Bay Street Circuit": {
+   "loss": 26.8,
+   "n": 95,
+   "years": [
+    2018,
+    2019,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Sochi Autodrom": {
+   "loss": 25.7,
+   "n": 68,
+   "years": [
+    2018,
+    2019,
+    2020,
+    2021
+   ]
+  },
+  "Suzuka Circuit": {
+   "loss": 22.7,
+   "n": 116,
+   "years": [
+    2018,
+    2019,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Circuit of the Americas": {
+   "loss": 21.0,
+   "n": 160,
+   "years": [
+    2018,
+    2019,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Autódromo Hermanos Rodríguez": {
+   "loss": 22.7,
+   "n": 142,
+   "years": [
+    2018,
+    2019,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Autódromo José Carlos Pace": {
+   "loss": 21.9,
+   "n": 161,
+   "years": [
+    2018,
+    2019,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Yas Marina Circuit": {
+   "loss": 22.3,
+   "n": 160,
+   "years": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ]
+  },
+  "Autodromo Internazionale del Mugello": {
+   "loss": 24.5,
+   "n": 11,
+   "years": [
+    2020
+   ]
+  },
+  "Nürburgring": {
+   "loss": 23.5,
+   "n": 19,
+   "years": [
+    2020
+   ]
+  },
+  "Autódromo Internacional do Algarve": {
+   "loss": 27.9,
+   "n": 42,
+   "years": [
+    2020,
+    2021
+   ]
+  },
+  "Autodromo Enzo e Dino Ferrari": {
+   "loss": 28.2,
+   "n": 65,
+   "years": [
+    2020,
+    2021,
+    2022,
+    2024,
+    2025
+   ]
+  },
+  "Istanbul Park": {
+   "loss": 20.6,
+   "n": 31,
+   "years": [
+    2020,
+    2021
+   ]
+  },
+  "Circuit Zandvoort": {
+   "loss": 21.6,
+   "n": 148,
+   "years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Losail International Circuit": {
+   "loss": 27.7,
+   "n": 74,
+   "years": [
+    2021,
+    2023,
+    2024,
+    2025
+   ]
+  },
+  "Jeddah Corniche Circuit": {
+   "loss": 20.7,
+   "n": 33,
+   "years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ]
+  },
+  "Miami International Autodrome": {
+   "loss": 19.9,
+   "n": 58,
+   "years": [
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Las Vegas Strip Circuit": {
+   "loss": 23.0,
+   "n": 54,
+   "years": [
+    2023,
+    2024,
+    2025
+   ]
+  },
+  "Madring": {
+   "loss": 26.2,
+   "n": 14,
+   "years": [
+    2026
+   ]
+  },
+  "Sepang International Circuit": {
+   "loss": 26.4,
+   "n": 21,
+   "years": [
+    2026
+   ]
+  }
+ },
+ "check": {
+  "green": {
+   "stops": 4700,
+   "exact": 0.544,
+   "within1": 0.786
+  },
+  "sc": {
+   "stops": 1661,
+   "exact": 0.833,
+   "within1": 0.942
+  }
+ }
+}

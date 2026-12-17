@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Term } from "../components/Term";
 import type { CalendarEntry, SiteIndex } from "../data";
 import type { Entry, PodiumModel, Pred } from "../model/podium";
 import { GridBuilder } from "../components/GridBuilder";
@@ -18,6 +19,7 @@ import { SeasonWrap } from "./SeasonWrap";
 import { fullCalendar } from "../season/calendar";
 import { forecaster, type Pace } from "../season/pace";
 import "./weekend.css";
+import { PodiumCall } from "../weekend/PodiumCall";
 import { placeName } from "../names";
 
 type Colors = Record<string, { color: string; accent: string }>;
@@ -119,6 +121,18 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
         <GridBuilder model={model} entries={entries} colors={colors} mobility={mobility} readOnly />
       </section>
 
+      <section className="band" aria-labelledby="call-h">
+        <div className="wrapx">
+          <div className="sh">
+            <div>
+              <h2 id="call-h">Your podium call</h2>
+              <p>Call the top three before lights out and we'll grade you against our call after the flag. Send it to friends and the Scorecard keeps a league.</p>
+            </div>
+          </div>
+          <PodiumCall race={`${next.year}-${next.round}`} raceName={next.race} preds={preds} colors={colors} name={(c) => model.displayName(c)} lockAt={next.sessions.race} now={now} />
+        </div>
+      </section>
+
       <section className="band" aria-labelledby="odds-h">
         <div className="wrapx">
           <div className="sh">
@@ -218,7 +232,7 @@ export function Circuit({ next, mobility, avg, prof }: { next: CalendarEntry; mo
         )}
         {conditionLines(prof).filter((c) => c.k === "Safety car" || c.k === "A pit stop costs").map((c) => (
           <div className="fact" key={c.k}>
-            <span className="k">{c.k}</span>
+            <span className="k"><Term id={c.k === "Safety car" ? "safety-car" : "pit-loss"}>{c.k}</Term></span>
             <b className="big">{c.v.replace(/ s$/, "")}<small>{c.v.endsWith(" s") ? "seconds" : "of races"}</small></b>
             <p>{c.note}</p>
           </div>

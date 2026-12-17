@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { loadScorecard, type Scorecard as Card, type ScoredRace, type SiteIndex } from "../data";
 import { Skeleton } from "../components/Skeleton";
 import "./scorecard.css";
+import { League } from "../weekend/League";
+import { readWatched } from "../weekend/state";
 
 const pct = (v: number) => (v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
 const DAY = 86400e3;
@@ -140,6 +142,7 @@ export function ScorecardView({ data, index, now = new Date() }: { data: Card; i
           </div>
         );
       })}
+      <League races={data.races} hidden={(r) => recent(r) && !readWatched(r.slug)} color={(y) => colorOf(index, y)} />
       <div className="chips" role="group" aria-label="Season">
         {(["all", ...years] as const).map((y) => (
           <button key={y} aria-pressed={year === y} className={year === y ? "on" : ""} onClick={() => setYear(y)}>{y === "all" ? "All seasons" : y}</button>

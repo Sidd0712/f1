@@ -17,3 +17,10 @@
 @media (prefers-reduced-motion: reduce) { .info-p { animation: none; } }
 .info-p.r { right: -8px; }
 .info-p.l { left: -8px; }
+.term { position: relative; display: inline; }
+.term-b { all: unset; cursor: help; border-bottom: 1px dotted currentColor; text-underline-offset: 3px; }
+.term-b:hover, .term-b[aria-expanded="true"] { border-bottom-style: solid; }
+.term-b:focus-visible { outline: 2px solid var(--ink, #fff); outline-offset: 2px; border-radius: 2px; }
+.term-p { position: fixed; z-index: 1000; }
+.term-p b { display: block; color: #fff; font-weight: 600; margin-bottom: 2px; }
+.term-p a { display: inline-block; margin-top: 6px; color: #fff; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }

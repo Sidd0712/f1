@@ -67,6 +67,16 @@ export type Ratings = {
 // built from qualifying gaps and race laps, so only the Drivers page loads it
 export const loadRatings = () => get<Ratings>("ratings.json");
 
+/** Pit duels (site_export/undercut.py): the car behind stopped first (undercut) or later (overcut); worked = it came out ahead. */
+export type Duel = { a: string; d: string; how: "undercut" | "overcut"; first: number; second: number; settled: number; before: number; after: number | null; worked: boolean; sc: boolean };
+export type Undercut = { races: Record<string, Duel[]>; circuits: Record<string, { undercut: [number, number]; overcut: [number, number]; years: number[] }> };
+export const loadUndercut = () => get<Undercut>("undercut.json");
+
+/** Head to head for every pair who raced each other (site_export/rivals.py), keyed "AAA-BBB" alphabetically. */
+export type Rivalry = { races: number; ahead: [number, number]; passes: [number, number]; last: [string, number | null, number | null, boolean, boolean][]; best: [[string, number] | null, [string, number] | null] };
+export type Rivals = { pairs: Record<string, Rivalry>; names: Record<string, string>; races: Record<string, [number, string, string | null]> };
+export const loadRivals = () => get<Rivals>("rivals.json");
+
 export type DebriefCall = { t: string; l: string; lap: number; p: number; y: number };
 export type TeammateCall = { a: string; b: string; p: number; quicker: string; gap: number };
 export type RatingStep = { calls: TeammateCall[]; moves: Record<string, [number, number]> };

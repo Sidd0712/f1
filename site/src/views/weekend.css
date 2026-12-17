@@ -122,6 +122,10 @@
 .conds > div + div { border-top: 1px solid var(--line); }
 .conds dt { color: var(--body); font-size: 14px; display: flex; align-items: center; }
 .conds dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.duelbars li { grid-template-columns: 80px 1fr 64px; }
+.duelbars b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.duelnote { margin: 0; padding: 0 14px 12px; color: var(--dim); font-size: 13px; }
+.duelnote b { color: var(--ink); font-weight: 600; }
 .wk .gate-debrief { display: inline-block; margin-top: 12px; color: var(--link); text-decoration: none; font-size: 14px; font-weight: 500; min-height: 32px; line-height: 32px; }
 .wk .gate-debrief:hover { text-decoration: underline; text-underline-offset: 3px; }
 .lastout { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 40px; color: var(--ink); text-decoration: none; }

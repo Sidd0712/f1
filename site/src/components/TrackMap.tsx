@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefO
 import tracks from "../tracks.json";
 import type { Car } from "../data";
 import trackmeta from "../trackmeta.json";
-import { isNight, labelled, lapTime, onOutline, pitShare, progress, raceClock, sampleAt, tileUrl, tilesFor, trackGeo, type PosChunk, type PosIndex, type TrackMeta } from "../replay/track";
+import { isNight, labelled, lapSeconds, lapTime, onOutline, pitShare, progress, raceClock, sampleAt, tileUrl, tilesFor, trackGeo, type PosChunk, type PosIndex, type TrackMeta } from "../replay/track";
 
 /** A car's place in the running order at this instant: seconds behind the leader, and whether it's in the pit lane. */
 export type LiveRow = { d: string; g: number; pit: boolean };
@@ -113,7 +113,7 @@ const ZOOM = 1.2;
  * angle, with a small glowing dot and a name per car. It flies in and draws the track on first show.
  * Races from 2023 use real car positions once a second; older ones run the cars round by their gap to the leader.
  */
-export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, playing = false, lapMs = 4000, clockRef, pitLaps, onOrder }: {
+export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, playing = false, lapMs = 4000, clockRef, pitLaps, onOrder, ghost, mine }: {
   circuit: string; cars: Car[]; next?: Car[]; colors: Record<string, string>; lap: number;
   /** leader lap-end times, real or synthetic */
   times: number[];
@@ -125,6 +125,10 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
   pitLaps?: Record<string, number[]>;
   /** told the running order as it changes during the lap, so the board never disagrees with the map */
   onOrder?: (rows: LiveRow[]) => void;
+  /** a hollow dot where this driver would rejoin after a stop, `lead` seconds behind the leader */
+  ghost?: { d: string; lead: number } | null;
+  /** the fan's own driver: always named, drawn on top */
+  mine?: string;
 }) {
   const d = (tracks as Record<string, string>)[circuit];
   const tm: TrackMeta = (trackmeta as Record<string, TrackMeta>)[circuit] ?? { dir: 1, sf: 0 };
@@ -221,8 +225,16 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
     const pit = share != null && !!pitLaps?.[c.d]?.includes(Math.round(x) + 1);
     live.push({ d: c.d, g, pit });
     const pt = s == null ? null : pit ? onPit(share!) ?? point(s) : point(s);
-    return pt ? [{ c, x: pt.x, y: pt.y, pit }] : [];
+    return pt ? [{ c, x: pt.x, y: pt.y, pit, s, g }] : [];
   });
+  // the rejoin point sits that many seconds of lap behind the car it comes out behind, wherever that car really is
+  const ghostAt = (() => {
+    if (!ghost) return null;
+    const ahead = placed.filter((p) => p.c.d !== ghost.d && p.g <= ghost.lead && p.s != null).sort((a, b) => b.g - a.g)[0];
+    const lapLen = lapSeconds(times, lap) || 90;
+    const s = ahead ? ((((ahead.s! - tm.dir * (ghost.lead - ahead.g) / lapLen) % 1) + 1) % 1) : onOutline(tm, progress(tau, times, lap, ghost.lead, null).x);
+    return point(s);
+  })();
   liveRef.current = live;
   const named = labelled(placed.map((p) => ({ d: p.c.d, x: p.x, y: p.y })), 30 * u, 13 * u);
   const sf0 = point(tm.sf), sf1 = point((tm.sf + 0.004) % 1);
@@ -272,14 +284,20 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
               <rect x={-0.6 * u * 2} y={-9 * u} width={2.4 * u} height={18 * u} />
             </g>
           )}
+          {ghostAt && ghost && (
+            <g className="tm-ghost" transform={`translate(${ghostAt.x} ${ghostAt.y})`} style={{ ["--tc" as string]: colors[ghost.d] ?? "#888" }}>
+              <circle r={R * 2.3} strokeWidth={1.8 * u} strokeDasharray={`${2.4 * u} ${1.6 * u}`} />
+              <text x={R * 2.3 + 4 * u} y={3.6 * u} fontSize={11.5 * u} strokeWidth={3 * u}>{ghost.d} out here</text>
+            </g>
+          )}
           <g className="tm-cars">
-            {[...placed].reverse().map(({ c, x, y, pit }) => {
+            {[...placed].reverse().sort((a, b) => Number(a.c.d === mine) - Number(b.c.d === mine)).map(({ c, x, y, pit }) => {
               const lead = c.pos === 1;
               return (
-                <g key={c.d} className={`tm-car${lead ? " lead" : ""}${pit ? " pit" : ""}`} transform={`translate(${x} ${y})`} style={{ ["--tc" as string]: colors[c.d] ?? "#888", ["--i" as string]: c.pos }}>
+                <g key={c.d} className={`tm-car${lead ? " lead" : ""}${pit ? " pit" : ""}${c.d === mine ? " mine" : ""}`} transform={`translate(${x} ${y})`} style={{ ["--tc" as string]: colors[c.d] ?? "#888", ["--i" as string]: c.pos }}>
                   <circle className="halo" r={R * 4.2} fill={`url(#h${uid}${c.d})`} />
-                  <circle className="dot" r={R} strokeWidth={0.9 * u} />
-                  {(named.has(c.d) || pit) && <text x={R + 4 * u} y={3.6 * u} fontSize={11.5 * u} strokeWidth={3 * u}>{c.d}{pit && <tspan className="pit-tag" dx={3 * u}>PIT</tspan>}</text>}
+                  <circle className="dot" r={c.d === mine ? R * 1.35 : R} strokeWidth={0.9 * u} />
+                  {(named.has(c.d) || pit || c.d === mine) && <text x={R + 4 * u} y={3.6 * u} fontSize={11.5 * u} strokeWidth={3 * u}>{c.d}{pit && <tspan className="pit-tag" dx={3 * u}>PIT</tspan>}</text>}
                 </g>
               );
             })}
