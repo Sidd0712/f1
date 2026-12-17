@@ -6,7 +6,7 @@ For each pair with at least MIN_RACES races together:
   races     races both started
   ahead     [a, b] times each finished ahead of the other (a retirement counts as behind; both out counts for nobody)
   passes    [a, b] on-track passes on each other: ahead at the end of a lap after being behind at the end of the
-            one before, neither stopping on either lap, no safety car (as in watch.py)
+            one before, neither stopping on either lap, no safety car
   last      the latest meetings, newest first: [slug, finish a, finish b]
   best      the race where each finished furthest ahead of the other: [slug, places] per driver
 Pairs are keyed "AAA-BBB" in alphabetical order. Codes repeat across eras only for the same driver here.

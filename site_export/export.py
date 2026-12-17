@@ -501,13 +501,6 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
             files += 1
         files += 2
         n += 1
-    # how watchable each race was, for the Replay list; read back from the laps just written, never the result
-    try:
-        from site_export import watch
-
-        watch.write(out)
-    except Exception as e:  # never let it stop the export
-        print("watch ratings failed:", repr(e))
     # pit duels (undercut and overcut) per race and per circuit, from the same laps
     try:
         from site_export import undercut

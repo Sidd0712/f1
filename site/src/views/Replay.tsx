@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Term } from "../components/Term";
-import { loadLaps, loadMeta, loadResult, loadUndercut, loadWatch, type Duel, type LapState, type RaceMeta, type RaceResult, type SiteIndex, type WatchRating } from "../data";
-import { WatchScore } from "../components/WatchScore";
-import { watchWhy, watchWord } from "../replay/watch";
+import { loadLaps, loadMeta, loadResult, loadUndercut, type Duel, type LapState, type RaceMeta, type RaceResult, type SiteIndex } from "../data";
 import { clockReducer, raceChangers, type Laps } from "../replay/logic";
 import { Board, ChangerStrip } from "./Board";
 import { RacePace } from "./RacePace";
@@ -49,12 +47,10 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
   const [liveRows, setLiveRows] = useState<LiveRow[] | null>(null);
   const [ghost, setGhost] = useState<{ d: string; lead: number } | null>(null);
 
-  const [watch, setWatch] = useState<WatchRating | null>(null);
   const [duels, setDuels] = useState<Duel[] | null>(null);
   const mine = useMine();
   useEffect(() => {
     loadMeta(slug).then(setMeta, (e: Error) => setError(e.message));
-    loadWatch().then((w) => setWatch(w[slug] ?? null), () => setWatch(null));
     loadUndercut().then((u) => setDuels(u.races[slug] ?? []), () => setDuels(null));
   }, [slug]);
 
@@ -148,9 +144,6 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
           <a className="back" href="#/replay">All races</a>
           <h1>{entry ? placeName(entry.location) : meta.circuit}</h1>
           <p>{meta.race} · {meta.year}</p>
-          {watch && state.lap === 0 && (
-            <div className="rp-watch"><WatchScore w={watch} size={40} /><span><b>{watchWord(watch.score)}</b>{watchWhy(watch) && <small>{watchWhy(watch)}</small>}</span></div>
-          )}
           {prior && state.lap === 0 && (
             <div className="rp-prior glass">
               <span className="k">Our podium read before the race</span>

@@ -35,7 +35,6 @@ export const TERMS: Term[] = [
   // site
   { id: "pass-chance", term: "Pass chance", group: "On this site", short: "Our chance that the car behind gets past in the next five laps, from thousands of real battles at the same gap and tyre difference." },
   { id: "podium-chance", term: "Podium chance", group: "On this site", short: "Our chance a driver finishes in the top three, worked out before the race. A 30% chance should come true about 3 times in 10; How we know checks that." },
-  { id: "watch-score", term: "Worth watching", group: "On this site", short: "A 1 to 10 score for how good a race is to rewatch, from passing, how long the win was in play, and safety cars. It never shows who won." },
   { id: "head-to-head", term: "Head to head", group: "On this site", short: "Two drivers compared across every race they both started: who finished ahead and who passed whom on track." },
 ];
 

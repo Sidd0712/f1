@@ -67,10 +67,6 @@ export type Ratings = {
 // built from qualifying gaps and race laps, so only the Drivers page loads it
 export const loadRatings = () => get<Ratings>("ratings.json");
 
-/** How watchable each race was (site_export/watch.py): parts ranked 0..1 against every race, score out of 10. No result in it. */
-export type WatchRating = { score: number; passing: number; fight: number; chaos: number; passes: number; periods: number };
-export const loadWatch = () => get<{ races: Record<string, WatchRating> }>("watch.json").then((w) => w.races);
-
 /** Pit duels (site_export/undercut.py): the car behind stopped first (undercut) or later (overcut); worked = it came out ahead. */
 export type Duel = { a: string; d: string; how: "undercut" | "overcut"; first: number; second: number; settled: number; before: number; after: number | null; worked: boolean; sc: boolean };
 export type Undercut = { races: Record<string, Duel[]>; circuits: Record<string, { undercut: [number, number]; overcut: [number, number]; years: number[] }> };
