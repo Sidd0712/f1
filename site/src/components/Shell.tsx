@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Backdrop } from "./Hero";
 import { Logo } from "./Logo";
+import { TabIcon } from "./TabIcon";
 import "./shell.css";
 
 export const ROUTES = [
@@ -75,10 +76,10 @@ export function Shell({ asOf, live = false, ahead, backdrop, satellite = false, 
   // the Race tab shows only where the laptop's live server answers (home Wi-Fi); #/race still opens by direct link for alert setup
   // Testing is a tab around pre-season testing only; the rest of the year it's a link from the season page
   const routes = ROUTES.filter((r) => (r.path !== "race" || live) && r.path !== "preview" && (r.path !== "testing" || testing || route === "testing"));
-  const link = (r: (typeof ROUTES)[number], label: string) => {
+  const link = (r: (typeof ROUTES)[number], label: string, icon = false) => {
     const text = r.path === "season" && ahead ? String(ahead) : label;
     return (
-    <a key={r.path} href={`#/${r.path}`} aria-current={route === r.path ? "page" : undefined} className={route === r.path ? "on" : ""}>{text}</a>
+    <a key={r.path} href={`#/${r.path}`} aria-current={route === r.path ? "page" : undefined} className={route === r.path ? "on" : ""}>{icon && <TabIcon route={r.path} />}{icon ? <span>{text}</span> : text}</a>
     );
   };
   useScrollDim();
@@ -92,7 +93,7 @@ export function Shell({ asOf, live = false, ahead, backdrop, satellite = false, 
         {asOf && <div className="asof">Data as of <b>{formatDay(asOf)}</b></div>}
       </header>
       <main className={flush ? "page flush" : "page"}>{children}</main>
-      <nav className="bottom" aria-label="Main">{routes.map((r) => link(r, r.short))}</nav>
+      <nav className="bottom" aria-label="Main">{routes.map((r) => link(r, r.short, true))}</nav>
     </div>
   );
 }

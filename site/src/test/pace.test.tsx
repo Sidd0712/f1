@@ -65,7 +65,7 @@ test("season page shows testing gaps and medium-low confidence once testing is i
   const table = screen.getByRole("table", { name: "Car performance" });
   const row = within(table).getByText(slowest).closest("[role=row]") as HTMLElement;
   expect(within(row).getByText("+0.00%")).toBeInTheDocument();
-  expect(within(screen.getAllByTestId("race-card")[0]).getByText(/Medium-low/)).toBeInTheDocument();
+  expect(screen.getByText(/every call is medium-low for now/)).toBeInTheDocument();
 });
 
 test("before testing nothing changes", () => {

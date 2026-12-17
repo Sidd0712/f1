@@ -74,6 +74,7 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
 }) {
   const [tab, setTab] = useState<"b" | "m" | "s" | "p">("b");
   const colors = Object.fromEntries(meta.drivers.map((d) => [d.code, d.color]));
+  const surname = Object.fromEntries(meta.drivers.map((d) => [d.code, d.name?.split(" ").pop() ?? ""]));
   const mine = useMine();
   const teamOf = Object.fromEntries(meta.drivers.map((d) => [d.code, d.team]));
   const cur = laps[lap];
@@ -95,7 +96,7 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
     const lv = live.get(c.d);
     const rank = String(c.pos ?? "");
     return {
-      pos: c.pos, code: c.d, color: colors[c.d] ?? "#888", dim: c.out, mine: mineKind(mine, c.d, teamOf[c.d]),
+      pos: c.pos, code: c.d, name: surname[c.d], color: colors[c.d] ?? "#888", dim: c.out, mine: mineKind(mine, c.d, teamOf[c.d]),
       cells: {
         gap: c.out ? "Out" : c.pos === 1 ? "Leader" : c.gap != null ? `+${c.gap.toFixed(1)}` : "",
         tyre: <Tyre cmp={c.cmp} age={c.age} />,

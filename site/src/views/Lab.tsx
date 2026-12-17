@@ -7,6 +7,7 @@ import "./gridlab.css";
 
 import { Info } from "../components/Info";
 import { TyreWear } from "../components/TyreWear";
+import { UndercutCalc } from "./UndercutCalc";
 import { THIN, conditionLines, tyreLines, isThin, normalizeProfile, racesWord, sampleSize, type Plan, type Profile } from "../strategy";
 import { placeName } from "../names";
 export type { Profile } from "../strategy";
@@ -30,7 +31,7 @@ function PlanRow({ pl, of }: { pl: Plan; of: string }) {
       <div className="stints" aria-hidden="true">
         {pl.stints.map((len, i) => <i key={i} style={{ flex: len, background: COLOR[pl.seq.split("-")[i]] ?? "var(--dim)" }}>{Math.round(len)}</i>)}
       </div>
-      <p className="dimtxt">Typical stints: {pl.stints.map((l) => `${Math.round(l)} laps`).join(", then ")}.</p>
+      <p className="dimtxt">Typical stints: {pl.stints.map((l) => `${Math.round(l)} lap${Math.round(l) === 1 ? "" : "s"}`).join(", then ")}.</p>
     </div>
   );
 }
@@ -52,10 +53,12 @@ function Duels({ circuit }: { circuit: string }) {
   );
 }
 
-export function Lab({ data, initial, locations }: { data: Record<string, Profile>; initial?: { circuit: string; location: string; circuitId?: string | null }; locations: Record<string, string> }) {
+export function Lab({ data, initial, locations, onCircuit }: { data: Record<string, Profile>; initial?: { circuit: string; location: string; circuitId?: string | null }; locations: Record<string, string>; onCircuit?: (circuit: string) => void }) {
   const names = Object.keys(data).sort((a, b) => a.localeCompare(b));
   const start = initial ? findProfile(data, initial, locations) : undefined;
   const [circ, setCirc] = useState(start ?? names[0]);
+  // the page sits on the circuit being read, not on whichever track the season is at
+  useEffect(() => { onCircuit?.(circ); }, [circ, onCircuit]);
   const p = data[circ] ? normalizeProfile(data[circ]) : undefined;
   const place = locations[circ] ? placeName(locations[circ]) : circ;
   const n = p ? sampleSize(p) : 0;
@@ -63,8 +66,7 @@ export function Lab({ data, initial, locations }: { data: Record<string, Profile
   return (
     <section>
       <LabTabs on="strategy" />
-      <h1 className="ev">Strategy Lab <span>What actually worked, circuit by circuit</span></h1>
-      <p className="sub">The strategies top-10 finishers used, from past races at each circuit. A guide to what usually works, not a prediction.</p>
+      <h1 className="ev">Strategy Lab <span>The plans top-10 finishers used at each circuit. A guide to what usually works, not a prediction.</span></h1>
       {initial && !start && <p className="sub" role="status">No past races at {initial.circuit} yet, so here's another circuit to explore.</p>}
       <label className="field labpick">Circuit
         <select aria-label="Circuit" autoComplete="off" value={circ} onChange={(e) => setCirc(e.target.value)}>
@@ -121,6 +123,7 @@ export function Lab({ data, initial, locations }: { data: Record<string, Profile
               <TrackOutline circuit={circ} className="outline" />
             </div>
           </div>
+          {p.tyres && Object.keys(p.tyres.compounds).length > 0 && <UndercutCalc key={circ} t={p.tyres} place={place} />}
         </>
       )}
     </section>

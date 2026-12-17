@@ -4,7 +4,7 @@ import "./tower.css";
 import "./mine.css";
 
 export type Column = { key: string; label: string; align?: "left" | "right"; hideSm?: boolean };
-export type TowerRow = { pos: number | null; code: string; color: string; cells: Record<string, ReactNode>; dim?: boolean; hot?: boolean; mine?: "driver" | "team" | null };
+export type TowerRow = { pos: number | null; code: string; color: string; cells: Record<string, ReactNode>; name?: string; dim?: boolean; hot?: boolean; mine?: "driver" | "team" | null };
 
 const SPRING = { type: "spring", stiffness: 420, damping: 38, mass: 0.8 } as const;
 
@@ -36,7 +36,7 @@ export function Tower({ columns, rows, label }: { columns: Column[]; rows: Tower
             <motion.tr layout="position" transition={SPRING} key={r.code} className={`${r.dim ? "out" : ""} ${r.hot ? "hot" : ""} ${r.mine === "driver" ? "is-mine" : r.mine === "team" ? "is-mate" : ""}`} style={{ ["--tc" as string]: r.color }}>
               <td className="p">{r.pos ?? "–"}</td>
               <td className="s"><i data-testid={`stripe-${r.code}`} style={{ background: r.color, color: r.color }} /></td>
-              <td className="c">{g > 0 && <i className="gain" key={g} aria-hidden="true" />}{r.code}</td>
+              <td className="c">{g > 0 && <i className="gain" key={g} aria-hidden="true" />}{r.code}{r.name && <small className="nm">{r.name}</small>}</td>
               {columns.map((c) => (
                 <td key={c.key} className={`${c.align === "right" ? "r" : ""} ${c.hideSm ? "hide-sm" : ""}`}>{r.cells[c.key]}</td>
               ))}

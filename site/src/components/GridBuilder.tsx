@@ -1,3 +1,4 @@
+import { shortTeam } from "../names";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
@@ -16,7 +17,6 @@ const fx = (i: number) => 172 - 8 * i;
 const fy = (i: number) => (i % 2 ? -4 : 4);
 const SLOT_W = 15.2, SLOT_H = 4.4; // button covers the chip and the car
 const slotStyle = (i: number) => ({ left: `${((fx(i) + 0.6 - SLOT_W + 6) / W) * 100}%`, top: `${((22 - fy(i) - SLOT_H / 2) / H) * 100}%` });
-const shortTeam = (t: string) => t.replace(/ Racing$/, "").replace(/ F1 Team$/, "");
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const pts = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v) < 1 ? Math.abs(v).toFixed(1) : Math.round(Math.abs(v))}`;
 

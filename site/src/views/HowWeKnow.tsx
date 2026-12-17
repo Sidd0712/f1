@@ -47,7 +47,7 @@ export function HowWeKnow({ data }: { data: HowData }) {
         {ours.n > 0 && (
           <div className="panel claim">
             <h2>Podium chances before the race</h2>
-            <p>Across {ours.n} races since {Math.min(...ours.years)}, our pre-race podium chances landed closer to what happened than the grid slot alone (lower error: {ours.brier.toFixed(4)} against {slot.brier.toFixed(4)}).</p>
+            <p>Across {ours.n} races since {Math.min(...ours.years)}, our pre-race podium chances landed closer to what happened than the grid slot alone, with {Math.round((1 - ours.brier / slot.brier) * 100)}% less error.</p>
             <Dumbbell
               rows={data.podium.filter((r) => r.Model === "model" && r.Year > 0).sort((a, b) => a.Year - b.Year).map((r) => ({ label: String(r.Year), ours: r.brier, base: data.podium.find((x) => x.Model === "slot" && x.Year === r.Year)?.brier ?? null }))}
               min={blo} max={bhi} ticks={Array.from({ length: Math.round((bhi - blo) * 100) + 1 }, (_, i) => blo + i / 100)} fmt={(v) => v.toFixed(2)} tip={(v) => v.toFixed(4)}
@@ -82,7 +82,7 @@ export function HowWeKnow({ data }: { data: HowData }) {
         )}
         <div className="panel claim">
           <h2>Strategy Lab</h2>
-          <p>Built on 2018–23 cars and not retrained since, so treat it as indicative. Its stint lengths use an even split, because the model we tried did no better.</p>
+          <p>Trained on 2018–23 cars, so read it as a guide. Stints are split evenly: the model we tried did no better.</p>
         </div>
       </div>
     </section>

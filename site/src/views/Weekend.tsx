@@ -291,7 +291,7 @@ export function Podium({ preds, colors }: { preds: Pred[]; colors: Colors }) {
           </li>
         ))}
       </ul>
-      <p className="podnote">Not track-specific yet: these odds come from the grid and each team's and driver's recent form, the same at every circuit. Only how much overtaking a track allows changes them.</p>
+      <p className="podnote">From the grid and recent form. The track only counts through how hard it is to overtake.</p>
     </div>
   );
 }

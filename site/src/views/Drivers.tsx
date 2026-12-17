@@ -146,8 +146,8 @@ export function DriversView({ data, index }: { data: Ratings; index: SiteIndex }
               <h3>Does it hold up?</h3>
               <p>Rated on earlier seasons only, then asked who wins each teammate battle in {q?.years[0]}–{q?.years[q.years.length - 1]}:</p>
               <dl className="dr-check">
-                {q?.rate != null && <div><dt>Qualifying</dt><dd>{Math.round(q.rate * 100)}%</dd><small>{q.right} of {q.called} called right</small></div>}
-                {rc?.rate != null && <div><dt>Race pace</dt><dd>{Math.round(rc.rate * 100)}%</dd><small>{rc.right} of {rc.called} called right</small></div>}
+                {q?.rate != null && <div><dt>Qualifying</dt><dd>{Math.round(q.rate * 100)}%<small>{q.right} of {q.called} called right</small></dd></div>}
+                {rc?.rate != null && <div><dt>Race pace</dt><dd>{Math.round(rc.rate * 100)}%<small>{rc.right} of {rc.called} called right</small></dd></div>}
               </dl>
               <p className="dr-fine">A coin toss gets 50%. Race laps carry more noise than qualifying, from traffic and strategy.</p>
             </>
