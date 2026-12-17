@@ -66,7 +66,7 @@ test("seeking past what you've seen asks first", async () => {
 
 test("season browser never shows winners", () => {
   render(<SeasonBrowser index={index} />);
-  expect(screen.getByText("Test Grand Prix")).toBeInTheDocument();
+  expect(screen.getAllByText("Test Grand Prix").length).toBeGreaterThan(0);
   expect(document.body.textContent?.toLowerCase()).not.toMatch(/winner|won |podium/);
 });
 

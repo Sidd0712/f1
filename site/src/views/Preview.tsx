@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { SiteIndex } from "../data";
 import type { PodiumModel } from "../model/podium";
-import type { Profile } from "../strategy";
 import type { Pace } from "../season/pace";
 import { Hero } from "../components/Hero";
 import { Skeleton } from "../components/Skeleton";
@@ -31,9 +30,9 @@ function out(b: Brief) {
   return `${b.days} days to go`;
 }
 
-export function Preview({ index, model, pace = null, strat = null, now = new Date(), slug }: { index: SiteIndex; model: PodiumModel | null; pace?: Pace | null; strat?: Record<string, Profile> | null; now?: Date; slug?: string }) {
+export function Preview({ index, model, pace = null, now = new Date(), slug }: { index: SiteIndex; model: PodiumModel | null; pace?: Pace | null; now?: Date; slug?: string }) {
   if (!model) return <Skeleton />;
-  const b = buildBrief({ index, model, pace, strat, now, slug });
+  const b = buildBrief({ index, model, pace, now, slug });
   if (!b) return <section><p className="sub wrapx">No race coming up in our data yet. The brief shows up here once the next calendar is out.</p></section>;
   const colors = driverColors(index);
   const isNext = nextRace(fullCalendar(index.calendar), now)?.round === b.race.round && nextRace(fullCalendar(index.calendar), now)?.year === b.race.year;
@@ -76,16 +75,6 @@ export function Preview({ index, model, pace = null, strat = null, now = new Dat
           {isNext ? <a href="#/weekend">Every driver, the grid and strategy</a> : <a href={`#/lab/grid/${b.race.year}-${b.race.round}`}>Build your own grid for this race</a>}
         </p>
 
-        {b.watch.length > 0 && (
-          <>
-            <h2>Worth watching</h2>
-            <ul className="br-watch">
-              {b.watch.map((w) => (
-                <li key={w.head}><b>{w.head}</b><p>{w.text}</p></li>
-              ))}
-            </ul>
-          </>
-        )}
 
         <Title index={index} model={model} pace={pace} now={now} year={b.race.year} colors={colors} />
       </article>
