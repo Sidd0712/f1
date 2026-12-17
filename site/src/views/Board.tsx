@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Term } from "../components/Term";
 import type { Car, RaceMeta, SiteIndex } from "../data";
 import { battlesAt, moments, stopsUpTo, type BattleView, type Changer, type Laps } from "../replay/logic";
 import { Tower } from "../components/Tower";
@@ -124,7 +125,7 @@ export function Board({ meta, laps, lap, last, index, changers, controls, notice
       <div className="panel">
         {controls}
         {notices}
-        {cur?.sc && <div className="sc">Safety car</div>}
+        {cur?.sc && <div className="sc"><Term id="safety-car">Safety car</Term></div>}
         {lap > 0 && !cur ? <p className="empty">Loading lap {lap}…</p> : <Tower columns={columns} rows={rows} label="Timing" />}
       </div>
       <div className="panel side">

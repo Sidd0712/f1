@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Term } from "../components/Term";
 import type { CalendarEntry, SiteIndex } from "../data";
 import type { Entry, PodiumModel, Pred } from "../model/podium";
 import { GridBuilder } from "../components/GridBuilder";
@@ -223,7 +224,7 @@ export function Circuit({ next, mobility, avg, prof }: { next: CalendarEntry; mo
         )}
         {conditionLines(prof).filter((c) => c.k === "Safety car" || c.k === "A pit stop costs").map((c) => (
           <div className="fact" key={c.k}>
-            <span className="k">{c.k}</span>
+            <span className="k"><Term id={c.k === "Safety car" ? "safety-car" : "pit-loss"}>{c.k}</Term></span>
             <b className="big">{c.v.replace(/ s$/, "")}<small>{c.v.endsWith(" s") ? "seconds" : "of races"}</small></b>
             <p>{c.note}</p>
           </div>

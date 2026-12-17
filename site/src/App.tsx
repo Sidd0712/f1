@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Shell, useHash, useRoute } from "./components/Shell";
 import { loadHowWeKnow, loadStrategy, loadIndex, loadPodium, loadPace, type SiteIndex } from "./data";
 import { HowWeKnow, type HowData } from "./views/HowWeKnow";
+import { Glossary, GlossaryLink } from "./views/Glossary";
 import { Footer } from "./components/Footer";
 import { Skeleton } from "./components/Skeleton";
 import { PodiumModel } from "./model/podium";
@@ -50,7 +51,8 @@ export function App({ now = new Date() }: { now?: Date }) {
       {!index && !error && <Skeleton />}
       {index && route === "weekend" && <Weekend index={index} model={model} now={now} strat={strat} pace={pace} />}
       {index && route === "replay" && (slug ? <Replay key={slug} slug={slug} index={index} /> : <SeasonBrowser index={index} />)}
-      {index && route === "about" && (how ? <HowWeKnow data={how} /> : <Skeleton />)}
+      {index && route === "about" && hash.split("/")[2] === "words" && <Glossary focus={hash.split("/")[3]} />}
+      {index && route === "about" && hash.split("/")[2] !== "words" && (how ? <><HowWeKnow data={how} /><GlossaryLink /></> : <Skeleton />)}
       {index && route === "race" && <Race index={index} />}
       {index && route === "season" && <Season index={index} model={model} now={now} strat={strat} pace={pace} />}
       {index && route === "lab" && labPage === "grid" && <GridLab index={index} model={model} now={now} strat={strat} pick={hash.split("/")[3]} shared={hash.split("/")[4]} pace={pace} />}

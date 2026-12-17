@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Term } from "../components/Term";
 import type { Car } from "../data";
 import { pitLoss, rejoin, rejoinCheck, type Rejoin } from "../replay/pitnow";
 import "./pitnow.css";
@@ -90,7 +91,7 @@ export function PitNow({ cars, circuit, lap, last, sc, colors, onGhost, mine }: 
           </p>
           {r.passedBy.length > 0 && <p className="pn-line dim">{r.passedBy.length === 1 ? `${r.passedBy[0]} goes by` : `${r.passedBy.slice(0, -1).join(", ")} and ${r.passedBy[r.passedBy.length - 1]} go by`} while {r.driver} is in the lane.</p>}
           <dl className="pn-facts">
-            <div><dt>Time in the pits</dt><dd className="num">{s1(r.loss)}{sc && <small> under the safety car</small>}</dd></div>
+            <div><dt><Term id="pit-loss">Time in the pits</Term></dt><dd className="num">{s1(r.loss)}{sc && <small> under the safety car</small>}</dd></div>
             <div><dt>A slow or quick stop</dt><dd className="num">{r.range[0] === r.range[1] ? `Still P${r.range[0]}` : `P${r.range[0]} to P${r.range[1]}`}</dd></div>
           </dl>
           <p className="pn-note">

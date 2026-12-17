@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { Term } from "../components/Term";
 import { loadLaps, loadMeta, loadResult, loadUndercut, loadWatch, type Duel, type LapState, type RaceMeta, type RaceResult, type SiteIndex, type WatchRating } from "../data";
 import { WatchScore } from "../components/WatchScore";
 import { watchWhy, watchWord } from "../replay/watch";
@@ -159,7 +160,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
         </header>
 
         <aside className="rp-order glass ov" aria-label="Running order" style={{ ["--d" as string]: "1.7s" }}>
-          <div className="rp-order-h"><span>Lap <b className="num">{state.lap}</b><small className="num">/{last}</small></span>{laps[state.lap]?.sc && <em>Safety car</em>}</div>
+          <div className="rp-order-h"><span>Lap <b className="num">{state.lap}</b><small className="num">/{last}</small></span>{laps[state.lap]?.sc && <em><Term id="safety-car">Safety car</Term></em>}</div>
           <ol>
             {order.map((c) => (
               <li key={c.d} className={{ driver: "is-mine", team: "is-mate", none: "" }[mineKind(mine, c.d, teamOf[c.d]) ?? "none"]} style={{ ["--tc" as string]: colors[c.d] ?? "#888" }}>
