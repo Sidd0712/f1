@@ -12,6 +12,7 @@ import { Race } from "./views/Race";
 import { Lab, type Profile } from "./views/Lab";
 import { Scorecard } from "./views/Scorecard";
 import { Drivers } from "./views/Drivers";
+import { Preview } from "./views/Preview";
 import { nextRace } from "./data";
 import { useLiveHere } from "./live";
 import { heroCircuit } from "./weekend/state";
@@ -57,6 +58,7 @@ export function App({ now = new Date() }: { now?: Date }) {
       {index && route === "lab" && labPage !== "grid" && (strat ? <Lab data={strat} initial={nextRace(fullCalendar(index.calendar), now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} /> : <Skeleton />)}
       {index && route === "scorecard" && <Scorecard index={index} now={now} />}
       {index && route === "drivers" && <Drivers index={index} />}
+      {index && route === "preview" && <Preview index={index} model={model} pace={pace} now={now} slug={hash.split("/")[2]} />}
       <Footer />
     </Shell>
   );
