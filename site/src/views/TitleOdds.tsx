@@ -17,12 +17,12 @@ export function titlePct(p: number, alive = true): string {
 const pts = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 /** runs the season simulation off the first paint: a few thousand seasons take a moment */
-export function useChampionship(calls: RaceCall[], standings: Standings | null | undefined): Championship | null {
+export function useChampionship(calls: RaceCall[], standings: Standings | null | undefined, doubt?: Record<string, number>): Championship | null {
   const [out, setOut] = useState<Championship | null>(null);
-  const key = calls.map((c) => `${c.race.round}:${c.basis}:${c.preds.map((p) => p.p.toFixed(4)).join(",")}`).join("|") + `#${standings?.year}-${standings?.round}`;
+  const key = calls.map((c) => `${c.race.round}:${c.basis}:${c.preds.map((p) => p.p.toFixed(4)).join(",")}`).join("|") + `#${standings?.year}-${standings?.round}` + JSON.stringify(doubt ?? null);
   useEffect(() => {
     let alive = true;
-    const t = setTimeout(() => { if (alive) setOut(championship(calls, standings, { sims: 3000 })); }, 0);
+    const t = setTimeout(() => { if (alive) setOut(championship(calls, standings, { sims: 3000, doubt })); }, 0);
     return () => { alive = false; clearTimeout(t); };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return out;
