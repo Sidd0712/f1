@@ -48,4 +48,4 @@ export function placeName(s: string | null | undefined): string {
 }
 
 /** team names short enough for a row label: "Red Bull", "Haas", "Racing Bulls" */
-export const shortTeam = (t: string) => t.replace(/ Racing$/, "").replace(/ F1 Team$/, "");
+export const shortTeam = (t: string) => (t === "RB F1 Team" ? "Racing Bulls" : t).replace(/ Racing$/, "").replace(/ F1 Team$/, "");

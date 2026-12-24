@@ -36,8 +36,8 @@ export function SeasonWrap({ index, now = new Date() }: { index: SiteIndex; now?
   const table = index.standings && index.standings.year === year ? index.standings : null;
   const champ = table?.drivers[0];
   const final = table ? table.round >= planned : false;
-  const colorOf = (code: string) => sum?.drivers.find((d) => d.code === code)?.color;
-  const teamColor = (team: string) => sum?.drivers.find((d) => d.team === team || team.startsWith(d.team) || d.team.startsWith(team))?.color;
+  // the standings and the race files name a few teams differently ("Red Bull" and "Red Bull Racing")
+  const teamColor = (team: string) => Object.entries(index.teams[year] ?? {}).find(([name]) => shortTeam(name) === shortTeam(team))?.[1].color;
   const pts = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   const pc = (a: number, b: number) => `${Math.round((100 * a) / Math.max(b, 1))}%`;
 
@@ -51,7 +51,7 @@ export function SeasonWrap({ index, now = new Date() }: { index: SiteIndex; now?
     <section className="wrap wk home">
       <Hero
         circuit={OFFSEASON_CIRCUIT}
-        title={champ ? champ.name : `The ${year} season`}
+        title={champ ? displayName(champ.code, champ.name) : `The ${year} season`}
         subtitle={champ ? `${year} ${final ? "World Champion" : "championship leader"} · ${pts(champ.points)} points · ${champ.wins} win${champ.wins === 1 ? "" : "s"}` : `${races.length} races, every lap of them`}
         aside={next && days != null ? (
           <div className="glass home-next">
@@ -61,7 +61,7 @@ export function SeasonWrap({ index, now = new Date() }: { index: SiteIndex; now?
           </div>
         ) : undefined}
       />
-      <PointsRace start={year} planned={(y) => index.calendar.filter((c) => c.year === y).length} />
+      <PointsRace start={year} ended={final ? year : undefined} planned={(y) => index.calendar.filter((c) => c.year === y).length} />
 
       <section className="band" aria-labelledby="num-h"><div className="wrapx">
       <div className="sh"><div><h2 id="num-h">{year} in numbers</h2><p>Grand Prix results only.{wait > 0 ? ` ${wait} of ${planned} rounds ${wait === 1 ? "isn't" : "aren't"} in our data yet.` : ""}</p></div></div>
@@ -109,8 +109,8 @@ export function SeasonWrap({ index, now = new Date() }: { index: SiteIndex; now?
                 <div className="ph"><h2>Drivers' championship</h2><span className="meta">{final ? "Final" : `After round ${table.round}`} · sprints included</span></div>
                 <ol className="stand">
                   {table.drivers.slice(0, 10).map((d) => (
-                    <li key={d.code} style={{ ["--tc" as string]: colorOf(d.code) ?? "#888" }}>
-                      <span className="p num">{d.pos}</span><i /><span className="n"><b>{d.name}</b><small>{d.team}</small></span>
+                    <li key={d.code} style={{ ["--tc" as string]: teamColor(d.team) ?? "#888" }}>
+                      <span className="p num">{d.pos}</span><i /><span className="n"><b>{displayName(d.code, d.name)}</b><small>{shortTeam(d.team)}</small></span>
                       <span className="w num">{d.wins ? `${d.wins} win${d.wins === 1 ? "" : "s"}` : ""}</span><b className="num">{pts(d.points)}</b>
                     </li>
                   ))}
@@ -119,9 +119,9 @@ export function SeasonWrap({ index, now = new Date() }: { index: SiteIndex; now?
               <div className="panel">
                 <div className="ph"><h2>Constructors</h2><span className="meta">{final ? "Final" : `After round ${table.round}`}</span></div>
                 <ol className="stand">
-                  {table.teams.slice(0, 10).map((t) => (
+                  {table.teams.map((t) => (
                     <li key={t.team} style={{ ["--tc" as string]: teamColor(t.team) ?? "#888" }}>
-                      <span className="p num">{t.pos}</span><i /><span className="n"><b>{t.team}</b></span>
+                      <span className="p num">{t.pos}</span><i /><span className="n"><b>{shortTeam(t.team)}</b></span>
                       <span className="w num">{t.wins ? `${t.wins} win${t.wins === 1 ? "" : "s"}` : ""}</span><b className="num">{pts(t.points)}</b>
                     </li>
                   ))}

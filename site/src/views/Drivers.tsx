@@ -5,6 +5,7 @@ import "./drivers.css";
 import { Rivals } from "./Rivals";
 import { Craft } from "./Craft";
 import { MinePicker } from "../components/MinePicker";
+import { displayName } from "../model/podium";
 import { mineKind, useMine } from "../mine";
 
 type Kind = "overall" | "quali" | "race";
@@ -84,7 +85,7 @@ function Row({ r, rank, kind, max, look, data, year }: { r: RatingRow; rank: num
       <button className="dr-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <span className="dr-rank">{rank}</span>
         <span className="dr-who">
-          <span className="dr-name"><i style={{ background: look.color(r.code) }} />{r.name}</span>
+          <span className="dr-name"><i style={{ background: look.color(r.code) }} />{displayName(r.code, r.name)}</span>
           <span className="dr-meta">{[team, r.carRank && r.cars ? `${ordinal(r.carRank)} of ${r.cars} cars` : null].filter(Boolean).join(" · ")}</span>
         </span>
         <Range r={v} max={max} />
@@ -118,7 +119,7 @@ export function DriversView({ data, index }: { data: Ratings; index: SiteIndex }
     <section className="drivers">
       <h1 className="ev">Drivers <span>Who is quickest once you take the car away</span></h1>
       <div className="dr-controls">
-        <MinePicker index={index} name={(c) => data.drivers[c]?.name ?? c} roster={(data.seasons[years[years.length - 1]] ?? []).flatMap((r) => (r.team ? [{ driver: r.code, team: r.team }] : []))} />
+        <MinePicker index={index} name={(c) => displayName(c, data.drivers[c]?.name)} roster={(data.seasons[years[years.length - 1]] ?? []).flatMap((r) => (r.team ? [{ driver: r.code, team: r.team }] : []))} />
         <div className="dr-seg" role="group" aria-label="Measure">
           {KINDS.filter((x) => x.k === "overall" || data.kinds[x.k]).map((x) => (
             <button key={x.k} aria-pressed={kind === x.k} className={kind === x.k ? "on" : ""} onClick={() => setKind(x.k)}>{x.label}</button>

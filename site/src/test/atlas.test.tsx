@@ -34,6 +34,12 @@ test("the points race says when another system changes the winner", () => {
   expect(screen.getByRole("heading", { name: "On wins alone, Ann Ace finishes ahead of Bea Bold." })).toBeInTheDocument();
 });
 
+test("a finished season with races missing from our data says so instead of naming a leader", () => {
+  render(<PointsRaceView seasons={{ 2026: season }} ended={2026} planned={() => 6} />);
+  expect(screen.getByRole("heading", { name: "Bea Bold led with 2 to go." })).toBeInTheDocument();
+  expect(screen.getByText(/after 4 of 6 races\. We don't have the last 2 yet\./)).toBeInTheDocument();
+});
+
 const lap = (order: string[], sc = false, pit: string[] = []): LapState => ({ sc, battles: [], live: [], cars: order.map((c, i) => ({ d: c, pos: i + 1, gap: null, lead: null, cmp: null, age: null, pit: pit.includes(c), out: false })) });
 
 test("the race story follows positions, safety cars, stops and the lead", () => {

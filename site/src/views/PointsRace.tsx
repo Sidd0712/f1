@@ -12,7 +12,7 @@ const last = (n: string) => n.split(" ").slice(1).join(" ") || n;
 const round = (max: number) => { const s = [1, 2, 5, 10, 20, 25, 50, 100, 200].find((v) => max / v <= 5) ?? 200; return Array.from({ length: Math.floor(max / s) + 1 }, (_, i) => i * s); };
 
 /** the season's points race, and what another era's scoring would have made of it */
-export function PointsRaceView({ seasons, start, planned }: { seasons: Record<string, SeasonRaces>; start?: number; planned?: (year: number) => number }) {
+export function PointsRaceView({ seasons, start, ended, planned }: { seasons: Record<string, SeasonRaces>; start?: number; /** a season that is over, even if our data stops short of its last race */ ended?: number; planned?: (year: number) => number }) {
   const years = Object.keys(seasons).sort().reverse();
   const [year, setYear] = useState(start && seasons[start] ? String(start) : years[0]);
   const [sysId, setSys] = useState("real");
@@ -28,14 +28,15 @@ export function PointsRaceView({ seasons, start, planned }: { seasons: Record<st
   const max = Math.max(rows[0].total, 1);
   const [a, b] = rows;
   const settled = settledAt(rows, sys);
-  const over = s.races.length >= (planned?.(Number(year)) ?? 0);
+  const total = planned?.(Number(year)) ?? 0, short = total - s.races.length;
+  const over = short <= 0, cut = !over && Number(year) === ended;
   const flipped = a.code !== real[0].code;
   const unit = sys.id === "wins" ? (n: number) => `win${n === 1 ? "" : "s"}` : (n: number) => `point${n === 1 ? "" : "s"}`;
   const gap = a.total - b.total;
   const verdict = flipped
     ? `On ${sys.short}, ${a.name} finishes ahead of ${real[0].name}.`
-    : `${a.name} ${over ? "comes out on top" : "leads"}${sys.id === "real" ? "" : ` on ${sys.short} too`}.`;
-  const detail = `${gap ? `${pts(gap)} ${unit(gap)} clear of ${b.name}` : `Level with ${b.name}, ahead on better finishes`}${!over ? ` after ${s.races.length} races` : settled ? `, out of reach after ${s.races[settled - 1][1]}` : ", and it went to the last race"}.`;
+    : `${a.name} ${over ? "comes out on top" : cut ? `led with ${short} to go` : "leads"}${sys.id === "real" ? "" : ` on ${sys.short} too`}.`;
+  const detail = `${gap ? `${pts(gap)} ${unit(gap)} clear of ${b.name}` : `Level with ${b.name}, ahead on better finishes`}${!over ? ` after ${s.races.length}${cut ? ` of ${total}` : ""} races` : settled ? `, out of reach after ${s.races[settled - 1][1]}` : ", and it went to the last race"}.${cut ? ` We don't have the last ${short === 1 ? "one" : short} yet.` : ""}`;
   const change = (year2: string) => { setYear(year2); setPicked(null); };
   return (
     <div className="pr">
@@ -74,7 +75,7 @@ export function PointsRaceView({ seasons, start, planned }: { seasons: Record<st
   );
 }
 
-export function PointsRace({ start, planned }: { start?: number; planned?: (year: number) => number }) {
+export function PointsRace({ start, ended, planned }: { start?: number; ended?: number; planned?: (year: number) => number }) {
   const [data, setData] = useState<Record<string, SeasonRaces> | null>(null);
   useEffect(() => { loadSeasons().then(setData, () => setData(null)); }, []);
   if (!data || !Object.keys(data).length) return null;
@@ -82,7 +83,7 @@ export function PointsRace({ start, planned }: { start?: number; planned?: (year
     <section className="band" aria-labelledby="pr-h">
       <div className="wrapx">
         <div className="sh"><div><h2 id="pr-h">The points race</h2><p>How the season was won, race by race. Then change the scoring and see if it still would have been.</p></div></div>
-        <PointsRaceView seasons={data} start={start} planned={planned} />
+        <PointsRaceView seasons={data} start={start} ended={ended} planned={planned} />
       </div>
     </section>
   );
