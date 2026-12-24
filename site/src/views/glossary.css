@@ -1,4 +1,5 @@
-.gl { display: grid; gap: 22px; max-width: 980px; }
+/* not .gl: that is the Grid Lab page, and a max-width here squeezed it */
+.gloss { display: grid; gap: 22px; }
 .gl-bar { display: grid; gap: 12px; }
 .gl-q { width: 100%; max-width: 420px; min-height: 46px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line, #ffffff26); background: rgba(28,28,30,.86); backdrop-filter: blur(20px); color: var(--ink, #fff); font: inherit; font-size: 16px; }
 .gl-q::placeholder { color: #ebebf599; }
@@ -21,3 +22,4 @@
 .gl-in { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; color: #ebebf5cc; text-decoration: none; font-size: 15px; }
 .gl-in b { color: #fff; font-weight: 600; margin-right: 4px; }
 .gl-in:hover { background: #ffffff14; }
+.how .gl-in { margin-top: 16px; }

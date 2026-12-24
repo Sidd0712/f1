@@ -53,3 +53,10 @@
 .stand .w { color: var(--dim); font-size: 13px; }
 .stand > li > b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stand li:first-child .n b { font-size: 17px; }
+
+.stat b.nm { font-family: var(--display); font-size: 26px; font-weight: 600; line-height: 1.25; letter-spacing: -.025em; margin: 6px 0 4px; }
+.home .standings { margin: 16px 0 0; }
+.home-next .big { font-size: 56px !important; }
+.home-next .big small { font-size: 17px !important; }
+.home .hero-aside { max-width: 380px; }
+.wcols2 + .standings { margin-top: 16px; }

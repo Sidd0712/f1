@@ -1,0 +1,22 @@
+.ln { position: relative; min-width: 0; }
+.ln svg { display: block; touch-action: pan-y; }
+.ln svg:focus-visible { outline-offset: 4px; }
+.ln-ax line { stroke: #ffffff12; }
+.ln-ax text, .ln-x { fill: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ln-band { fill: #ffd60a1f; }
+.ln-cross { stroke: #ffffff66; }
+.ln-s path { fill: none; stroke: #ffffff24; stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round; transition: stroke .25s, stroke-width .25s; }
+.ln-s.on path { stroke: var(--c); stroke-width: 2.25; }
+.ln-mark { fill: var(--panel); stroke: var(--c); stroke-width: 2; }
+.ln-dot { fill: var(--c); stroke: var(--panel); stroke-width: 2; }
+.ln-end { cursor: pointer; outline: none; }
+.ln-end text { fill: #ffffff80; font-size: 12px; font-weight: 500; }
+.ln-end:hover text, .ln-s.on .ln-end text { fill: var(--ink); }
+.ln-s.on .ln-end text { font-weight: 600; }
+.ln-end:focus-visible rect:first-child { stroke: #0a84ff; stroke-width: 2; }
+.ln-key { fill: var(--c); }
+.ln-tip { position: absolute; top: 14px; min-width: 128px; padding: 10px 12px; border-radius: 12px; background: #2c2c2ef2; box-shadow: 0 10px 30px -8px #000c; font-size: 13px; pointer-events: none; }
+.ln-tip span { display: block; margin-bottom: 4px; color: var(--dim); font-size: 12px; }
+.ln-tip p { display: flex; align-items: center; gap: 7px; margin: 0; line-height: 1.6; font-weight: 600; }
+.ln-tip i { width: 3px; height: 11px; border-radius: 2px; }
+.ln-tip b { margin-left: auto; padding-left: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }

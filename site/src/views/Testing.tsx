@@ -266,7 +266,7 @@ export function Testing({ index, model, pace, now = new Date() }: { index: SiteI
             </>
           )}
           {!cur && !last && <div className="panel tp-empty"><p>No testing laps in our data yet. Each testing day's laps land here the morning after it runs.</p></div>}
-          <p className="tp-foot">Long runs: fuel-corrected pace on 5+ clean laps, on a common tyre and track. The line is where the true gap sits 8 times in 10. Best lap: each team's quickest lap as it stands, with whatever fuel and engine mode it ran. Tap a team for laps per day.</p>
+          {(cur || last) && <p className="tp-foot">Long runs: fuel-corrected pace on 5+ clean laps, on a common tyre and track. The line is where the true gap sits 8 times in 10. Best lap: each team's quickest lap as it stands, with whatever fuel and engine mode it ran. Tap a team for laps per day.</p>}
           {cur && (
             <section className="tp-odds" aria-labelledby="tp-odds-h">
               <h2 id="tp-odds-h">What testing did to the title odds</h2>

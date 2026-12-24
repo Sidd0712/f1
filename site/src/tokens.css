@@ -47,7 +47,7 @@ h1, h2, h3, .hero-h, .big { font-family: var(--display); }
 
 /* on touch screens, small controls get a 44px target without changing how they look on desktop */
 @media (pointer: coarse) {
-  .labtabs a, .uc-seg button, .chips button, .dr-seg button, .oseg button, .ics-btn { min-height: 44px; }
+  .uc-seg button, .chips button, .dr-seg button, .oseg button, .ics-btn { min-height: 44px; }
   .rr > a { padding: 13px 0; }
   .brand { padding-block: 8px; }
   .uc-in input[type="range"] { height: 28px; }

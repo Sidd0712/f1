@@ -49,6 +49,7 @@ function phaseLine(ph: Phase, prev: number, pace: Pace | null | undefined, year:
 export function Season({ index, model, now = new Date(), strat = null, pace = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null; pace?: Pace | null }) {
   const cal = fullCalendar(index.calendar);
   const year = aheadYear(cal, now);
+  const mine = useMine(); // above the early returns: the model can arrive after the first render
   const fc = year && model ? forecaster(model, pace) : null;
   const calls = fc && year ? seasonCalls(fc, cal, year, index.weekendGrid, now) : [];
   const nextCall = calls.find((c) => c.basis !== "done") ?? calls[0];
@@ -81,7 +82,6 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
   const maxPace = Math.max(...teams.map((t) => t.pace ?? 0), 1);
   const lineup = (team: string) => left[0]?.preds.filter((p) => p.team === team).map((p) => p.driver) ?? [];
   const fav = odds?.drivers[0];
-  const mine = useMine();
   const myOdds = mine ? odds?.drivers.find((d) => d.driver === mine.driver) : undefined;
   const avg = model.mobilityAvg();
   const locations = Object.fromEntries(index.races.map((r) => [r.circuit, r.location]));
@@ -198,21 +198,21 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
               Add {calls.length} races to calendar
             </button>
           </div>
-          <ol className={`rlist${sameCall ? " same" : ""}`}>{calls.map((c) => <RaceRow key={c.race.round} c={c} avg={avg} prof={profileFor(c)} colors={colors} tag={!sameCall} />)}</ol>
+          <ol className={`rlist${sameCall ? " same" : ""}`}>{calls.map((c) => <RaceRow key={c.race.round} c={c} avg={avg} prof={profileFor(c)} colors={colors} tag={!sameCall} guide={index.races.find((x) => x.hasLaps && x.location === c.race.circuitId)?.location} />)}</ol>
         </div>
       </section>
     </section>
   );
 }
 
-function RaceRow({ c, avg, prof, colors, tag = true }: { c: RaceCall; avg: number | null; prof?: Profile; colors: Record<string, { color: string }>; tag?: boolean }) {
+function RaceRow({ c, avg, prof, colors, tag = true, guide }: { guide?: string; c: RaceCall; avg: number | null; prof?: Profile; colors: Record<string, { color: string }>; tag?: boolean }) {
   const r = c.race;
   const ratio = c.mobility != null && avg ? c.mobility / avg : null;
   return (
     <li className={`rr ${c.basis}`} data-testid="race-card">
       <span className="rd"><b>R{r.round}</b><small>{short(r.sessions.race)}</small></span>
       <span className="nm">
-        <b>{r.race.replace(/ Grand Prix$/, "")}</b>
+        <b>{guide ? <a href={`#/circuits/${guide}`}>{r.race.replace(/ Grand Prix$/, "")}</a> : r.race.replace(/ Grand Prix$/, "")}</b>
         <small>{placeName(r.location)}{r.sessions.sprint && <em className="chip-s">Sprint</em>}{c.atRisk && <em className="chip-s risk" title="Flagged as uncertain when the calendar came out">Date at risk</em>}</small>
       </span>
       <TrackOutline circuit={r.circuit} className="rr-o" />

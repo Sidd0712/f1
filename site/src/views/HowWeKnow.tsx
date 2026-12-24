@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Dumbbell } from "../components/Dumbbell";
 import { Calibration, type CalBin } from "../components/Calibration";
 import "./weekend.css";
@@ -25,7 +26,7 @@ function LiveCard({ r, what, base }: { r: Row; what: string; base: string }) {
   );
 }
 
-export function HowWeKnow({ data }: { data: HowData }) {
+export function HowWeKnow({ data, foot }: { data: HowData; foot?: ReactNode }) {
   const live = (t: string, w: string) => data.live.find((r) => r.Target === t && r.Window === w);
   const podium = live("Podium", "0-50%");
   const winner = live("Winner", "70-100%");
@@ -81,10 +82,11 @@ export function HowWeKnow({ data }: { data: HowData }) {
           </div>
         )}
         <div className="panel claim">
-          <h2>Strategy Lab</h2>
-          <p>Trained on 2018–23 cars, so read it as a guide. Stints are split evenly: the model we tried did no better.</p>
+          <h2>Strategy plans</h2>
+          <p>The plans on each circuit page are what top-10 finishers really did, counted since 2018. They are a guide to what usually works, not a forecast of the next race.</p>
         </div>
       </div>
+      {foot}
     </section>
   );
 }

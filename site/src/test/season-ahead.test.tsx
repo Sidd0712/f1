@@ -123,3 +123,9 @@ test("grid lab survives the model arriving after the page opens, with no race pi
   expect(screen.getAllByRole("button", { name: /^P\d+ / })).toHaveLength(22);
   expect((screen.getByLabelText("Race") as HTMLSelectElement).value).toBe("2027-1");
 });
+
+test("the season page survives the model arriving after the page opens", () => {
+  const { rerender } = render(<Season index={index} model={null} now={december} />);
+  rerender(<Season index={index} model={model} now={december} />);
+  expect(screen.getByRole("heading", { level: 1, name: "2027" })).toBeInTheDocument();
+});

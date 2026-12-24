@@ -72,3 +72,5 @@
 .ics-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 0; background: #ffffff1f; color: #fff; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); transition: background .2s; }
 .ics-btn:hover { background: #ffffff33; }
 .ics-btn:focus-visible { outline: 2px solid var(--blue, #0a84ff); outline-offset: 2px; }
+.rr .nm b a { text-decoration: none; }
+.rr .nm b a:hover { color: var(--link); }

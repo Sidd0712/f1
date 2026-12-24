@@ -4,12 +4,14 @@ import { isNight, tileUrl, tilesFor, trackGeo } from "../replay/track";
 import tracks from "../tracks.json";
 import "./hero.css";
 
-export function Hero({ circuit, title, subtitle, aside, dock }: { circuit: string; title: string; subtitle?: ReactNode; aside?: ReactNode; dock?: ReactNode }) {
+export function Hero({ circuit, title, subtitle, aside, dock, track = true }: { /** draw the circuit where there is no photo of it */ track?: boolean; circuit: string; title: string; subtitle?: ReactNode; aside?: ReactNode; dock?: ReactNode }) {
   const photo = circuitPhoto(circuit);
+  const outline = track && !photo.author ? (tracks as Record<string, string>)[circuit] : undefined;
   return (
     <div className={`hero2${photo.author ? "" : " render"}`}>
       <img className="hero-bg" src={photo.src} alt="" />
       <div className="scrim" aria-hidden="true" />
+      {outline && <svg className="hero-track" viewBox="0 0 300 170" aria-hidden="true"><path d={outline} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" pathLength={1000} /></svg>}
       <div className="hero-c">
         {subtitle && <p className="hero-sub">{subtitle}</p>}
         <h1 className="hero-h">{title}</h1>

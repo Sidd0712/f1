@@ -3,6 +3,7 @@ import { loadRatings, type Rating, type RatingRow, type Ratings, type SiteIndex 
 import { Skeleton } from "../components/Skeleton";
 import "./drivers.css";
 import { Rivals } from "./Rivals";
+import { Craft } from "./Craft";
 import { MinePicker } from "../components/MinePicker";
 import { mineKind, useMine } from "../mine";
 
@@ -162,7 +163,7 @@ export function Drivers({ index }: { index: SiteIndex }) {
   const [data, setData] = useState<Ratings | null>(null);
   const [err, setErr] = useState(false);
   useEffect(() => { loadRatings().then(setData, () => setErr(true)); }, []);
-  if (err) return <><section className="drivers"><h1 className="ev">Drivers</h1><p className="sub">Driver ratings appear after the next data export.</p></section><Rivals index={index} /></>;
+  if (err) return <><section className="drivers"><h1 className="ev">Drivers</h1><p className="sub">Driver ratings appear after the next data export.</p></section><Craft index={index} /><Rivals index={index} /></>;
   if (!data) return <Skeleton />;
-  return <><DriversView data={data} index={index} /><Rivals index={index} /></>;
+  return <><DriversView data={data} index={index} /><Craft index={index} /><Rivals index={index} /></>;
 }

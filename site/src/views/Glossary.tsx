@@ -12,7 +12,7 @@ export function Glossary({ focus }: { focus?: string }) {
   }, [focus]);
   const groups = q.trim() ? [null] : GROUPS;
   return (
-    <section className="gl">
+    <section className="gloss">
       <h1 className="ev">F1 in plain words <span>{TERMS.length} words you'll hear on TV and see on this site, without the jargon</span></h1>
       <div className="gl-bar">
         <input type="search" className="gl-q" placeholder="Search, e.g. undercut" aria-label="Search the words" value={q} onChange={(e) => setQ(e.target.value)} />

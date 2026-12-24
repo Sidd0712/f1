@@ -11,6 +11,7 @@ import { ChanceSplit, MODEL_HELP, slotHelp } from "../components/Chance";
 import { outcomes } from "../model/outcomes";
 const OUTCOME_HELP = "Worked out from our podium chances: we run the race 12,000 times with each car's strength set so its podium odds match ours, and a 7% chance of retiring. An estimate, not a separately tested model.";
 import { Info } from "../components/Info";
+import { Doors } from "../components/Doors";
 import { Glance } from "../weekend/Glance";
 import { conditionLines, isThin, racesWord, sampleSize, usualPlanLabel } from "../strategy";
 const seqName = (seq: string) => seq.split("-").map((c) => NAME[c] ?? c).join(" → ");
@@ -64,7 +65,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
     );
   }
 
-  if (st.kind === "done") return <SeasonWrap index={index} />;
+  if (st.kind === "done") return <SeasonWrap index={index} now={now} />;
 
   const next = st.next;
   const subtitle = `${next.circuit} · Round ${next.round} · ${next.race} · race ${day(next.sessions.race)}`;
@@ -159,6 +160,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
           <Circuit next={next} mobility={mobility} avg={model.mobilityAvg()} prof={prof} />
         </div>
       </section>
+      <Doors year={next.year} />
 
     </section>
   );
@@ -247,8 +249,8 @@ export function Plans({ prof }: { prof?: Profile }) {
   return (
     <div className="panel">
       <div className="ph"><h2>Plans that worked here</h2>{prof && <span className="meta">{prof.laps} laps · {racesWord(sampleSize(prof))}{prof.plans.length ? " in the dry" : ""}</span>}</div>
-      {!prof && <p className="sub pad">No past races at this circuit in our data. The <a href="#/lab">Strategy Lab</a> has every other track.</p>}
-      {prof && !prof.plans.length && <p className="sub pad">{usualPlanLabel(prof, seqName)}. Wet plans are in the <a href="#/lab">Strategy Lab</a>.</p>}
+      {!prof && <p className="sub pad">No past races at this circuit in our data. The <a href="#/circuits">circuit guides</a> cover every other track.</p>}
+      {prof && !prof.plans.length && <p className="sub pad">{usualPlanLabel(prof, seqName)}. Wet plans are in the <a href="#/circuits">circuit guide</a>.</p>}
       {prof?.plans.slice(0, 4).map((pl) => (
         <div className="plan" key={pl.seq}>
           <div className="plan-h"><b>{seqName(pl.seq)}</b><span>{pct(pl.share)} of top-10 finishers{pl.races != null ? ` · ${racesWord(pl.races)}` : ""}</span></div>

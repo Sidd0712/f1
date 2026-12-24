@@ -10,12 +10,12 @@ import { Weekend } from "./views/Weekend";
 import { SeasonBrowser } from "./views/SeasonBrowser";
 import { Replay } from "./views/Replay";
 import { Race } from "./views/Race";
-import { Lab, type Profile } from "./views/Lab";
+import { type Profile } from "./views/Lab";
+import { Circuits } from "./views/Circuits";
 import { Scorecard } from "./views/Scorecard";
 import { Drivers } from "./views/Drivers";
 import { Debrief } from "./views/Debrief";
 import { Preview } from "./views/Preview";
-import { nextRace } from "./data";
 import { useLiveHere } from "./live";
 import { heroCircuit } from "./weekend/state";
 import { Season } from "./views/Season";
@@ -33,7 +33,6 @@ export function App({ now = new Date() }: { now?: Date }) {
   const [error, setError] = useState<string | null>(null);
   const [how, setHow] = useState<HowData | null>(null);
   const [strat, setStrat] = useState<Record<string, Profile> | null>(null);
-  const [labCircuit, setLabCircuit] = useState<string | undefined>();
   const route = useRoute();
   const live = useLiveHere();
   const hash = useHash();
@@ -42,8 +41,7 @@ export function App({ now = new Date() }: { now?: Date }) {
   const debrief = route === "scorecard" ? hash.split("/")[2] ?? "" : "";
   const labPage = route === "lab" ? hash.split("/")[2] ?? "" : "";
   // a page about one race sits on that circuit, seen from above
-  const strategyLab = route === "lab" && labPage !== "grid";
-  const raceCircuit = slug || debrief ? index?.races.find((r) => r.slug === (slug || debrief))?.circuit : strategyLab ? labCircuit : undefined;
+  const raceCircuit = slug || debrief ? index?.races.find((r) => r.slug === (slug || debrief))?.circuit : undefined;
   const ahead = index ? aheadYear(fullCalendar(index.calendar), now) : null;
   useEffect(() => {
     loadIndex().then(setIndex, (e: Error) => setError(e.message));
@@ -59,11 +57,12 @@ export function App({ now = new Date() }: { now?: Date }) {
       {index && route === "weekend" && <Weekend index={index} model={model} now={now} strat={strat} pace={pace} />}
       {index && route === "replay" && (slug ? <Replay key={slug} slug={slug} index={index} /> : <SeasonBrowser index={index} />)}
       {index && route === "about" && hash.split("/")[2] === "words" && <Glossary focus={hash.split("/")[3]} />}
-      {index && route === "about" && hash.split("/")[2] !== "words" && (how ? <><HowWeKnow data={how} /><GlossaryLink /></> : <Skeleton />)}
+      {index && route === "about" && hash.split("/")[2] !== "words" && (how ? <HowWeKnow data={how} foot={<GlossaryLink />} /> : <Skeleton />)}
       {index && route === "race" && <Race index={index} />}
       {index && route === "season" && <Season index={index} model={model} now={now} strat={strat} pace={pace} />}
       {index && route === "lab" && labPage === "grid" && <GridLab index={index} model={model} now={now} strat={strat} pick={hash.split("/")[3]} shared={hash.split("/")[4]} pace={pace} />}
-      {index && route === "lab" && labPage !== "grid" && (strat ? <Lab data={strat} initial={nextRace(fullCalendar(index.calendar), now) ?? undefined} locations={Object.fromEntries(index.races.map((r) => [r.circuit, r.location]))} onCircuit={setLabCircuit} /> : <Skeleton />)}
+      {/* #/lab was the Strategy Lab: its plans now live on each circuit's own page */}
+      {index && (route === "circuits" || (route === "lab" && labPage !== "grid")) && <Circuits index={index} strat={strat} id={route === "circuits" ? hash.split("/")[2] : undefined} now={now} />}
       {index && route === "scorecard" && (debrief ? <Debrief key={debrief} slug={debrief} index={index} now={now} /> : <Scorecard index={index} now={now} />)}
       {index && route === "drivers" && <Drivers index={index} />}
       {index && route === "testing" && <Testing index={index} model={model} pace={pace} now={now} />}

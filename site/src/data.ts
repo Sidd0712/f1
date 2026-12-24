@@ -94,3 +94,15 @@ export type Debrief = {
 };
 // holds results, so only the debrief page loads it
 export const loadDebrief = (slug: string) => get<Debrief>(`races/${slug}/debrief.json`);
+
+/** Circuit guides (site_export/atlas.py). slots[i] = [starts, podiums, points finishes, median finish] from grid slot i + 1. */
+export type CircuitRace = { slug: string; winner: string | null; grid: number | null; passes: number; changes: number; sc: boolean };
+export type CircuitGuide = { races: CircuitRace[]; passes: number; slots: [number, number, number, number | null][] };
+export const loadCircuits = () => get<Record<string, CircuitGuide>>("circuits.json");
+
+/** What each driver did on track, per season. best = [slug, grid slot, finish] of their biggest climb. */
+export type Craft = { name: string; races: number; starts: number; start: number; made: number; lost: number; led: number; finishes: number; gained: number; best: [string, number, number] | null };
+export const loadCraft = () => get<Record<string, Record<string, Craft>>>("craft.json");
+
+/** every season's Grand Prix finishes and points, for the points race; holds results */
+export const loadSeasons = () => get<Record<string, import("./season/scoring").SeasonRaces>>("seasons.json");

@@ -1,0 +1,58 @@
+.cz .chips { margin: 0 0 18px; }
+.cz-h { margin: 40px 0 14px; font-size: 24px; font-weight: 600; letter-spacing: -.022em; }
+.cz-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.cz-card { display: grid; height: 100%; padding: 18px 18px 16px; border-radius: 22px; background: var(--card); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); text-decoration: none; transition: background-color .25s var(--ease); }
+.cz-card:hover { background: #2c2c2ef0; }
+.cz-card .outline { width: 100%; height: 96px; margin-bottom: 12px; color: #fff; }
+.cz-card > b { font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
+.cz-sub { color: var(--dim); font-size: 13px; }
+.cz-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+.cz-facts > span { display: grid; gap: 3px; }
+.cz-facts small { color: var(--dim); font-size: 12px; }
+.cz-facts b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cz-facts i { height: 3px; margin-top: 3px; border-radius: 2px; background: #ffffff14; overflow: hidden; }
+.cz-facts em { display: block; height: 100%; border-radius: 2px; background: #ffffffb8; }
+.cz-note { color: var(--dim); font-size: 13px; }
+
+.cz-page .hero-aside { justify-self: center; width: min(560px, 80vw); max-width: none; margin: 8px 0; }
+.cz-map .outline { display: block; width: 100%; height: clamp(180px, 34vh, 340px); color: #fff; filter: drop-shadow(0 2px 22px #000a); }
+.cz-map .outline path { stroke-width: 3.5; stroke-dasharray: 1000; animation: draw 1.8s var(--ease) both; --len: 1000; }
+.cz-panel .ph { padding: 14px 18px; }
+.cz-slots { padding: 8px 18px 4px; }
+.cz-slots > div { display: grid; grid-template-columns: 40px minmax(0, 1fr) 84px; align-items: center; gap: 12px; height: 27px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cz-slots > div > :last-child { text-align: right; }
+.cz-slots .head { color: var(--dim); font-size: 12px; }
+.cz-slots .bar { position: relative; height: 10px; border-radius: 3px; background: #ffffff0d; }
+.cz-slots .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; animation: grow-x .7s var(--ease) both; transform-origin: left; }
+.cz-slots i.pts { background: #6b6b70; }
+.cz-slots i.pod { background: #f5f5f7; }
+.cz-leg { display: flex; gap: 16px; }
+.cz-leg > span { display: inline-flex; align-items: center; gap: 6px; }
+.cz-leg i { width: 12px; height: 8px; border-radius: 2px; }
+.cz-foot { margin: 0; padding: 10px 18px 18px; color: var(--dim); font-size: 13px; line-height: 1.5; }
+.cz-won { list-style: none; margin: 0; padding: 4px 0 8px; }
+.cz-won li + li { border-top: .5px solid var(--line); margin-left: 18px; }
+.cz-won li + li a { padding-left: 0; }
+.cz-won a { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 18px; text-decoration: none; font-variant-numeric: tabular-nums; }
+.cz-won a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.cz-won .y { width: 40px; color: var(--dim); }
+.cz-won .w { display: inline-flex; align-items: center; gap: 8px; color: var(--body); }
+.cz-won .w i { width: 3px; height: 16px; border-radius: 2px; }
+.cz-won .w b { color: var(--ink); font-weight: 600; }
+.cz-won .x { margin-left: auto; color: var(--dim); font-size: 13px; }
+.cz-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 16px; margin-top: 72px; }
+.cz-nav a { text-decoration: none; font-weight: 600; font-size: 17px; }
+.cz-nav a:hover { color: var(--link); }
+.cz-nav small { display: block; color: var(--dim); font-weight: 400; font-size: 13px; }
+.cz-nav .next { grid-column: 3; text-align: right; }
+.cz-nav .all { grid-column: 2; grid-row: 1; color: var(--link); font-size: 15px; font-weight: 500; }
+@media (max-width: 820px) {
+  .cz-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cz-card { padding: 14px 12px 12px; border-radius: 18px; }
+  .cz-card .outline { height: 66px; }
+  .cz-card > b { font-size: 16px; }
+  .cz-facts { gap: 10px; }
+  .cz-facts small { font-size: 11px; }
+  .cz-facts b { font-size: 15px; }
+  .cz-won .x { font-size: 12px; }
+}

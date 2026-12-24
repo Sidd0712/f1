@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { loadDebrief, loadMeta, type Debrief as Data, type DebriefCall, type RaceMeta, type SiteIndex, type TeammateCall } from "../data";
+import { loadDebrief, loadMeta, loadResult, type Debrief as Data, type DebriefCall, type RaceMeta, type SiteIndex, type TeammateCall } from "../data";
 import { Skeleton } from "../components/Skeleton";
 import { formatDay } from "../components/Shell";
 import { displayName } from "../model/podium";
@@ -7,6 +7,7 @@ import { outcomes } from "../model/outcomes";
 import { GATE_DAYS, markWatched, readWatched } from "../weekend/state";
 import { COLOR, NAME } from "./Lab";
 import { secs } from "./Drivers";
+import { RaceStory } from "./RaceStory";
 import "./debrief.css";
 
 const pct = (v: number) => (v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
@@ -263,6 +264,7 @@ export function DebriefView({ data, meta, index, now = new Date() }: { data: Dat
       ) : (
         <>
           <div className="db-grid">
+            {meta && meta.laps > 0 && meta.grid && entry?.hasLaps && <RaceStory slug={data.slug} meta={meta} finish={data.finish} />}
             {data.podium && <BeforeStart data={data.podium} who={who} />}
             {data.live && winner && <DuringRace data={data.live} winner={winner} who={who} laps={meta?.laps ?? 0} />}
             {data.battles && <Battles data={data.battles} who={who} />}
@@ -285,9 +287,12 @@ export function Debrief({ slug, index, now }: { slug: string; index: SiteIndex; 
   const [meta, setMeta] = useState<RaceMeta | null>(null);
   const [err, setErr] = useState(false);
   useEffect(() => {
-    loadDebrief(slug).then(setData, () => setErr(true));
+    // no debrief exported for this race yet: the lap chart and result still tell the story
+    const entry = index.races.find((r) => r.slug === slug);
+    const bare = () => loadResult(slug).then((r) => { if (!entry) throw new Error("unknown race"); setData({ slug, year: entry.year, round: entry.round, race: entry.race, finish: r.finish.map((f) => ({ d: f.code, pos: f.pos, status: f.status })) }); });
+    loadDebrief(slug).catch(() => null).then((d) => (d ? setData(d) : bare())).catch(() => setErr(true));
     loadMeta(slug).then(setMeta, () => setMeta(null));
-  }, [slug]);
+  }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
   const race = index.races.find((r) => r.slug === slug);
   if (err)
     return (

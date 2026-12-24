@@ -1,7 +1,7 @@
 .rv { margin-top: 28px; scroll-margin-top: 80px; }
 .rv-head h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
 .rv-head p { margin: 4px 0 12px; color: var(--dim); font-size: 14px; }
-.rv-card { padding: 18px 20px 20px; display: grid; gap: 16px; max-width: 860px; }
+.rv-card { padding: 18px 20px 20px; display: grid; gap: 16px; }
 .rv-who { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
 .rv-who .rv-pick:nth-child(2) { order: 3; }
 .rv-swap { order: 2; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: none; font-size: 16px; cursor: pointer; }

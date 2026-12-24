@@ -110,3 +110,4 @@
 .tp-head .tp-one, .tp-head .tp-laps { font-size: 13px; color: var(--dim); }
 .tp-run .k { display: inline-flex; align-items: center; }
 .tp-run .k::before { margin-bottom: 0; }
+.tp-foot { text-shadow: 0 1px 12px #000; color: var(--body); }
