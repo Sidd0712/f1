@@ -57,7 +57,7 @@ function CircuitIndex({ list }: { list: Circuit[] }) {
                   {c.guide && (
                     <span className="cz-facts">
                       <span><small>Passes a race</small><b>{Math.round(c.guide.passes)}</b><i aria-hidden="true"><em style={{ width: `${(100 * c.guide.passes) / top}%` }} /></i></span>
-                      <span><small>Won from pole</small><b>{poleWins(c.guide)} of {c.guide.races.length}</b><i aria-hidden="true"><em style={{ width: `${(100 * poleWins(c.guide)) / c.guide.races.length}%` }} /></i></span>
+                      <span><small>Pole wins</small><b>{poleWins(c.guide)} of {c.guide.races.length}</b><i aria-hidden="true"><em style={{ width: `${(100 * poleWins(c.guide)) / c.guide.races.length}%` }} /></i></span>
                     </span>
                   )}
                 </a>
