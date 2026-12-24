@@ -40,8 +40,8 @@
 .why li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 42px; align-items: center; gap: 10px; font-size: 14px; }
 .why .fb { position: relative; height: 6px; border-radius: 3px; background: #ffffff10; }
 .why .fb i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
-.why .fb i.up { left: 50%; background: var(--green); animation: grow-x .6s var(--ease) both; transform-origin: left; }
-.why .fb i.dn { right: 50%; background: var(--red); animation: grow-x .6s var(--ease) both; transform-origin: right; }
+.why .fb i.up { left: 50%; background: var(--green); animation: grow-x .6s var(--ease) backwards; transform-origin: left; }
+.why .fb i.dn { right: 50%; background: var(--red); animation: grow-x .6s var(--ease) backwards; transform-origin: right; }
 .why b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
 .why b.up { color: var(--green); }
 .why b.dn { color: var(--redtext); }

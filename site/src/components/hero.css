@@ -1,8 +1,9 @@
 .hero2 { position: relative; overflow: hidden; min-height: max(640px, 100svh); padding: 104px clamp(16px, 3vw, 40px) 40px; display: grid; grid-template-rows: auto 1fr auto; }
 /* the photo stays put while the page scrolls over it; a scrim darkens it as you scroll */
-.hero-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100lvh; object-fit: cover; z-index: -1; filter: saturate(.82) contrast(1.06) brightness(.78); transform: scale(1.04); animation: settle 1.6s var(--ease) both; }
-.hero2.render .hero-bg { filter: saturate(.8) brightness(.62) blur(1px); }
-.hero2::after { content: ""; position: absolute; inset: 0; z-index: -1;
+.hero-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100lvh; object-fit: cover; z-index: -1; filter: saturate(.82) contrast(1.06) brightness(.78); animation: settle 1.6s var(--ease) backwards; }
+.hero2.render .hero-bg { filter: saturate(.8) brightness(.62); }
+/* fixed with the photo: ending it at the fold left a hard line across the page */
+.hero2::after { content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100lvh; z-index: -1; pointer-events: none;
   background: linear-gradient(180deg, #000000b3 0, #00000026 26%, #00000000 46%, #00000066 78%, #00000080 100%), radial-gradient(ellipse at 50% 30%, transparent 45%, #00000066 100%); }
 .hero-c { text-align: center; }
 .hero-sub { margin: 0 0 8px; color: #ffffffc0; font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
@@ -33,7 +34,7 @@
   .glass .big { font-size: 34px; }
 }
 .backdrop { position: fixed; inset: 0; height: 100lvh; z-index: 0; pointer-events: none; overflow: hidden; }
-.backdrop img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.8) contrast(1.05) brightness(.68); animation: fade .8s var(--ease) both; }
+.backdrop img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.8) contrast(1.05) brightness(.68); animation: fade .8s var(--ease) backwards; }
 .frame > main { position: relative; z-index: 1; }
 .scrim { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: #000; opacity: calc(.12 + .68 * var(--scrolled, 0)); }
 .backdrop .scrim { z-index: 0; opacity: calc(.6 + .25 * var(--scrolled, 0)); }

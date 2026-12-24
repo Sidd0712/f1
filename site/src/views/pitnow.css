@@ -12,7 +12,7 @@
 .pn-ruler { width: 100%; height: auto; display: block; overflow: visible; }
 .pn-ruler .axis { stroke: #ffffff26; stroke-width: 1; }
 .pn-ruler .arc { fill: none; stroke: var(--dim); stroke-width: 1.2; stroke-dasharray: 3 3; }
-.pn-ruler text { fill: var(--dim); font-size: 10px; font-weight: 600; font-family: var(--sans); }
+.pn-ruler text { fill: var(--dim); font-size: 11px; font-weight: 600; font-family: var(--sans); }
 .pn-ruler .ghost circle { fill: #000; stroke-width: 2; stroke-dasharray: 3 2; }
 .pn-ruler .ghost text { fill: var(--ink); font-size: 11px; }
 .pn-ruler .now circle { stroke: #000; stroke-width: 1.5; }

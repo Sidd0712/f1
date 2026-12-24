@@ -13,7 +13,7 @@
 .cf-list .v { text-align: right; font-variant-numeric: tabular-nums; }
 .cf-list .v b { font-weight: 600; font-size: 16px; }
 .cf-list .b { position: relative; height: 8px; }
-.cf-list .b i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); border-radius: 0 4px 4px 0; animation: grow-x .6s var(--ease) both; transform-origin: left; }
+.cf-list .b i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); border-radius: 0 4px 4px 0; animation: grow-x .6s var(--ease) backwards; transform-origin: left; }
 /* gains run right of the middle line, losses left of it */
 .cf-list.signed .b::before { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; width: 1px; background: #ffffff33; }
 .cf-list.signed .b i { left: 50%; width: calc(var(--w) / 2); }

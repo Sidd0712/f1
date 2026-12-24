@@ -25,11 +25,11 @@
 .tm-shade { position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, #000000b0 0, #00000000 22%, #00000000 62%, #000000c8 100%),
     radial-gradient(120% 90% at 45% 50%, transparent 55%, #000000a0 100%); }
-.tm-credit { position: absolute; right: 14px; bottom: 8px; font-size: 10px; color: #ffffff70; letter-spacing: .01em; pointer-events: none; z-index: 2; }
+.tm-credit { position: absolute; right: 14px; bottom: 8px; font-size: 11px; color: #ffffff8c; letter-spacing: .01em; pointer-events: none; z-index: 2; }
 
 /* satellite: imagery graded down so the cars are the brightest things on screen */
 .tm-sat { filter: saturate(.85) brightness(.8) contrast(1.06); }
-.tm-far { filter: blur(.6px) brightness(.85); }
+.tm-far { filter: brightness(.85); }
 .tm-tint { fill: #05070c; opacity: .14; }
 .trackmap.sat { background: transparent; }
 .trackmap.sat .tm-asphalt { display: none; }
@@ -46,10 +46,10 @@
    black veil over the map instead. ---------- */
 .trackmap.intro .tm-svg { animation: tm-fly 2.6s cubic-bezier(.16, 1, .3, 1) both; }
 @keyframes tm-fly { from { transform: rotateX(0deg) rotateZ(-22deg) scale(2.4); } }
-.trackmap.intro .tm-line, .trackmap.intro .tm-glow, .trackmap.intro .tm-sf { animation: fade .7s ease-out 1.9s both; }
+.trackmap.intro .tm-line, .trackmap.intro .tm-glow, .trackmap.intro .tm-sf { animation: fade .7s ease-out 1.9s backwards; }
 .trackmap.intro .tm-draw { animation: tm-draw 1.7s cubic-bezier(.45, 0, .2, 1) .5s both; }
-.trackmap.intro .tm-car { animation: fade .5s ease-out both; animation-delay: calc(2.05s + var(--i, 1) * 45ms); }
-.trackmap.intro .tm-shade { animation: fade 1.2s ease-out both; }
+.trackmap.intro .tm-car { animation: fade .5s ease-out backwards; animation-delay: calc(2.05s + var(--i, 1) * 45ms); }
+.trackmap.intro .tm-shade { animation: fade 1.2s ease-out backwards; }
 .trackmap.intro::after { content: ""; position: absolute; inset: 0; background: #030304; pointer-events: none; animation: tm-unveil 1.6s cubic-bezier(.16, 1, .3, 1) both; }
 @keyframes tm-unveil { to { opacity: 0; } }
 @keyframes tm-draw {
@@ -59,7 +59,7 @@
 }
 
 /* ---------- glass on the map ---------- */
-.rp .ov { position: absolute; z-index: 3; animation: rise .7s var(--ease) both; animation-delay: var(--d, 0s); }
+.rp .ov { position: absolute; z-index: 3; animation: rise .7s var(--ease) backwards; animation-delay: var(--d, 0s); }
 .rp .glass { border-radius: 20px; background: #16161a8c; border: .5px solid #ffffff22; box-shadow: 0 20px 40px -20px #000c;
   backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6); }
 
@@ -93,7 +93,7 @@
 
 .rp-toast { position: absolute; z-index: 4; left: 50%; top: 84px; transform: translateX(-50%); width: min(560px, calc(100% - 700px)); }
 .rp-toast .strip { margin: 0; border-radius: 16px; background: #3a0d0bb8; border-color: #ff453a80; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
-.rp-lights { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; background: #0000004d; animation: fade .2s both; }
+.rp-lights { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; background: #0000004d; animation: fade .2s backwards; }
 .rp-lights .lights { border: 0; background: none; flex-direction: column; }
 .rp-lights .gantry { padding: 14px 16px; border-radius: 16px; background: #050507e6; }
 .rp-lights .gantry i { width: 30px; height: 30px; }
@@ -124,8 +124,8 @@
 .rp-dock .confirm { flex: 1; background: none; border: 0; padding: 4px 8px; }
 
 /* below the first screen: the satellite backdrop stays, darker, behind the detail */
-.backdrop.is-sat .sat-img { position: absolute; inset: 0; width: 100%; height: 100%; filter: saturate(.75) brightness(.6) blur(2px); transform: scale(1.04); animation: fade .8s var(--ease) both; }
-.backdrop.is-sat .sat-img.night { filter: grayscale(.6) brightness(.4) blur(2px); }
+.backdrop.is-sat .sat-img { position: absolute; inset: 0; width: 100%; height: 100%; filter: saturate(.75) brightness(.6); animation: fade .8s var(--ease) backwards; }
+.backdrop.is-sat .sat-img.night { filter: grayscale(.6) brightness(.4); }
 .backdrop.is-sat .scrim { opacity: calc(.55 + .3 * var(--scrolled, 0)); }
 
 @media (max-width: 1100px) {
@@ -158,7 +158,7 @@
   .rp-dock .steps { order: 4; }
   .rp-dock input[type="range"] { order: 5; flex: 1 1 120px; }
   .rp-dock .speeds button { padding: 6px 7px; min-width: 30px; }
-  .tm-credit { bottom: auto; top: 54px; right: 12px; font-size: 9px; }
+  .tm-credit { bottom: auto; top: 54px; right: 12px; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rp .ov, .rp-dock.ov { animation: none; }
@@ -170,10 +170,10 @@
 .tm-car.pit .halo { opacity: .35; }
 .tm-car .pit-tag { fill: var(--amber); font-weight: 700; letter-spacing: .04em; }
 .tm-pitlane { fill: none; stroke: #ffffff70; stroke-width: .45; stroke-dasharray: 1.2 1; stroke-linejoin: round; }
-.trackmap.intro .tm-pitlane { animation: fade .7s ease-out 2s both; }
+.trackmap.intro .tm-pitlane { animation: fade .7s ease-out 2s backwards; }
 .tm-ghost circle { fill: #ffffff22; stroke: #fff; filter: drop-shadow(0 0 3px var(--tc)); }
 .tm-ghost text { fill: #fff; font-family: var(--sans); font-weight: 600; letter-spacing: .02em; paint-order: stroke; stroke: #000000b8; stroke-linejoin: round; }
-.tm-ghost { animation: fade .3s both; }
+.tm-ghost { animation: fade .3s backwards; }
 .tm-car.mine .dot { stroke: #fff; }
 .tm-car.mine text { fill: #fff; font-weight: 700; }
 .tm-car.mine .halo { transform: scale(1.5); }

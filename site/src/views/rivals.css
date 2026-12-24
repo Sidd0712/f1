@@ -18,7 +18,7 @@
 .rv-nums b:last-child { text-align: right; }
 .rv-nums span { text-align: center; color: var(--dim); font-size: 14px; }
 .rv-bar { display: flex; gap: 3px; height: 8px; }
-.rv-bar i { display: block; height: 100%; border-radius: 4px; animation: grow-x .7s var(--ease) both; transform-origin: left; }
+.rv-bar i { display: block; height: 100%; border-radius: 4px; animation: grow-x .7s var(--ease) backwards; transform-origin: left; }
 .rv-bar i:last-child { transform-origin: right; }
 .rv-n { margin: 0; color: var(--dim); font-size: 13px; }
 .rv-h3 { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--dim); }

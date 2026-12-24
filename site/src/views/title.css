@@ -13,7 +13,7 @@
 .tt .rng small { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
 .tt .track { position: relative; height: 6px; border-radius: 3px; background: #ffffff10; }
 .tt .track .now { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #ffffff59; }
-.tt .track .rg { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: #64d2ff4d; animation: grow-x .7s var(--ease) both; transform-origin: left; }
+.tt .track .rg { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: #64d2ff4d; animation: grow-x .7s var(--ease) backwards; transform-origin: left; }
 .tt .track .mid { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--cyan); }
 .tt .pc { font-size: 20px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .tt .tr:nth-child(2) .pc { color: var(--cyantext); }

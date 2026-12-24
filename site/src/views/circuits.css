@@ -23,7 +23,7 @@
 .cz-slots > div > :last-child { text-align: right; }
 .cz-slots .head { color: var(--dim); font-size: 12px; }
 .cz-slots .bar { position: relative; height: 10px; border-radius: 3px; background: #ffffff0d; }
-.cz-slots .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; animation: grow-x .7s var(--ease) both; transform-origin: left; }
+.cz-slots .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; animation: grow-x .7s var(--ease) backwards; transform-origin: left; }
 .cz-slots i.pts { background: #6b6b70; }
 .cz-slots i.pod { background: #f5f5f7; }
 .cz-leg { display: flex; gap: 16px; }
