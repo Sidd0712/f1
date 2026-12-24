@@ -28,6 +28,22 @@ def finished(status: str | None) -> bool:
     return status is None or status == "Finished" or "Lap" in status
 
 
+def timed(laps: dict[int, dict]) -> dict[int, dict]:
+    """The laps whose running order can be trusted. Under a red flag the feed can lose half the field for a lap and
+    shuffle the one before it; both would otherwise read as dozens of passes."""
+    seen = {n: {c["d"]: c["pos"] for c in laps[n]["cars"] if not c.get("out") and c.get("pos")} for n in laps}
+    last = {d: n for n in sorted(seen) for d in seen[n]}
+    bad = {n for n in range(1, max(seen, default=0)) if sum(m > n and d not in seen.get(n, {}) for d, m in last.items()) >= 4}
+    for n in sorted(bad):
+        if n - 2 in bad:
+            continue
+        a, b = seen.get(n - 2, {}), seen.get(n - 1, {})
+        both = a.keys() & b.keys()
+        if both and sum(abs(a[d] - b[d]) for d in both) / len(both) >= 6:
+            bad.add(n - 1)
+    return {n: laps[n] for n in laps if n not in bad}
+
+
 def passes_between(laps: dict[int, dict]) -> dict[tuple[str, str], int]:
     """(passer, passed) -> count, for one race."""
     out: dict[tuple[str, str], int] = {}
@@ -61,7 +77,7 @@ def build(data: Path) -> dict:
                 names[x["code"]] = x["name"]
         fin = {f["code"]: f["pos"] if finished(f.get("status")) else None for f in res}
         place = {f["code"]: f["pos"] for f in res}
-        ps = passes_between(race_laps(d)) if r.get("hasLaps") and d.exists() else {}
+        ps = passes_between(timed(race_laps(d))) if r.get("hasLaps") and d.exists() else {}
         codes = sorted(fin)
         for i, a in enumerate(codes):
             for b in codes[i + 1:]:

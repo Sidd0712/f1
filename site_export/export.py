@@ -532,4 +532,11 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
         rivals.write(out)
     except Exception as e:
         print("rivals failed:", repr(e))
+    # circuit guides, on-track tables and season points races, from the same race files
+    try:
+        from site_export import atlas
+
+        atlas.write(out)
+    except Exception as e:
+        print("atlas failed:", repr(e))
     return dict(races=n, files=files, frozen=frozen, tyres=tyre and tyre["check"])
