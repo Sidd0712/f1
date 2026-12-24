@@ -33,12 +33,14 @@ export function PointsRaceView({ seasons, start, ended, planned }: { seasons: Re
   const over = short <= 0, cut = !over && Number(year) === ended;
   const flipped = a.code !== real[0].code;
   const unit = sys.id === "wins" ? (n: number) => `win${n === 1 ? "" : "s"}` : (n: number) => `point${n === 1 ? "" : "s"}`;
-  const back = (c: string) => Math.round(10 * (s.drivers[c].back ?? []).reduce((x, y) => x + y, 0)) / 10;
-  const gap = Math.round(10 * (a.total - b.total)) / 10;
+  // points handed back are an average, so whole numbers are as fine as they go
+  const show = (n: number) => pts(sys.back ? Math.round(n) : n);
+  const back = (c: string) => Math.round((s.drivers[c].back ?? []).reduce((x, y) => x + y, 0));
+  const gap = sys.back ? Math.round(a.total - b.total) : Math.round(10 * (a.total - b.total)) / 10;
   const verdict = flipped
-    ? `On ${sys.short}, ${a.name} finishes ahead of ${real[0].name}.`
-    : `${a.name} ${over ? "comes out on top" : cut ? `led with ${short} to go` : "leads"}${sys.id === "real" ? "" : ` on ${sys.short} too`}.`;
-  const detail = `${gap ? `${pts(gap)} ${unit(gap)} clear of ${b.name}` : `Level with ${b.name}, ahead on better finishes`}${!over ? ` after ${s.races.length}${cut ? ` of ${total}` : ""} races` : settled ? `, out of reach after ${s.races[settled - 1][1]}` : ", and it went to the last race"}.${cut ? ` We don't have the last ${short === 1 ? "one" : short} yet.` : ""}`;
+    ? `${sys.back ? "With no retirements" : `On ${sys.short}`}, ${a.name} finishes ahead of ${real[0].name}.`
+    : `${a.name} ${over ? "comes out on top" : cut ? `led with ${short} to go` : "leads"}${sys.id === "real" ? "" : sys.back ? " without retirements too" : ` on ${sys.short} too`}.`;
+  const detail = `${gap ? `${pts(gap)} ${unit(gap)} clear of ${b.name}` : a.total > b.total ? `Less than a point clear of ${b.name}` : `Level with ${b.name}, ahead on better finishes`}${!over ? ` after ${s.races.length}${cut ? ` of ${total}` : ""} races` : settled ? `, out of reach after ${s.races[settled - 1][1]}` : ", and it went to the last race"}.${cut ? ` We don't have the last ${short === 1 ? "one" : short} yet.` : ""}`;
   const change = (year2: string) => { setYear(year2); setPicked(null); };
   return (
     <div className="pr">
@@ -54,9 +56,9 @@ export function PointsRaceView({ seasons, start, ended, planned }: { seasons: Re
           <Lines
             lines={shown.map((r) => ({ code: r.code, name: r.name, color: r.color, vals: [0, ...r.cum], dash: r.dash }))} on={on}
             onToggle={(c) => { const n = new Set(on); if (!n.delete(c)) n.add(c); setPicked(n); }}
-            min={0} max={max} ticks={round(max)} fmt={pts} step={(i) => (i ? `After ${s.races[i - 1][1]}` : "Before round 1")}
+            min={0} max={max} ticks={round(max)} fmt={show} step={(i) => (i ? `After ${s.races[i - 1][1]}` : "Before round 1")}
             xTick={(i) => (i && (i === 1 || i % 5 === 0) ? `R${i}` : null)} height={(w) => (w < 560 ? 300 : 380)}
-            label={`Points race ${year}, ${sys.label}: ${rows.slice(0, 5).map((r) => `${r.name} ${pts(r.total)}`).join(", ")}. Use the arrow keys to read it race by race.`}
+            label={`Points race ${year}, ${sys.label}: ${rows.slice(0, 5).map((r) => `${r.name} ${show(r.total)}`).join(", ")}. Use the arrow keys to read it race by race.`}
           />
           <ol className="pr-table" aria-label={`Final order, ${sys.label}`}>
             {rows.slice(0, 10).map((r, i) => {
@@ -64,9 +66,9 @@ export function PointsRaceView({ seasons, start, ended, planned }: { seasons: Re
               return (
                 <li key={r.code}>
                   <span className="p">{i + 1}</span><i style={{ background: r.color }} /><span className="n"><b>{last(r.name)}</b><small>{shortTeam(r.team)}</small></span>
-                  {sys.back && <span className="bk" title="Points handed back">{back(r.code) ? `+${pts(back(r.code))}` : ""}</span>}
+                  {sys.back && <span className="bk" title="Points handed back">{back(r.code) ? `+${back(r.code)}` : ""}</span>}
                   {sys.id !== "real" && <span className={`d ${d > 0 ? "up" : d < 0 ? "dn" : ""}`} aria-label={d ? `${Math.abs(d)} ${d > 0 ? "up" : "down"} on the real order` : "same place"}>{d ? `${d > 0 ? "↑" : "↓"}${Math.abs(d)}` : ""}</span>}
-                  <b className="t">{pts(r.total)}</b>
+                  <b className="t">{show(r.total)}</b>
                 </li>
               );
             })}

@@ -24,17 +24,20 @@ export function poleLine(p: Lap, a: string, b: string): string {
   const won = p.sec.map((d, i) => ({ d, i })).sort((x, y) => y.d - x.d), best = won[0], worst = won[2];
   if (by === 0) return `${a} and ${b} set the same time to the thousandth, and ${a} did it first.`;
   if (worst.d >= 0) return `${a} was quicker in every sector, most of all the ${PART[best.i]} one, by ${best.d.toFixed(3)} s.`;
+  if (worst.d > -LEAST) return `${a} made most of it in the ${PART[best.i]} sector: ${best.d.toFixed(3)} s.`;
   return `${a} made ${best.d.toFixed(3)} s in the ${PART[best.i]} sector and gave ${Math.abs(worst.d).toFixed(3)} s back in the ${PART[worst.i]} one.`;
 }
 
-export function PoleLapView({ laps, index, names = {} }: { laps: Lap[]; index: SiteIndex; names?: Record<string, string> }) {
+export function PoleLapView({ laps, index }: { laps: Lap[]; index: SiteIndex }) {
   const [slug, setSlug] = useState(laps[0].slug);
   const [at, setAt] = useState<number | null>(null);
   const [box, w] = useWidth(700);
   const p = laps.find((l) => l.slug === slug) ?? laps[0];
   const year = p.slug.slice(0, 4);
+  // only the 2026 cars run their batteries down like this; the few earlier cases have other causes
+  const fade = Number(year) >= 2026 ? p.fade : [];
   const color = useMemo(() => { const m: Record<string, string> = {}; for (const t of Object.values(index.teams[year] ?? {})) for (const d of t.drivers) m[d] = t.color; return m; }, [index, year]);
-  const [a, b] = p.who.map((c) => displayName(c, names[c]));
+  const [a, b] = p.who.map((c, i) => displayName(c, p.name[i]));
   const ca = color[p.who[0]] ?? "#64d2ff", cb = "#f5f5f7";
   const zs = zones(p.gap);
   const n = p.gap.length;
@@ -56,7 +59,7 @@ export function PoleLapView({ laps, index, names = {} }: { laps: Lap[]; index: S
     <div className="panel pl">
       <div className="pl-say">
         <div>
-          <h3>{a} beat {b} by {(p.time[1] - p.time[0]).toFixed(3)} s</h3>
+          <h3>{p.time[1] - p.time[0] < 0.0005 ? `${a} and ${b}, level` : `${a} beat ${b} by ${(p.time[1] - p.time[0]).toFixed(3)} s`}</h3>
           <p>{poleLine(p, last(a), last(b))}</p>
         </div>
         {laps.length > 1 && <div className="dr-seg" role="group" aria-label="Season">{laps.map((l) => <button key={l.slug} aria-pressed={l.slug === p.slug} className={l.slug === p.slug ? "on" : ""} onClick={() => { setSlug(l.slug); setAt(null); }}>{l.slug.slice(0, 4)}</button>)}</div>}
@@ -66,13 +69,13 @@ export function PoleLapView({ laps, index, names = {} }: { laps: Lap[]; index: S
           <svg viewBox={`-50 -50 ${W + 100} ${H + 100}`} role="img" aria-label={`Track map in ${ZONES} stretches: ${zs.map((z, i) => `${i + 1}, ${Math.abs(z.d) < LEAST ? "level" : `${last(z.d > 0 ? a : b)} gained ${Math.abs(z.d).toFixed(2)} s`}`).join("; ")}`}>
             <path className="pl-bed" d={seg(0, n - 1)} />
             {zs.map((z) => <path key={z.from} className="pl-z" d={seg(z.from, z.to)} style={{ stroke: Math.abs(z.d) < LEAST ? "#8e8e9380" : z.d > 0 ? ca : cb }} />)}
-            {p.fade.map(([i, j]) => <path key={i} className="pl-fade" d={seg(i, j)} />)}
+            {fade.map(([i, j]) => <path key={i} className="pl-fade" d={seg(i, j)} />)}
             <circle className="pl-start" cx={p.x[0]} cy={p.y[0]} r="13" />
             {at != null && <circle className="pl-at" cx={p.x[at]} cy={p.y[at]} r="17" />}
           </svg>
           <figcaption>
             <span><i style={{ background: ca }} />{last(a)} gained</span><span><i style={{ background: cb }} />{last(b)} gained</span><span><i style={{ background: "#8e8e93" }} />Level</span>
-            {p.fade.length > 0 && <span><i className="fd" />{last(a)} slowing at full throttle</span>}
+            {fade.length > 0 && <span><i className="fd" />{last(a)} slowing at full throttle</span>}
           </figcaption>
         </figure>
         <div className="pl-strip" ref={box}>
@@ -81,7 +84,7 @@ export function PoleLapView({ laps, index, names = {} }: { laps: Lap[]; index: S
             {ticks.map((t) => <g key={t} className={Math.abs(t) < 1e-9 ? "ax zero" : "ax"}><line x1={L} x2={w - R} y1={y(t)} y2={y(t)} /><text x={L - 7} y={y(t) + 4} textAnchor="end">{Math.abs(t) < 1e-9 ? "0" : `${t > 0 ? "+" : "−"}${Math.abs(t).toFixed(step < 0.1 ? 2 : 1)}`}</text></g>)}
             {p.lines.map((i) => <line key={i} className="sect" x1={x(i)} x2={x(i)} y1={6} y2={GH + SH} />)}
             {[0, ...p.lines].map((i, k) => <text key={k} className="axt" x={(x(i) + x([...p.lines, n - 1][k])) / 2} y={GH + SH + 17} textAnchor="middle">Sector {k + 1}</text>)}
-            {p.fade.map(([i, j]) => <rect key={i} className="fadeb" x={x(i)} width={Math.max(x(j) - x(i), 2)} y={GH + 8} height={SH - 8} />)}
+            {fade.map(([i, j]) => <rect key={i} className="fadeb" x={x(i)} width={Math.max(x(j) - x(i), 2)} y={GH + 8} height={SH - 8} />)}
             <path className="gapl" d={line(p.gap, y)} style={{ stroke: ca }} />
             <path className="spd b" d={line(p.v[1], yv)} /><path className="spd" d={line(p.v[0], yv)} style={{ stroke: ca }} />
             <text className="axt" x={L - 7} y={GH + 24} textAnchor="end">km/h</text>
@@ -92,7 +95,7 @@ export function PoleLapView({ laps, index, names = {} }: { laps: Lap[]; index: S
           </dl>
         </div>
       </div>
-      <p className="cz-foot">Built from each car's speed and position about four times a second, tied to the official sector times. Good to about three hundredths of a second, so the map shows ten stretches rather than single corners.{p.fade.length > 0 && Number(year) >= 2026 ? " Slowing with the throttle flat is usually the battery running out on a 2026 car. That is our reading of the speed trace: the feed has no battery data." : ""}</p>
+      <p className="cz-foot">Built from each car's speed and position about four times a second, tied to the official sector times. Good to about three hundredths of a second, so the map shows ten stretches rather than single corners.{fade.length > 0 ? " Slowing with the throttle flat is usually the battery running out on a 2026 car. That is our reading of the speed trace: the feed has no battery data." : ""}</p>
     </div>
   );
 }
@@ -104,7 +107,7 @@ export function PoleLapBand({ id, place, index, now = new Date() }: { id: string
   if (!laps?.length) return null;
   return (
     <section className="band" aria-labelledby="pl-h"><div className="wrapx">
-      <div className="sh"><div><h2 id="pl-h">Where pole was won</h2><p>The two quickest qualifying laps at {place}, one on top of the other.</p></div></div>
+      <div className="sh"><div><h2 id="pl-h">Where qualifying was won</h2><p>The two quickest qualifying laps at {place}, one on top of the other.</p></div></div>
       <PoleLapView laps={laps} index={index} />
     </div></section>
   );

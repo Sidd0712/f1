@@ -125,5 +125,5 @@ export type TrafficCost = { cost: number; lo: number; hi: number; years: number[
 export const loadTraffic = () => get<Record<string, { old?: TrafficCost; new?: TrafficCost }>>("traffic.json");
 
 /** The two quickest qualifying laps, at points spread evenly round the lap. gap is seconds the pole car is ahead; fade marks the stretches where it slowed with the throttle flat. */
-export type PoleLap = { slug: string; who: [string, string]; team: [string, string]; time: [number, number]; sec: [number, number, number]; lines: [number, number]; km: number; x: number[]; y: number[]; gap: number[]; v: [number[], number[]]; fade: [number, number][] };
+export type PoleLap = { slug: string; who: [string, string]; /** full names */ name: [string, string]; team: [string, string]; time: [number, number]; sec: [number, number, number]; lines: [number, number]; km: number; x: number[]; y: number[]; gap: number[]; v: [number[], number[]]; fade: [number, number][] };
 export const loadPole = () => get<Record<string, PoleLap[]>>("pole.json");

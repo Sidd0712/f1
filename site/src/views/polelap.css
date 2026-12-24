@@ -40,7 +40,7 @@
 @media (max-width: 820px) { .pl { padding: 18px 14px 4px; } .pl-say h3 { font-size: 21px; } .pl-times { margin-left: 0; } }
 
 /* what following costs here */
-.cz-air { display: flex; align-items: center; gap: 22px; margin-top: 16px; padding: 18px; }
+.cz-air { display: flex; align-items: center; gap: 22px; margin-top: 14px; padding: 18px; }
 .cz-air .big { flex: none; font-size: 34px; font-weight: 600; letter-spacing: -.022em; line-height: 1.1; }
 .cz-air .big small { display: block; margin-top: 2px; color: var(--dim); font-family: var(--sans); font-size: 13px; font-weight: 400; letter-spacing: 0; }
 .cz-air h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.015em; }

@@ -125,3 +125,9 @@ def test_the_build_carries_on_when_openf1_is_down(tmp_path):
     def down(path):
         raise OSError("no answer")
     assert T.update(tmp_path, folder=tmp_path / "kept", fetch=down) == {"2023-02": race()}
+
+
+def test_a_driver_without_a_place_does_not_break_the_order():
+    lap = lambda n, t: dict(driver_number=n, lap_duration=t, date_start=T0.isoformat(), duration_sector_1=30, duration_sector_2=30, duration_sector_3=t - 60)  # noqa: E731
+    result = [dict(position="NC", driver_number=9, duration=None), dict(position=2, driver_number=4, duration=[82.0, 81.0, 80.1]), dict(position=1, driver_number=1, duration=[82.0, 81.0, 80.0])]
+    assert [x["driver_number"] for x in T.last_laps(result, [lap(4, 80.1), lap(1, 80.0), lap(9, 90.0)])] == [1, 4]

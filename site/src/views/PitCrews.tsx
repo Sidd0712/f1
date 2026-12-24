@@ -12,8 +12,9 @@ export function PitCrewsView({ data: file, index, now = new Date() }: { data: Pi
   const years = Object.keys(data).sort().reverse();
   const [year, setYear] = useState(years[0]);
   const s = data[year];
-  // our own team names and colours, found through the drivers
-  const team = (drivers: string[]) => Object.entries(index.teams[year] ?? {}).find(([, t]) => drivers.some((d) => t.drivers.includes(d)));
+  // our own team names and colours, found through the drivers; a mid-season swap leaves a driver in two teams, so the best match wins
+  const shared = (t: { drivers: string[] }, drivers: string[]) => t.drivers.filter((d) => drivers.includes(d)).length;
+  const team = (drivers: string[]) => Object.entries(index.teams[year] ?? {}).filter(([, t]) => shared(t, drivers)).sort((a, b) => shared(b[1], drivers) - shared(a[1], drivers))[0];
   const lo = Math.floor(Math.min(...s.teams.map((t) => t.lo)) * 2) / 2, hi = Math.ceil(Math.max(...s.teams.map((t) => t.hi)) * 2) / 2;
   const x = (v: number) => `${(100 * (v - lo)) / (hi - lo)}%`;
   const name = (t: PitSeason["teams"][number]) => shortTeam(team(t.drivers)?.[0] ?? t.team);

@@ -53,6 +53,6 @@ export function punished(rows: Row[]) {
 /** "10 s for VER", "No penalty", … */
 export function verdict(r: Pick<Row, "out" | "pen">): string {
   const p = Object.entries(r.pen);
-  if (p.length) return p.map(([d, x]) => `${x.replace(/^(\d+)s/, "$1 s")} for ${d}`).join(", ");
+  if (p.length) return p.map(([d, x]) => `${x.replace(/^(\d+)s/, "$1 s").replace(/^[a-z]/, (l) => l.toUpperCase())} for ${d}`).join(", ");
   return { clear: "No penalty", later: "Decided after the race", open: "No decision shown", penalty: "Penalty" }[r.out];
 }

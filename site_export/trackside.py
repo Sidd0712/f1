@@ -209,7 +209,7 @@ POINTS = 160
 def last_laps(result: list[dict], laps: list[dict], n: int = 2) -> list[dict]:
     """The lap that set each of the first n places in qualifying."""
     out = []
-    for r in sorted((r for r in result if r.get("position")), key=lambda r: r["position"])[:n]:
+    for r in sorted((r for r in result if isinstance(r.get("position"), int)), key=lambda r: r["position"])[:n]:
         d = r["duration"] if isinstance(r["duration"], list) else [r["duration"]]
         d = [x for x in d if x]
         hit = [l for l in laps if d and l["driver_number"] == r["driver_number"] and l.get("lap_duration") and abs(l["lap_duration"] - d[-1]) < 0.0015]
@@ -427,7 +427,7 @@ def assemble(recs: dict[str, dict], where: dict[str, str], names: dict[str, str]
     poles = defaultdict(list)
     for k in sorted(recs, reverse=True):
         if recs[k]["pole"] and k in where:
-            poles[where[k]].append(dict(slug=k, **recs[k]["pole"]))
+            poles[where[k]].append(dict(slug=k, name=[names.get(c, c) for c in recs[k]["pole"]["who"]], **recs[k]["pole"]))
     return {"stewards.json": dict(names=names, races=stew), "pits.json": dict(names=names, seasons=pits), "traffic.json": cost, "pole.json": dict(poles)}
 
 

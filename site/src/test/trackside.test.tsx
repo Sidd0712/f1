@@ -97,7 +97,7 @@ test("crews within a tenth share first place", () => {
 
 // ---- pole
 const n = 21, ramp = Array.from({ length: n }, (_, i) => i);
-const pole: PoleLap = { slug: "2025-01", who: ["NOR", "VER"], team: ["McLaren", "Red Bull Racing"], time: [100, 100.2], sec: [0.3, 0.1, -0.2], lines: [7, 14], km: 7, x: ramp.map((i) => i * 50), y: ramp.map((i) => i * 20), gap: ramp.map((i) => (i <= 10 ? i * 0.04 : 0.4 - (i - 10) * 0.02)), v: [ramp.map(() => 300), ramp.map(() => 290)], fade: [] };
+const pole: PoleLap = { slug: "2025-01", who: ["NOR", "VER"], name: ["Lando Norris", "Max Verstappen"], team: ["McLaren", "Red Bull Racing"], time: [100, 100.2], sec: [0.3, 0.1, -0.2], lines: [7, 14], km: 7, x: ramp.map((i) => i * 50), y: ramp.map((i) => i * 20), gap: ramp.map((i) => (i <= 10 ? i * 0.04 : 0.4 - (i - 10) * 0.02)), v: [ramp.map(() => 300), ramp.map(() => 290)], fade: [] };
 
 test("the pole map colours a stretch only when it moved more than the data can be wrong by", () => {
   const z = zones(pole.gap);
@@ -110,17 +110,21 @@ test("the pole map colours a stretch only when it moved more than the data can b
 test("the pole lap says where the time came from", () => {
   expect(poleLine(pole, "Norris", "Verstappen")).toBe("Norris made 0.300 s in the first sector and gave 0.200 s back in the final one.");
   expect(poleLine({ ...pole, sec: [0.1, 0.05, 0.05] }, "Norris", "Verstappen")).toMatch(/quicker in every sector, most of all the first one/);
+  expect(poleLine({ ...pole, sec: [0.2, 0.01, -0.01] }, "Norris", "Verstappen")).toBe("Norris made most of it in the first sector: 0.200 s.");
   expect(poleLine({ ...pole, time: [100, 100] }, "Norris", "Verstappen")).toMatch(/same time to the thousandth/);
-  render(<PoleLapView laps={[pole]} index={index} names={names} />);
+  render(<PoleLapView laps={[pole]} index={index} />);
   expect(screen.getByRole("heading", { name: "Lando Norris beat Max Verstappen by 0.200 s" })).toBeInTheDocument();
   expect(screen.queryByText(/battery/)).toBeNull();
 });
 
 // ---- traffic
-test("the cost of following says so when the range includes nothing", () => {
+test("the cost of following shows only when it is clear of zero", () => {
   const c = (cost: number, half: number) => ({ cost, lo: cost - half, hi: cost + half, years: [2023, 2025] });
   const { rerender } = render(<TrafficView all={{ spa: { old: c(0.6, 0.2) } }} id="spa" />);
   expect(screen.getByText("0.6 s")).toBeInTheDocument();
+  rerender(<TrafficView all={{ spa: { old: c(0.1, 0.3), new: { ...c(0.5, 0.2), years: [2026] } } }} id="spa" />);
+  expect(screen.getByText("0.5 s")).toBeInTheDocument();
+  expect(screen.getByText(/^2026, against the same driver/)).toBeInTheDocument();
   rerender(<TrafficView all={{ spa: { old: c(0.1, 0.3) } }} id="spa" />);
-  expect(screen.getByText("Unclear")).toBeInTheDocument();
+  expect(screen.queryByText("The cost of following")).toBeNull();
 });
