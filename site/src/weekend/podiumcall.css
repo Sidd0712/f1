@@ -1,7 +1,7 @@
 .pc { display: grid; gap: 14px; }
 .pc-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .pc-slot { position: relative; display: grid; align-content: end; gap: 2px; min-height: 116px; padding: 14px 16px; text-align: left; border-radius: 18px; border: 1px dashed #ffffff30; background: #ffffff06; cursor: default; overflow: hidden; transition: background-color .25s, border-color .25s; }
-.pc-slot.set { cursor: pointer; border: 1px solid transparent; background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 30%, #1c1c1e), #1c1c1e 70%); box-shadow: inset 0 1px 0 var(--hi); animation: rise .3s var(--ease) both; }
+.pc-slot.set { cursor: pointer; border: 1px solid transparent; background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 30%, #1c1c1e), #1c1c1e 70%); box-shadow: inset 0 1px 0 var(--hi); animation: rise .3s var(--ease) backwards; }
 .pc-slot:disabled { opacity: 1; color: inherit; }
 .pc-pos { position: absolute; top: 12px; left: 16px; font-size: 13px; font-weight: 600; color: var(--dim); }
 .pc-slot.set .pc-pos { color: #ffffffc0; }

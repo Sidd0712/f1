@@ -30,7 +30,7 @@
 .br-odds .w { display: grid; justify-items: end; gap: 6px; width: 100%; }
 .br-odds .wbar { display: flex; justify-content: flex-end; width: 100%; height: 4px; border-radius: 2px; background: #ffffff10; }
 .br-odds .w b { font-size: 20px; font-weight: 600; letter-spacing: -.02em; color: var(--cyantext); font-variant-numeric: tabular-nums; }
-.br-odds .w em { display: block; height: 4px; border-radius: 2px; background: var(--cyan); transform-origin: right; animation: grow-x .9s var(--ease) both; }
+.br-odds .w em { display: block; height: 4px; border-radius: 2px; background: var(--cyan); transform-origin: right; animation: grow-x .9s var(--ease) backwards; }
 .br-odds li:nth-child(n+3) .w em { animation-delay: 60ms; }
 .br-odds .p { text-align: right; font-size: 17px; color: var(--body); font-variant-numeric: tabular-nums; }
 .br-foot { margin: 12px 4px 0; font-size: 14px; color: var(--dim) !important; }

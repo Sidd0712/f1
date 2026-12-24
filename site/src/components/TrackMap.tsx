@@ -11,6 +11,8 @@ export type LiveRow = { d: string; g: number; pit: boolean };
 const NEAR: [number, number, number, number] = [-80, -80, 380, 250];
 /** the track itself, drawn from one zoom level sharper, so the close-up start of the intro and high-density screens stay crisp */
 const CORE: [number, number, number, number] = [-30, -30, 330, 210];
+/** what a screen shows around the close-up, tall phones included, at a middling zoom so it stays sharp */
+const MID: [number, number, number, number] = [-280, -260, 600, 480];
 const FAR: [number, number, number, number] = [-640, -560, 940, 760];
 const calm = () => !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const dataUrl = (p: string) => `${import.meta.env.BASE_URL}data/${p}`;
@@ -148,6 +150,7 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
   const sat = !!(g && tileUrl(0, 0, 0));
   const near = useMemo(() => (g && sat ? tilesFor(g, NEAR) : []), [g, sat]);
   const core = useMemo(() => (g && sat ? tilesFor(g, CORE, 10) : []), [g, sat]);
+  const mid = useMemo(() => (g && sat ? tilesFor(g, MID, 2.8) : []), [g, sat]);
   const far = useMemo(() => (g && sat ? tilesFor(g, FAR, 1) : []), [g, sat]);
   const night = isNight(circuit);
   const tau = useRaceTime(times, lap, playing, lapMs);
@@ -193,7 +196,7 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
   const satLayer = useMemo(() => !sat ? null : (
     <g className="tm-sat">
       <g className="tm-far">
-        {far.map((t) => (
+        {[...far, ...mid].map((t) => (
           <image key={`${t.z}/${t.x}/${t.y}`} href={tileUrl(t.z, t.x, t.y)!} x={t.sx} y={t.sy} width={t.size + 0.2} height={t.size + 0.2} preserveAspectRatio="none" />
         ))}
       </g>
@@ -209,7 +212,7 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
       </g>
       <rect className="tm-tint" x={FAR[0]} y={FAR[1]} width={FAR[2] - FAR[0]} height={FAR[3] - FAR[1]} />
     </g>
-  ), [sat, near, core, far, uid]);
+  ), [sat, near, core, mid, far, uid]);
 
   if (!d) return null;
   const running = cars.filter((c) => !c.out && c.pos != null).sort((a, b) => a.pos! - b.pos!);

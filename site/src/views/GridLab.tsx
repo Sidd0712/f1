@@ -1,4 +1,4 @@
-import { circuitPhoto } from "../components/photos";
+import { cardPhoto, circuitPhoto } from "../components/photos";
 import { useEffect, useMemo, useState } from "react";
 import type { CalendarEntry, SiteIndex } from "../data";
 import type { Entry, PodiumModel } from "../model/podium";
@@ -154,7 +154,7 @@ export function GridLab({ index, model: baseModel, now = new Date(), strat = nul
           </div>
         </div>
         <GridBuilder key={key} model={model} entries={base} colors={colors} mobility={mobility} value={order} onChange={(n) => change(n)} note={note} />
-        <div className="wrapx"><ShareTake race={race.race} raceKey={key} sub={`${race.year} · Round ${race.round} · ${formatDay(race.sessions.race!.slice(0, 10))}`} order={order} preds={preds} colors={colors} photo={circuitPhoto(race.circuit).src} /></div>
+        <div className="wrapx"><ShareTake race={race.race} raceKey={key} sub={`${race.year} · Round ${race.round} · ${formatDay(race.sessions.race!.slice(0, 10))}`} order={order} preds={preds} colors={colors} photo={cardPhoto(circuitPhoto(race.circuit))} /></div>
       </section>
 
       <section className="band" aria-labelledby="gl-odds-h">

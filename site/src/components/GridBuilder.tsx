@@ -162,7 +162,7 @@ export function GridBuilder({ model, entries, colors, mobility, children, readOn
           onPointerLeave={() => (drag.current = null)}
         >
           <div className="plate" role="list" aria-label="Starting grid">
-            <img src={`${import.meta.env.BASE_URL}img/grid/plate.jpg`} alt="" draggable={false} />
+            <img src={`${import.meta.env.BASE_URL}img/grid/plate-5760.webp`} srcSet={[5760, 8320].map((w) => `${import.meta.env.BASE_URL}img/grid/plate-${w}.webp ${w}w`).join(", ")} sizes="min(416vh, 4160px)" alt="" draggable={false} />
             {order.slice(0, 22).map((e, i) => {
               const c = colors[e.driver] ?? GREY;
               const p = preds[i];
