@@ -241,7 +241,7 @@ export function Testing({ index, model, pace, now = new Date() }: { index: SiteI
     : t ? `${t.place} · ${day(t.from)}–${day(t.to)} ${year}` : `${year} pre-season`;
   const status = cur
     ? ph.kind === "testing" ? `Day ${cur.sessions.length} is in. This updates after each day.` : null
-    : ph.kind === "before" ? `The ${year} cars first run in ${ph.place} on ${day(ph.from)}, in ${ph.days} day${ph.days === 1 ? "" : "s"}. Until then, here's how ${last?.year ?? year - 1} testing read, and how the season went.`
+    : ph.kind === "before" ? `The ${year} cars first run in ${ph.place} on ${day(ph.from)}, in ${ph.days} day${ph.days === 1 ? "" : "s"}.${last ? ` Until then, here's how ${last.year} testing read, and how the season went.` : ""}`
     : ph.kind === "testing" ? `Testing is running in ${ph.place}. The first day's laps land here the morning after.` : `Lap times from ${year} testing aren't in yet.`;
   const drv = (code: string) => model?.displayName(code) ?? code;
   const driverRows = (o: { before: Championship; after: Championship }): Move[] => o.after.drivers.slice(0, 8).map((d) => ({
