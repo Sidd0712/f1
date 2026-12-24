@@ -106,3 +106,24 @@ export const loadCraft = () => get<Record<string, Record<string, Craft>>>("craft
 
 /** every season's Grand Prix finishes and points, for the points race; holds results */
 export const loadSeasons = () => get<Record<string, import("./season/scoring").SeasonRaces>>("seasons.json");
+
+/** What OpenF1's feeds add (site_export/trackside.py), 2023 onwards. An incident: [lap, turn, drivers, offence, outcome, penalty by driver]. */
+export type Incident = [lap: number | null, turn: number | null, cars: string[], why: string | null, out: "penalty" | "clear" | "later" | "open", pen: Record<string, string>];
+export type StewardsRace = { deleted: [turn: number, laps: number][]; rows: Incident[] };
+export type StewardsFile = { names: Record<string, string>; races: Record<string, StewardsRace> };
+// holds what happened in each race, so the pages that load it hide recent ones
+export const loadStewards = () => get<StewardsFile>("stewards.json");
+
+/** stationary seconds: mid is the middle stop, lo to hi the middle half, slow how many took over 4 s */
+export type Crew = { team: string; drivers: string[]; n: number; mid: number; lo: number; hi: number; slow: number; best: number };
+export type PitSeason = { races: number; timed: number; best: [secs: number, driver: string, team: string, slug: string, lap: number][]; teams: Crew[] };
+export type PitsFile = { names: Record<string, string>; seasons: Record<string, PitSeason> };
+export const loadPits = () => get<PitsFile>("pits.json");
+
+/** seconds a lap lost within a second of the car ahead, with a 90% range: old is up to 2025, new the 2026 cars */
+export type TrafficCost = { cost: number; lo: number; hi: number; years: number[] };
+export const loadTraffic = () => get<Record<string, { old?: TrafficCost; new?: TrafficCost }>>("traffic.json");
+
+/** The two quickest qualifying laps, at points spread evenly round the lap. gap is seconds the pole car is ahead; fade marks the stretches where it slowed with the throttle flat. */
+export type PoleLap = { slug: string; who: [string, string]; team: [string, string]; time: [number, number]; sec: [number, number, number]; lines: [number, number]; km: number; x: number[]; y: number[]; gap: number[]; v: [number[], number[]]; fade: [number, number][] };
+export const loadPole = () => get<Record<string, PoleLap[]>>("pole.json");

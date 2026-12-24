@@ -42,6 +42,11 @@ jobs:
           python3 -m site_export.scorecard_from_site site/public/data
       - name: Circuit guides, on-track tables and points races (until the export writes them)
         run: python3 -m site_export.atlas site/public/data --missing
+      # races already on file in site_export/trackside are not asked for again; if OpenF1 is down the build uses what is there
+      - name: Stewards, pit stops, traffic and pole laps from OpenF1
+        run: |
+          pip install --quiet scipy
+          python3 -m site_export.trackside site/public/data
       - name: Build
         working-directory: site
         env:

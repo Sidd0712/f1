@@ -5,6 +5,8 @@ import { formatDay } from "../components/Shell";
 import { Skeleton } from "../components/Skeleton";
 import { TrackOutline } from "./SeasonBrowser";
 import { CircuitStrategy, findProfile } from "./Lab";
+import { PoleLapBand } from "./PoleLap";
+import { Traffic } from "./Traffic";
 import { fullCalendar, raceEnd } from "../season/calendar";
 import { placeName } from "../names";
 import { racesWord, type Profile } from "../strategy";
@@ -156,8 +158,10 @@ function CircuitPage({ c, list, index, strat, now }: { c: Circuit; list: Circuit
           <div className="sh"><div><h2 id="cz-grid-h">From grid to flag</h2><p>Where the winners started, and what each slot has turned into.</p></div>
             {c.next && <a className="btn" href={`#/lab/grid/${c.next.year}-${c.next.round}`}>Build a grid here</a>}</div>
           <div className="two"><Slots g={g} /><Winners c={c} index={index} now={now} /></div>
+          <Traffic id={c.id} />
         </div></section>
       )}
+      <PoleLapBand id={c.id} place={c.place} index={index} />
       {prof && strat && (
         <section className="band" aria-labelledby="cz-strat-h"><div className="wrapx">
           <div className="sh"><div><h2 id="cz-strat-h">Strategy</h2><p>The plans top-10 finishers used. A guide to what usually works, not a prediction.</p></div></div>

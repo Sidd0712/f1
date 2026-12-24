@@ -1,5 +1,5 @@
 import { raceEnd } from "../season/calendar";
-import { nextRace, type CalendarEntry, type RaceEntry } from "../data";
+import { nextRace, type CalendarEntry, type RaceEntry, type SiteIndex } from "../data";
 
 export type WeekendGrid = { year: number; round: number; grid: { driver: string; team: string; grid: number }[] };
 export type WeekendState =
@@ -30,6 +30,20 @@ export function markWatched(slug: string): void {
   } catch {
     /* per-viewer convenience only */
   }
+}
+
+/** A race by its slug. Timing feeds can know a race days before its laps are exported, so the calendar answers for those. */
+export function raceOf(index: SiteIndex, slug: string): { name: string; date: string | null; exported: boolean } | null {
+  const e = index.races.find((r) => r.slug === slug);
+  if (e) return { name: e.race, date: e.date, exported: true };
+  const c = index.calendar.find((r) => `${r.year}-${String(r.round).padStart(2, "0")}` === slug);
+  return c ? { name: c.race, date: c.sessions.race, exported: false } : null;
+}
+
+/** recent enough that you may not have seen it, and you haven't said you have */
+export function mayBeUnseen(index: SiteIndex, slug: string, now: Date): boolean {
+  const date = raceOf(index, slug)?.date;
+  return !!date && now.getTime() - Date.parse(date) < GATE_DAYS * 864e5 && !readWatched(slug);
 }
 
 export function weekendState(calendar: CalendarEntry[], races: RaceEntry[], weekendGrid: WeekendGrid | null | undefined, now: Date): WeekendState {

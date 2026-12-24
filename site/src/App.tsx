@@ -14,6 +14,8 @@ import { type Profile } from "./views/Lab";
 import { Circuits } from "./views/Circuits";
 import { Scorecard } from "./views/Scorecard";
 import { Drivers } from "./views/Drivers";
+import { Stewards } from "./views/Stewards";
+import { PitCrews } from "./views/PitCrews";
 import { Debrief } from "./views/Debrief";
 import { Preview } from "./views/Preview";
 import { useLiveHere } from "./live";
@@ -64,7 +66,7 @@ export function App({ now = new Date() }: { now?: Date }) {
       {/* #/lab was the Strategy Lab: its plans now live on each circuit's own page */}
       {index && (route === "circuits" || (route === "lab" && labPage !== "grid")) && <Circuits index={index} strat={strat} id={route === "circuits" ? hash.split("/")[2] : undefined} now={now} />}
       {index && route === "scorecard" && (debrief ? <Debrief key={debrief} slug={debrief} index={index} now={now} /> : <Scorecard index={index} now={now} />)}
-      {index && route === "drivers" && <Drivers index={index} />}
+      {index && route === "drivers" && (hash.split("/")[2] === "stewards" ? <Stewards index={index} now={now} /> : hash.split("/")[2] === "pits" ? <PitCrews index={index} now={now} /> : <Drivers index={index} />)}
       {index && route === "testing" && <Testing index={index} model={model} pace={pace} now={now} />}
       {index && route === "preview" && <Preview index={index} model={model} pace={pace} now={now} slug={hash.split("/")[2]} />}
       <Footer />
