@@ -45,6 +45,8 @@ jobs:
         env:
           # ArcGIS Location Platform key for satellite imagery; public in the page, so restrict it to the site's referrer
           VITE_ARCGIS_KEY: ${{ vars.ARCGIS_KEY }}
+          # GoatCounter account name; leave the variable unset to count nothing
+          VITE_GOATCOUNTER: ${{ vars.GOATCOUNTER }}
         run: |
           npm ci
           npx vitest --run

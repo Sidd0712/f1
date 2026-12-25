@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { countVisits } from "./visits";
 import "./tokens.css";
 
 // dev only: ?now=2026-11-19T12:00Z pins the clock, to check a page as it looks on another day
@@ -11,3 +12,5 @@ createRoot(document.getElementById("root")!).render(
     <App now={pinned ? new Date(pinned) : undefined} />
   </StrictMode>,
 );
+
+countVisits();
