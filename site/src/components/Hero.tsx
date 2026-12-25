@@ -6,7 +6,7 @@ import "./hero.css";
 
 /** the photo at the width this screen needs: it covers the whole window, so a tall phone needs far more than its own width */
 function CoverPhoto({ photo, className }: { photo: Photo; className?: string }) {
-  return <img className={className} src={photo.src} srcSet={photo.srcSet} sizes="(max-width: 820px) max(100vw, 105vh), max(100vw, 178vh)" alt="" decoding="async" />;
+  return <img className={className} src={photo.src} srcSet={photo.srcSet} sizes="(max-width: 820px) max(100vw, 100vh), max(100vw, 178vh)" alt="" decoding="async" />;
 }
 
 export function Hero({ circuit, title, subtitle, aside, dock, track = true }: { /** draw the circuit where there is no photo of it */ track?: boolean; circuit: string; title: string; subtitle?: ReactNode; aside?: ReactNode; dock?: ReactNode }) {
