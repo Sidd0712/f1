@@ -166,9 +166,17 @@ def write(data: Path) -> int:
     return len(parts[0])
 
 
+def current(data: Path) -> bool:
+    """Every file is there, and written by a version that knows what retirements cost."""
+    if not all((data / f).exists() for f in FILES):
+        return False
+    seasons = json.loads((data / "seasons.json").read_text(encoding="utf8"))
+    return any("back" in d for s in seasons.values() for d in s["drivers"].values())
+
+
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
-    if "--missing" in sys.argv and all((folder / f).exists() for f in FILES):
+    if "--missing" in sys.argv and current(folder):
         print("circuit, craft and season files already exported; leaving them")
     else:
         print(write(folder), "circuits")

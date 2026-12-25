@@ -1,5 +1,6 @@
 import json
 
+from site_export import atlas
 from site_export.atlas import build, circuit_guide, race_facts
 from site_export.rivals import passes_between, timed
 
@@ -75,3 +76,14 @@ def test_a_retirement_is_worth_what_that_place_usually_scores(tmp_path):
     # leading at half distance is worth 25 on this evidence; a disqualification isn't bad luck
     assert s["A"]["back"] == [0, 25.0, 0]
     assert "back" not in s["B"]
+
+
+def test_an_export_from_before_retirement_costs_is_built_again(tmp_path):
+    for f in atlas.FILES:
+        (tmp_path / f).write_text("{}")
+    season = {"2026": {"races": [], "drivers": {"VER": {"pts": [0]}}}}
+    (tmp_path / "seasons.json").write_text(json.dumps(season))
+    assert not atlas.current(tmp_path)
+    season["2026"]["drivers"]["VER"]["back"] = [18.0]
+    (tmp_path / "seasons.json").write_text(json.dumps(season))
+    assert atlas.current(tmp_path)
