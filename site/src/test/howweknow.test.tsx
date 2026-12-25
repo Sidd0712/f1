@@ -21,7 +21,7 @@ test("footer credits the data sources and says unofficial", () => {
   render(<Footer />);
   expect(screen.getByText(/OpenF1/)).toBeInTheDocument();
   expect(screen.getByText(/f1-circuits/)).toBeInTheDocument();
-  expect(screen.getByText(/Unofficial/)).toBeInTheDocument();
+  expect(screen.getByText(/This website is unofficial/)).toBeInTheDocument();
 });
 
 test("pre-race claim counts real seasons only, not the pooled row", () => {
