@@ -20,6 +20,10 @@ import numpy as np
 from site_export.positions import FIRST_YEAR, _t, _trace_lap, fetch, find_session, fit, lap_ends, path_points, project, site_tracks
 
 
+MAX_JUMP = 15.0  # outline units between two samples in the pits; the limiter allows about 2
+MIN_LANE = 8.0  # entry to exit, straight across: shorter is a car parked in its garage
+
+
 def _circ_median(s):
     a = np.asarray(s) * 2 * math.pi
     return float((math.atan2(np.sin(a).mean(), np.cos(a).mean()) / (2 * math.pi)) % 1)
@@ -79,6 +83,7 @@ def circuit_meta(race, outline_d, get=fetch, log=print):
     # prefer someone who stopped mid-race, so one download gives the fit, the direction, the line and the pit lane
     order = sorted(pits, key=lambda p: abs(p["lap_number"] - 20))
     tried = set()
+    best = None
     for p in order[:6] or [None]:
         n = p["driver_number"] if p else next(iter(ends), None)
         if n is None or n in tried:
@@ -111,12 +116,16 @@ def circuit_meta(race, outline_d, get=fetch, log=print):
             if seg is None:
                 continue
             P = f(seg)
+            if np.hypot(*np.diff(P, axis=0).T).max() > MAX_JUMP or np.hypot(*(P[-1] - P[0])) < MIN_LANE:
+                continue  # pushed into the garage or lost its signal: not a trip down the lane
             si = project(P[:1], outline)[0]
             so = project(P[-1:], outline)[0]
             out["pit"] = {"d": _path(P), "in": round(float(si), 4), "out": round(float(so), 4)}
             break
-        return out
-    return None
+        if "pit" in out:
+            return out
+        best = best or out  # everything but the pit lane: see if another car shows it
+    return best
 
 
 def main(data_dir, only=None):

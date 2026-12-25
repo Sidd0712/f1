@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefO
 import tracks from "../tracks.json";
 import type { Car } from "../data";
 import trackmeta from "../trackmeta.json";
-import { isNight, labelled, lapSeconds, lapTime, onOutline, pitShare, progress, raceClock, sampleAt, tileUrl, tilesFor, trackGeo, type PosChunk, type PosIndex, type TrackMeta } from "../replay/track";
+import { isNight, labelled, lapSeconds, lapTime, nextLeads, onOutline, pitShare, progress, raceClock, sampleAt, tileUrl, tilesFor, trackGeo, type PosChunk, type PosIndex, type TrackMeta } from "../replay/track";
 
 /** A car's place in the running order at this instant: seconds behind the leader, and whether it's in the pit lane. */
 export type LiveRow = { d: string; g: number; pit: boolean };
@@ -216,7 +216,7 @@ export function TrackMap({ circuit, cars, next, colors, lap, times, real: pos, p
 
   if (!d) return null;
   const running = cars.filter((c) => !c.out && c.pos != null).sort((a, b) => a.pos! - b.pos!);
-  const nextLead = new Map((next ?? []).map((c) => [c.d, c.lead]));
+  const nextLead = nextLeads(lap, next, running.map((c) => c.d), times);
   const point = (s: number) => (ref.current && len ? ref.current.getPointAtLength(len * s) : null);
   const onPit = (share: number) => (pitRef.current && pitLen ? pitRef.current.getPointAtLength(pitLen * share) : null);
   const live: LiveRow[] = [];

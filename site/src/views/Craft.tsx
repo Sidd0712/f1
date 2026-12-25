@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { loadCraft, type Craft as Row, type SiteIndex } from "../data";
+import { loadCraft, loadSeasons, type Craft as Row, type SiteIndex } from "../data";
+import type { SeasonRaces } from "../season/scoring";
 import { displayName } from "../model/podium";
 import { mineKind, useMine } from "../mine";
 import { shortTeam } from "../names";
@@ -17,14 +18,14 @@ const METRICS: Metric[] = [
   { k: "led", label: "Laps led", says: "led the most laps", of: (r) => r.led, from: (r) => r.led > 0, fmt: (v) => String(v), side: (r) => `in ${r.races} races`, note: "Laps finished in first place." },
 ];
 
-export function CraftView({ data, index, now = new Date() }: { data: Record<string, Record<string, Row>>; index: SiteIndex; now?: Date }) {
+export function CraftView({ data, index, seasons = null, now = new Date() }: { /** who each driver finished a season with, for stand-ins who raced for two teams */ seasons?: Record<string, SeasonRaces> | null; data: Record<string, Record<string, Row>>; index: SiteIndex; now?: Date }) {
   const years = Object.keys(data).sort().reverse();
   const [year, setYear] = useState(years[0]);
   const [k, setK] = useState("start");
   const [all, setAll] = useState(false);
   const mine = useMine();
   const m = METRICS.find((x) => x.k === k)!;
-  const team = useMemo(() => { const t: Record<string, { team: string; color: string }> = {}; for (const [n, x] of Object.entries(index.teams[year] ?? {})) for (const d of x.drivers) t[d] = { team: n, color: x.color }; return t; }, [index, year]);
+  const team = useMemo(() => { const t: Record<string, { team: string; color: string }> = {}; for (const [n, x] of Object.entries(index.teams[year] ?? {})) for (const d of x.drivers) t[d] = { team: n, color: x.color }; for (const [d, x] of Object.entries(seasons?.[year]?.drivers ?? {})) if (x.team) t[d] = { team: x.team, color: x.color }; return t; }, [index, year, seasons]);
   const rows = useMemo(() => {
     const most = Math.max(...Object.values(data[year]).map((r) => r.races));
     return Object.entries(data[year]).filter(([, r]) => half(r, most) && m.from(r)).map(([d, r]) => ({ d, r, v: m.of(r) })).sort((a, b) => b.v - a.v || a.d.localeCompare(b.d));
@@ -75,6 +76,7 @@ export function CraftView({ data, index, now = new Date() }: { data: Record<stri
 
 export function Craft({ index }: { index: SiteIndex }) {
   const [data, setData] = useState<Record<string, Record<string, Row>> | null>(null);
-  useEffect(() => { loadCraft().then(setData, () => setData(null)); }, []);
-  return data && Object.keys(data).length ? <CraftView data={data} index={index} /> : null;
+  const [seasons, setSeasons] = useState<Record<string, SeasonRaces> | null>(null);
+  useEffect(() => { loadCraft().then(setData, () => setData(null)); loadSeasons().then(setSeasons, () => setSeasons(null)); }, []);
+  return data && Object.keys(data).length ? <CraftView data={data} index={index} seasons={seasons} /> : null;
 }

@@ -25,10 +25,13 @@ import { placeName } from "../names";
 
 type Colors = Record<string, { color: string; accent: string }>;
 
-export function driverColors(index: SiteIndex): Colors {
+/** each driver's team colour; `model` settles who drives where now when a stand-in raced for two teams */
+export function driverColors(index: SiteIndex, model?: PodiumModel | null): Colors {
   const years = Object.keys(index.teams).sort();
   const out: Colors = {};
-  for (const t of Object.values(index.teams[years[years.length - 1]] ?? {})) for (const d of t.drivers) out[d] = { color: t.color, accent: t.accent };
+  const teams = index.teams[years[years.length - 1]] ?? {};
+  for (const t of Object.values(teams)) for (const d of t.drivers) out[d] = { color: t.color, accent: t.accent };
+  for (const e of model?.projectedGrid() ?? []) if (teams[e.team]?.drivers.includes(e.driver)) out[e.driver] = { color: teams[e.team].color, accent: teams[e.team].accent };
   return out;
 }
 
@@ -39,7 +42,7 @@ const GREY = "#888";
 export function Weekend({ index, model: baseModel, now = new Date(), strat = null, pace = null }: { index: SiteIndex; model: PodiumModel | null; now?: Date; strat?: Record<string, Profile> | null; pace?: Pace | null }) {
   const [, bump] = useState(0);
   const st = weekendState(fullCalendar(index.calendar), index.races, index.weekendGrid, now);
-  const colors = driverColors(index);
+  const colors = driverColors(index, baseModel);
 
   if (st.kind === "gate") {
     const r = st.gated;

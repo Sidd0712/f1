@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isNight, lapTime, sampleAt, tileUrl, tilesFor, trackGeo, type PosChunk } from "../replay/track";
+import { isNight, lapTime, nextLeads, progress, sampleAt, tileUrl, tilesFor, trackGeo, type PosChunk } from "../replay/track";
 
 test("every drawn circuit has map coordinates", async () => {
   const tracks = (await import("../tracks.json")).default as Record<string, string>;
@@ -79,4 +79,16 @@ test("measured circuit facts are well formed", async () => {
     expect(m.sf).toBeLessThan(1);
     if (m.pit) expect(m.pit.d.startsWith("M")).toBe(true);
   }
+});
+
+test("a car that never finishes lap 1 falls back instead of sitting level with the leader", () => {
+  const t = [0, 90, 180];
+  const next = [{ d: "ANT", lead: 0 }, { d: "LAW", lead: 0.5 }, { d: "BOT", lead: null }];
+  const leads = nextLeads(0, next, ["ANT", "LAW", "BOT"], t);
+  const g = (d: string) => progress(45, t, 0, 0, leads.get(d) ?? null).g;
+  expect(g("BOT")).toBeGreaterThan(g("LAW"));
+  expect(g("LAW")).toBeGreaterThan(g("ANT"));
+  // nothing to go on until the next lap has loaded, and later laps keep the gap they have
+  expect(nextLeads(0, undefined, ["BOT"], t).get("BOT")).toBeUndefined();
+  expect(nextLeads(3, next, ["BOT"], t).get("BOT")).toBeNull();
 });

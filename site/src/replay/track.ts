@@ -103,6 +103,16 @@ export function progress(tau: number, t: number[], lap: number, lead: number, ne
   return { x: lap + w - g / len, g };
 }
 
+/**
+ * Each car's gap to the leader at the end of the lap being run. A car that never finishes lap 1 (stuck in the pit lane,
+ * out at the first corner) has no gap yet, so it falls back as the lap runs instead of sitting level with the leader.
+ */
+export function nextLeads(lap: number, next: { d: string; lead: number | null }[] | undefined, grid: string[], t: number[]): Map<string, number | null> {
+  const out = new Map((next ?? []).map((c) => [c.d, c.lead]));
+  if (lap === 0 && next?.some((c) => c.lead != null)) for (const d of grid) if (out.get(d) == null) out.set(d, lapSeconds(t, 0));
+  return out;
+}
+
 /** Facts about a circuit beyond its outline, measured from OpenF1 data (site_export/trackmeta.py). */
 export type TrackMeta = { dir: number; sf: number; pit?: { d: string; in: number; out: number } };
 

@@ -10,6 +10,7 @@
 .rv-pick.r { flex-direction: row-reverse; }
 .rv-pick i { width: 5px; height: 34px; border-radius: 3px; background: var(--tc); flex: none; }
 .rv-pick select { appearance: none; -webkit-appearance: none; width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid transparent; background: #ffffff0a; color: var(--ink); font: inherit; font-family: var(--display); font-size: 22px; font-weight: 600; letter-spacing: -.01em; cursor: pointer; }
+.rv-pick select { text-overflow: ellipsis; }
 .rv-pick.r select { text-align: right; text-align-last: right; }
 .rv-pick select:hover { border-color: var(--line); }
 .rv-split { display: grid; gap: 6px; }
@@ -36,4 +37,4 @@
 .rv-best span { color: var(--dim); font-size: 12px; }
 .rv-best b { font-weight: 600; }
 .rv-best small { color: var(--dim); font-size: 13px; }
-@media (max-width: 640px) { .rv-pick select { font-size: 15px; padding: 0 8px; } .rv-pick { gap: 6px; } .rv-who { gap: 6px; } .rv-pick i { width: 4px; } .rv-nums b { font-size: 30px; } .rv-nums { grid-template-columns: 56px 1fr 56px; } }
+@media (max-width: 640px) { .rv-card { padding: 16px 14px 18px; } .rv-swap { width: 34px; } .rv-pick select { font-size: 14px; letter-spacing: -.02em; padding: 0 6px; } .rv-pick { gap: 6px; } .rv-who { gap: 6px; } .rv-pick i { width: 4px; } .rv-nums b { font-size: 30px; } .rv-nums { grid-template-columns: 56px 1fr 56px; } }
