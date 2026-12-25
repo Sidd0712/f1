@@ -3,7 +3,8 @@
 .db-back::before { content: ""; width: 8px; height: 8px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
 .db-back:hover { text-decoration: underline; text-underline-offset: 3px; }
 .db-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; align-items: start; }
-.db-sec:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* the race chart takes a row to itself, so what is left over after it is counted from there */
+.db-sec:last-child:is(:nth-child(odd):not(.rs ~ *), .rs ~ :nth-child(even)) { grid-column: 1 / -1; }
 .db-sec { padding: 0 0 14px; }
 .db-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 0; }
 .db-h h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.022em; }
@@ -103,6 +104,6 @@
   .db-nav .db-replay { grid-column: 1 / -1; grid-row: 2; text-align: center; align-items: center; }
 }
 @media (min-width: 981px) {
-  .db-sec:last-child:nth-child(odd) .db-mates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
-  .db-sec:last-child:nth-child(odd) .db-moves { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .db-sec:last-child:is(:nth-child(odd):not(.rs ~ *), .rs ~ :nth-child(even)) .db-mates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .db-sec:last-child:is(:nth-child(odd):not(.rs ~ *), .rs ~ :nth-child(even)) .db-moves { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

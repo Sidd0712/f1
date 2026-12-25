@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadLaps, type LapState, type RaceMeta } from "../data";
 import { Lines } from "../components/Lines";
 import { raceStory, storyLine } from "../replay/story";
+import { GapSheetView } from "./GapSheet";
 import { useMine } from "../mine";
 import { displayName } from "../model/podium";
 import "./story.css";
@@ -19,25 +20,36 @@ export function RaceStoryView({ meta, laps, finish }: { meta: RaceMeta; laps: Re
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const on = picked ?? new Set([...podium, ...(mine && by.has(mine.driver) ? [mine.driver] : [])]);
   const full = (c: string) => displayName(c, by.get(c)?.name);
+  const [view, setView] = useState<"pos" | "gap">("pos");
+  const toggle = (c: string) => { const n = new Set(on); if (!n.delete(c)) n.add(c); setPicked(n); };
   const seen = new Set<string>();
-  const lines = [...s.order].sort((a, b) => (end.get(a.code) ?? 99) - (end.get(b.code) ?? 99)).map((o) => {
+  const last = (o: { vals: (number | null)[] }) => o.vals.reduce<number>((at, v, i) => (v != null ? i : at), 0);
+  // finishers in order, then the retirements, latest first
+  const lines = [...s.order].sort((a, b) => (end.get(a.code) ?? 99) - (end.get(b.code) ?? 99) || last(b) - last(a)).map((o) => {
     const color = by.get(o.code)?.color ?? "#888888";
     const dash = seen.has(color);
     seen.add(color);
     return { code: o.code, name: full(o.code), color, vals: o.vals, dash, marks: o.pits };
   });
+  const timed = useMemo(() => Object.values(laps).some((l) => l.cars.some((c) => c.pos !== 1 && c.lead != null)), [laps]);
   const ticks = [1, 5, 10, 15, 20].filter((t) => t <= lines.length);
   return (
     <section className="panel db-sec rs" aria-labelledby="rs-h">
-      <header className="db-h"><h2 id="rs-h">The race in one picture</h2></header>
+      <header className="db-h"><h2 id="rs-h">The race in one picture</h2>
+        {timed && (
+          <div className="dr-seg" role="group" aria-label="What to draw">
+            {([["pos", "Positions"], ["gap", "Gaps"]] as const).map(([k, l]) => <button key={k} aria-pressed={view === k} className={view === k ? "on" : ""} onClick={() => setView(k)}>{l}</button>)}
+          </div>
+        )}
+      </header>
       <p className="db-lede">{storyLine(s, full, end, meta.grid)}</p>
-      <div className="rs-chart">
-        <Lines lines={lines} on={on} onToggle={(c) => { const n = new Set(on); if (!n.delete(c)) n.add(c); setPicked(n); }}
+      {view === "gap" ? <GapSheetView meta={meta} laps={laps} order={lines.map((l) => l.code)} on={on} toggle={toggle} name={full} dash={new Set(lines.filter((l) => l.dash).map((l) => l.code))} /> : <div className="rs-chart">
+        <Lines lines={lines} on={on} onToggle={toggle}
           min={1} max={lines.length} invert ticks={ticks} fmt={(v) => `P${v}`} step={(i) => (i ? `Lap ${i}${laps[i]?.sc ? " · safety car" : ""}` : "Grid")}
           xTick={(i) => (i === 0 ? "Grid" : i % 10 === 0 ? String(i) : null)} bands={s.sc} height={(w) => (w < 560 ? 380 : 440)}
           label={`Position of every car on every lap. ${podium.map((c, i) => `P${i + 1} ${full(c)}`).join(", ")}. Use the arrow keys to read it lap by lap.`} />
-      </div>
-      <p className="db-fine rs-key"><span><i className="pit" />Pit stop</span>{s.sc.length > 0 && <span><i className="sc" />Safety car</span>}<span>Tap a driver to follow them. A dashed line is the second car of a team.</span>{s.gaps.map(([a, b]) => <span key={a}>There is no timing for laps {a} to {b}.</span>)}</p>
+      </div>}
+      <p className="db-fine rs-key"><span><i className="pit" />Pit stop</span>{s.sc.length > 0 && <span><i className="sc" />Safety car</span>}<span>{view === "gap" ? "Gaps are taken at the end of each lap, in seconds of track, so a lapped car keeps counting." : "Tap a driver to follow them."} A dashed line is the second car of a team.</span>{s.gaps.map(([a, b]) => <span key={a}>There is no timing for laps {a} to {b}.</span>)}</p>
     </section>
   );
 }

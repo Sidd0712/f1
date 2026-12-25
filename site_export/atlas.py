@@ -6,7 +6,8 @@ circuits.json   per circuit, over every race there: who won and from which grid 
                 lead changes, and what each grid slot usually turns into
 craft.json      per season and driver: places won on lap 1, on-track passes made and lost, laps led, places made up
                 by the flag and the best comeback
-seasons.json    per season: every driver's finish and points at each Grand Prix (no sprints), for the points race
+seasons.json    per season: every driver's finish and points at each Grand Prix (no sprints), for the points race, and
+                what each retirement cost: the points a car in that place at that stage of a race usually ends up with
 """
 from __future__ import annotations
 
@@ -20,6 +21,8 @@ from site_export.pitloss import race_laps
 from site_export.rivals import finished, passes_between, timed
 
 SLOTS = 20
+STAGES = 10   # a race cut into tenths, for what a running position is worth
+NOT_RETIRED = ("Disqualified", "Did not start", "Did not qualify", "Withdrew", "Not classified")
 
 
 def order_at(lap: dict | None) -> dict[str, int]:
@@ -56,6 +59,20 @@ def race_facts(grid: list[str], laps: dict[int, dict], finish: list[dict]) -> di
                 changes=sum(a != b for a, b in zip(seq, seq[1:])), sc=any(st.get("sc") for st in laps.values()))
 
 
+def retired(status: str | None) -> bool:
+    """Started and stopped before the flag."""
+    return not finished(status) and status not in NOT_RETIRED
+
+
+def running(laps: dict[int, dict], length: int) -> dict[str, list[tuple[int, int]]]:
+    """driver -> (stage of the race, position) on every lap they completed, the grid counting as lap 0."""
+    out: dict[str, list[tuple[int, int]]] = {}
+    for n in sorted(laps):
+        for d, p in order_at(laps[n]).items():
+            out.setdefault(d, []).append((min(STAGES - 1, STAGES * n // max(length, 1)), p))
+    return out
+
+
 def circuit_guide(rows: list[tuple[dict, dict]]) -> dict:
     """rows: (index entry, race facts) for every race at one circuit."""
     races, slots = [], {n: [] for n in range(1, SLOTS + 1)}
@@ -76,6 +93,8 @@ def build(data: Path) -> tuple[dict, dict, dict]:
     circuits: dict[str, list] = {}
     craft: dict[str, dict] = {}
     seasons: dict[str, dict] = {}
+    worth: dict[tuple[int, int], list[float]] = {}   # (stage, position) -> points scored by the cars that finished from there
+    outs: list[tuple[dict, int, int, int, float]] = []
     for r in sorted(index["races"], key=lambda r: (r["year"], r["round"])):
         d = data / "races" / r["slug"]
         if not r.get("hasLaps") or not (d / "result.json").exists() or not (d / "meta.json").exists():
@@ -94,7 +113,19 @@ def build(data: Path) -> tuple[dict, dict, dict]:
             row["pos"] += [None] * (n - len(row["pos"])) + [f["pos"] if finished(f.get("status")) or f.get("points") else None]
             row["pts"] += [0] * (n - len(row["pts"])) + [f.get("points") or 0]
 
-        facts = race_facts(meta["grid"], timed(race_laps(d)), finish)
+        laps = timed(race_laps(d))
+        been = running(laps, meta.get("laps") or max(laps, default=1))
+        for f in finish:
+            if f["code"] not in been:
+                continue
+            if finished(f.get("status")):
+                for at in been[f["code"]]:
+                    w = worth.setdefault(at, [0.0, 0])
+                    w[0] += f.get("points") or 0
+                    w[1] += 1
+            elif retired(f.get("status")):
+                outs.append((s["drivers"][f["code"]], n, *been[f["code"]][-1], f.get("points") or 0))
+        facts = race_facts(meta["grid"], laps, finish)
         circuits.setdefault(r["circuit"], []).append((r, facts))
         names = {x["code"]: x["name"] for x in meta["drivers"]}
         for c in facts["slot"]:
@@ -117,6 +148,11 @@ def build(data: Path) -> tuple[dict, dict, dict]:
         for row in s["drivers"].values():
             row["pos"] += [None] * (n - len(row["pos"]))
             row["pts"] += [0] * (n - len(row["pts"]))
+    for row, n, stage, place, got in outs:
+        total, k = worth.get((stage, place), (0.0, 0))
+        back = round(total / k - got, 1) if k else 0
+        if back > 0:
+            row.setdefault("back", [0] * len(row["pts"]))[n] = back
     return {c: circuit_guide(rows) for c, rows in circuits.items()}, craft, seasons
 
 
