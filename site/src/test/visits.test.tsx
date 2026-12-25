@@ -16,7 +16,7 @@ test("a page is counted by name, without the grid someone built", () => {
 });
 
 test("nothing loads without an account", () => {
-  stop = countVisits(undefined);
+  stop = countVisits("");
   expect(tag()).toBeNull();
 });
 
