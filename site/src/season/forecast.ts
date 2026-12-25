@@ -6,7 +6,7 @@ import type { Forecaster, Stage } from "./pace";
 
 /** how much the call for a race rests on: last season's form, testing or practice pace, or this weekend's real grid */
 export type Basis = Stage | "grid" | "done";
-export type RaceCall = { race: CalendarEntry; basis: Basis; atRisk: boolean; preds: Pred[]; top: Pred[]; mobility: number | null };
+export type RaceCall = { race: CalendarEntry; basis: Basis; atRisk: boolean; preds: Pred[]; top: Pred[]; mobility: number | null; /** before softening, for the title odds */ raw?: Pred[] };
 
 export function basisFor(c: CalendarEntry, grid: WeekendGrid | null | undefined, now: Date, stage: Stage = "form"): Basis {
   if ((raceEnd(c) ?? Infinity) <= now.getTime()) return "done";
@@ -19,8 +19,10 @@ export function raceCall(fc: Forecaster, c: CalendarEntry, grid: WeekendGrid | n
   const model = basis === "grid" ? fc.base : fc.model;
   const entries = basis === "grid" ? grid!.grid : fc.grid;
   const mobility = model.mobility(c.circuit, c.location);
-  const preds = model.predict([...entries].sort((a, b) => a.grid - b.grid), mobility);
-  return { race: c, basis, atRisk: (AT_RISK[c.year] ?? []).includes(c.circuitId ?? ""), preds, top: [...preds].sort((a, b) => b.p - a.p).slice(0, 3), mobility };
+  const order = [...entries].sort((a, b) => a.grid - b.grid);
+  const preds = model.predict(order, mobility);
+  const raw = basis === "grid" ? preds : fc.given.predict(order, mobility);
+  return { race: c, basis, raw, atRisk: (AT_RISK[c.year] ?? []).includes(c.circuitId ?? ""), preds, top: [...preds].sort((a, b) => b.p - a.p).slice(0, 3), mobility };
 }
 
 export function seasonCalls(fc: (c: CalendarEntry) => Forecaster, calendar: CalendarEntry[], year: number, grid: WeekendGrid | null | undefined, now: Date): RaceCall[] {

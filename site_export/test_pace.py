@@ -78,6 +78,19 @@ def test_pace_json_stages():
     assert tested["year"] == 2027 and tested["testing"]["sessions"] == ["Day 1", "Day 2"] and tested["weekend"] is None
     wk = pc.pace_json(t, CAL, dt.date(2027, 3, 13))
     assert wk["weekend"]["round"] == 1 and wk["weekend"]["sessions"] == ["Practice 1", "Practice 2"]
+    d = wk["weekend"]["drivers"]
+    assert d["AAA"]["last"] == 0 and d["CCC"]["last"] > 0
+    assert d["AAA"]["long"] < 0 < d["CCC"]["long"]  # either side of the middle long run
     # the Bahrain practice doesn't carry over to Saudi Arabia
     after = pc.pace_json(t, CAL, dt.date(2027, 3, 15))
     assert after["weekend"] is None and after["testing"] is not None
+
+
+def test_driver_gaps_use_the_latest_session_and_skip_missing_long_runs():
+    row = lambda key, day, d, best, long: dict(SessionKey=key, DateStart=day, Driver=d, BestLap=best, LongRun=long)
+    rows = pd.DataFrame([row(1, "2027-03-12", "AAA", 90.0, 95.0), row(1, "2027-03-12", "BBB", 90.9, 95.95), row(1, "2027-03-12", "CCC", 91.8, None),
+                         row(2, "2027-03-13", "AAA", 90.0, None), row(2, "2027-03-13", "BBB", 89.1, None)])
+    d = pc.driver_gaps(rows)
+    assert round(d["AAA"]["last"], 2) == 1.01 and d["BBB"]["last"] == 0
+    assert round(d["CCC"]["last"], 2) == 2.0 and d["CCC"]["long"] is None
+    assert round(d["BBB"]["long"], 2) == 0.5

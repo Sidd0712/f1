@@ -79,7 +79,8 @@ export function championship(calls: RaceCall[], standings: Standings | null | un
   const year = calls[0].race.year;
   const table = standings && standings.year === year ? standings : null;
   const fromRound = table?.round ?? 0;
-  const left = calls.filter((c) => c.race.round > fromRound).sort((a, b) => a.race.round - b.race.round);
+  // the simulated seasons already draw their own doubt about the pecking order, so softened race odds would count it twice
+  const left = calls.filter((c) => c.race.round > fromRound).sort((a, b) => a.race.round - b.race.round).map((c) => ({ ...c, preds: c.raw ?? c.preds }));
   const lineup = (left[0] ?? calls[calls.length - 1]).preds;
 
   // everyone who has points or a seat: drivers who lost their seat keep their points but score no more

@@ -49,7 +49,8 @@ export function GridLab({ index, model: baseModel, now = new Date(), strat = nul
   const real = index.weekendGrid && race && index.weekendGrid.year === race.year && index.weekendGrid.round === race.round ? index.weekendGrid.grid : null;
   const fcFor = useMemo(() => (baseModel ? forecaster(baseModel, pace) : null), [baseModel, pace]);
   const fc = fcFor && race ? fcFor(race) : null;
-  const model = fc?.model ?? null;
+  // the odds here are for the grid as set, so they skip the softening a guessed grid gets
+  const model = fc?.given ?? null;
   const base = useMemo(() => (fc ? renumber(real ?? fc.grid) : []), [fc, real]);
   // the edited grid belongs to one race and one field; until it matches both, show the saved or projected grid
   const [mine, setMine] = useState<{ key: string; base: Entry[]; order: Entry[] } | null>(null);

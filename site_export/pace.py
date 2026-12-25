@@ -94,6 +94,25 @@ def driver_session_pace(laps, drivers, run_min=RUN_MIN, flow=FLOW, stints=None):
     return pd.DataFrame(out)
 
 
+LONG_MAX = 4.0  # a long run further than this (%) from the session's middle is a different programme, not pace
+
+
+def driver_gaps(rows):
+    """Each driver's own practice pace, {code: {last, long}}, for the call made before qualifying (site/src/season/pace.ts):
+    - last: % off the quickest lap of the latest session the driver set a time in
+    - long: % off the middle driver's long run, averaged over the sessions where the driver did one; None without a long run
+    """
+    r = rows[rows["Driver"].notna() & rows["BestLap"].notna()].sort_values("DateStart").copy()
+    r["last"] = (r["BestLap"] / r.groupby("SessionKey")["BestLap"].transform("min") - 1) * 100
+    r["long"] = (r["LongRun"] / r.groupby("SessionKey")["LongRun"].transform("median") - 1) * 100
+    r["long"] = r["long"].where(r["long"].abs() < LONG_MAX)
+    out = {}
+    for d, g in r.groupby("Driver"):
+        long = g["long"].mean()
+        out[d] = dict(last=float(g["last"].iloc[-1]), long=None if pd.isna(long) else float(long))
+    return out
+
+
 def summarize(rows, team_of=None):
     """rows: driver-session rows (SessionKey, SessionName, Driver, Team, BestLap, LongRun, RunLaps, Laps) from one test or one weekend."""
     if rows is None or rows.empty:
@@ -172,6 +191,8 @@ def pace_json(table, calendar, today, team_of=None, results=None):
     days = t["DateStart"].map(_day)
     wk = t[~t["IsTesting"].astype(bool) & (days >= race_day - dt.timedelta(days=4)) & (days <= race_day)]
     weekend = summarize(wk, team_of)
+    if weekend:
+        weekend["drivers"] = driver_gaps(wk)
     try:
         last = last_testing(table, results, year - 1, team_of)
     except Exception as e:  # never let the look back stop this season's pace

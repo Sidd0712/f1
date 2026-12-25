@@ -3,7 +3,8 @@ import bundle from "./fixtures/podium_bundle.json";
 import { PodiumModel } from "../model/podium";
 import type { CalendarEntry, PodiumBundle, SiteIndex } from "../data";
 import { FALLBACK } from "../season/calendar";
-import { blendBundle, forecaster, pacedGrid, paceWeight, type Pace, type PaceBlock } from "../season/pace";
+import { blendBundle, forecaster, pacedGrid, paceWeight, unsureFor, PRACTICE, SOFT_KEEP, type Pace, type PaceBlock } from "../season/pace";
+import { raceCall } from "../season/forecast";
 import { Season } from "../views/Season";
 import { GridLab } from "../views/GridLab";
 
@@ -79,4 +80,41 @@ test("grid lab starts from the paced grid", () => {
   const first = screen.getAllByRole("button", { name: /^P\d+ / })[0].getAttribute("data-code");
   const paced = forecaster(model, pace)(jeddah).grid[0].driver;
   expect(first).toBe(paced);
+});
+
+const spread = (ps: { p: number }[]) => Math.max(...ps.map((x) => x.p)) - Math.min(...ps.map((x) => x.p));
+const sum = (ps: { p: number }[]) => ps.reduce((a, x) => a + x.p, 0);
+
+test("odds on a projected grid are softer, and the real grid is left alone", () => {
+  const fc = forecaster(model, null)(bahrain);
+  const guess = raceCall(fc, bahrain, null, december);
+  expect(spread(guess.preds)).toBeLessThan(spread(guess.raw!));
+  expect(sum(guess.preds)).toBeCloseTo(3, 5);
+  // the usual rate for the slot softens with it
+  expect(guess.preds[0].baseline).toBeLessThan(guess.raw![0].baseline);
+  const real = { year: 2027, round: 1, grid: fc.grid } as Parameters<typeof raceCall>[2];
+  expect(raceCall(fc, bahrain, real, december).preds).toEqual(model.predict(fc.grid, model.mobility(bahrain.circuit, bahrain.location)));
+});
+
+test("two practice sessions bring in each driver's own pace; one session doesn't", () => {
+  const [a, z] = [model.projectedGrid()[0].driver, model.projectedGrid()[5].driver];
+  const wk: PaceBlock = { ...flipped, sessions: ["Practice 1", "Practice 2"], drivers: { [a]: { last: 1, long: null }, [z]: { last: 0, long: -0.5 } } };
+  expect(unsureFor({ ...wk, sessions: ["Practice 1"] }, "practice")).toEqual({ keep: SOFT_KEEP });
+  expect(unsureFor(wk, "testing")).toEqual({ keep: SOFT_KEEP });
+  const u = unsureFor(wk, "practice");
+  expect(u.keep).toBe(PRACTICE.keep);
+  expect(u.shift!.get(a)).toBeCloseTo(PRACTICE.last * 0.5);
+  // the only long run is its own average, so it adds nothing
+  expect(u.shift!.get(z)).toBeCloseTo(PRACTICE.last * -0.5);
+  const grid = model.projectedGrid();
+  const plain = new PodiumModel(b, { keep: PRACTICE.keep }), m = new PodiumModel(b, u);
+  const p = (x: PodiumModel, d: string) => x.predict(grid).find((r) => r.driver === d)!.p;
+  expect(p(m, z)).toBeGreaterThan(p(plain, z));
+  expect(p(m, a)).toBeLessThan(p(plain, a));
+  // the reasons still add up to the chance shown, and say where the driver part came from
+  const i = grid.findIndex((e) => e.driver === z);
+  const base = m.explainBase(grid, i);
+  expect(base).toBeGreaterThan(0);
+  expect(base).toBeLessThan(0.3);
+  expect(m.explain(grid, i).find((f) => f.key === "driver")!.detail).toMatch(/plus practice pace/);
 });

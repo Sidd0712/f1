@@ -113,7 +113,7 @@ export function Weekend({ index, model: baseModel, now = new Date(), strat = nul
           <div>
             <h2 id="grid-h">{set ? "Starting grid" : "Projected grid"}</h2>
             <p>
-              {set ? "Qualifying is done. " : `Qualifying ${day(next.sessions.quali)}. Until then, the order comes from each driver's last four qualifying spots${fc.stage === "practice" ? ", moved toward this weekend's practice pace" : fc.stage === "testing" ? ", moved toward testing pace" : ""}. `}
+              {set ? "Qualifying is done. " : `Qualifying ${day(next.sessions.quali)}. Until then, the order comes from each driver's last four qualifying spots${fc.stage === "practice" ? ", moved toward this weekend's practice pace" : fc.stage === "testing" ? ", moved toward testing pace" : ""}. The chances stay closer together until the real grid is in. `}
               Tap any car to see why it's on that number. To move cars around, build your own grid in Grid Lab.
             </p>
           </div>
