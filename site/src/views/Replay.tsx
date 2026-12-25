@@ -146,12 +146,6 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
           <a className="back" href="#/replay">All races</a>
           <h1>{entry ? placeName(entry.location) : meta.circuit}</h1>
           <p>{meta.race} · {meta.year}</p>
-          {prior && state.lap === 0 && (
-            <div className="rp-prior glass">
-              <span className="k">Our podium read before the race</span>
-              <ul>{prior.map((p) => <li key={p.code}><i style={{ background: colors[p.code] }} /><b>{p.code}</b><ValuePair model={p.p} base={p.baseline} /></li>)}</ul>
-            </div>
-          )}
         </header>
 
         <aside className="rp-order glass ov" aria-label="Running order" style={{ ["--d" as string]: "1.7s" }}>
@@ -198,6 +192,12 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
       </div>
 
       <div className="rp-body">
+      {prior && state.lap === 0 && (
+        <section className="rp-prior panel" aria-label="Our podium read before the race">
+          <h2>Our podium read before the race</h2>
+          <ul>{prior.map((p) => <li key={p.code}><i style={{ background: colors[p.code] }} /><b>{p.code}</b><ValuePair model={p.p} base={p.baseline} /></li>)}</ul>
+        </section>
+      )}
       <Board
         meta={meta} laps={laps} lap={state.lap} last={last} index={index} changers={changers}
         controls={null}

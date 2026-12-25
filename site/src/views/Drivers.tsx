@@ -18,9 +18,10 @@ export const secs = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed
 export const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][(n % 100 >= 11 && n % 100 <= 13) || n % 10 > 3 ? 0 : n % 10]}`;
 
 function lookup(index: SiteIndex, year: string) {
+  const teams = index.teams[year] ?? {};
   const color: Record<string, string> = {}, team: Record<string, string> = {};
-  for (const [name, t] of Object.entries(index.teams[year] ?? {})) for (const d of t.drivers) { color[d] = t.color; team[d] = name; }
-  return { color: (d: string) => color[d] ?? "#8e8e93", team: (d: string, fallback: string | null) => team[d] ?? fallback ?? "" };
+  for (const [name, t] of Object.entries(teams)) for (const d of t.drivers) { color[d] = t.color; team[d] = name; }
+  return { color: (d: string, of?: string) => teams[of ?? ""]?.color ?? color[d] ?? "#8e8e93", team: (d: string, fallback: string | null) => team[d] ?? fallback ?? "" };
 }
 
 const pick = (r: RatingRow, k: Kind): Rating | undefined => (k === "overall" ? r.overall : r[k]);
@@ -75,18 +76,20 @@ function Career({ code, data, kind, year }: { code: string; data: Ratings; kind:
 function Row({ r, rank, kind, max, look, data, year }: { r: RatingRow; rank: number; kind: Kind; max: number; look: ReturnType<typeof lookup>; data: Ratings; year: string }) {
   const [open, setOpen] = useState(false);
   const v = pick(r, kind)!;
-  const team = look.team(r.code, r.team);
+  // a stand-in drive puts a driver under two teams in the index; the rating knows which one was theirs
+  const team = r.team ?? look.team(r.code, null);
+  const color = look.color(r.code, team);
   const mine = mineKind(useMine(), r.code, team);
   const mate = (kind === "race" ? r.race : r.quali)?.mate ?? r.quali?.mate ?? r.race?.mate;
   const mateKind = kind === "race" && r.race?.mate ? "race pace" : "qualifying";
   const id = `dr-${r.code}`;
   const lo = v.m - Z * v.sd, hi = v.m + Z * v.sd;
   return (
-    <li className={`dr${open ? " open" : ""}${mine === "driver" ? " is-mine" : mine === "team" ? " is-mate" : ""}`} style={{ ["--tc" as string]: look.color(r.code) }}>
+    <li className={`dr${open ? " open" : ""}${mine === "driver" ? " is-mine" : mine === "team" ? " is-mate" : ""}`} style={{ ["--tc" as string]: color }}>
       <button className="dr-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <span className="dr-rank">{rank}</span>
         <span className="dr-who">
-          <span className="dr-name"><i style={{ background: look.color(r.code) }} />{displayName(r.code, r.name)}</span>
+          <span className="dr-name"><i style={{ background: color }} />{displayName(r.code, r.name)}</span>
           <span className="dr-meta">{[team, r.carRank && r.cars ? `${ordinal(r.carRank)} of ${r.cars} cars` : null].filter(Boolean).join(" · ")}</span>
         </span>
         <Range r={v} max={max} />

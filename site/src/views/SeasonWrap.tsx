@@ -38,6 +38,8 @@ export function SeasonWrap({ index, now = new Date() }: { index: SiteIndex; now?
   const final = table ? table.round >= planned : false;
   // the standings and the race files name a few teams differently ("Red Bull" and "Red Bull Racing")
   const teamColor = (team: string) => Object.entries(index.teams[year] ?? {}).find(([name]) => shortTeam(name) === shortTeam(team))?.[1].color;
+  // Jolpica lists a stand-in's other team last; the race files say who they finished the season with
+  const seat = (d: { code: string; team: string }) => sum?.teams[d.code] || d.team;
   const pts = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   const pc = (a: number, b: number) => `${Math.round((100 * a) / Math.max(b, 1))}%`;
 
@@ -109,8 +111,8 @@ export function SeasonWrap({ index, now = new Date() }: { index: SiteIndex; now?
                 <div className="ph"><h2>Drivers' championship</h2><span className="meta">{final ? "Final" : `After round ${table.round}`} · sprints included</span></div>
                 <ol className="stand">
                   {table.drivers.slice(0, 10).map((d) => (
-                    <li key={d.code} style={{ ["--tc" as string]: teamColor(d.team) ?? "#888" }}>
-                      <span className="p num">{d.pos}</span><i /><span className="n"><b>{displayName(d.code, d.name)}</b><small>{shortTeam(d.team)}</small></span>
+                    <li key={d.code} style={{ ["--tc" as string]: teamColor(seat(d)) ?? "#888" }}>
+                      <span className="p num">{d.pos}</span><i /><span className="n"><b>{displayName(d.code, d.name)}</b><small>{shortTeam(seat(d))}</small></span>
                       <span className="w num">{d.wins ? `${d.wins} win${d.wins === 1 ? "" : "s"}` : ""}</span><b className="num">{pts(d.points)}</b>
                     </li>
                   ))}

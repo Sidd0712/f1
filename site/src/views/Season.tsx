@@ -67,7 +67,7 @@ export function Season({ index, model, now = new Date(), strat = null, pace = nu
   const left = calls.filter((c) => c.basis !== "done");
   const allExp = expectedPodiums(calls);
   const exp = allExp.slice(0, 10);
-  const colors = driverColors(index);
+  const colors = driverColors(index, model);
   const ph = testingPhase(year, now);
   const first = calls[0], last = calls[calls.length - 1];
   const prevIds = new Set(index.calendar.filter((c) => c.year === year - 1).map((c) => c.circuitId));

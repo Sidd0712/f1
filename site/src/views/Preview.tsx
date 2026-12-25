@@ -34,7 +34,7 @@ export function Preview({ index, model, pace = null, now = new Date(), slug }: {
   if (!model) return <Skeleton />;
   const b = buildBrief({ index, model, pace, now, slug });
   if (!b) return <section><p className="sub wrapx">No race coming up in our data yet. The brief shows up here once the next calendar is out.</p></section>;
-  const colors = driverColors(index);
+  const colors = driverColors(index, model);
   const isNext = nextRace(fullCalendar(index.calendar), now)?.round === b.race.round && nextRace(fullCalendar(index.calendar), now)?.year === b.race.year;
   const top = b.rows.slice(0, 6);
   const max = Math.max(...top.map((r) => r.win), 0.01);

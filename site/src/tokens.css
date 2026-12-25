@@ -50,5 +50,8 @@ h1, h2, h3, .hero-h, .big { font-family: var(--display); }
   .uc-seg button, .chips button, .dr-seg button, .oseg button, .ics-btn { min-height: 44px; }
   .rr > a { padding: 13px 0; }
   .brand { padding-block: 8px; }
+  .rp-dock .speeds button { min-height: 40px; }
+  .rp-title .back, .cz-nav .all { min-height: 44px; }
+  .cz-nav .all { display: inline-flex; align-items: center; }
   .uc-in input[type="range"] { height: 28px; }
 }

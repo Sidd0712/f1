@@ -29,7 +29,7 @@ section.band + section.band { margin-top: 0; }
 .fact { padding: 18px 20px; border-radius: 22px; background: var(--card); }
 .fact .k { color: var(--dim); font-size: 13px; }
 .fact .big { display: block; margin: 8px 0 2px; font-size: 38px; font-weight: 600; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.fact .big small { font-size: 15px; letter-spacing: 0; color: var(--dim); margin-left: 6px; }
+.fact .big small { display: inline-block; line-height: 1.2; font-size: 15px; letter-spacing: 0; color: var(--dim); margin-left: 6px; }
 .fact .mid { display: block; margin: 10px 0 2px; font-size: 20px; font-weight: 400; letter-spacing: -.01em; }
 .fact p { margin: 6px 0 0; color: var(--body); font-size: 13px; line-height: 1.45; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }

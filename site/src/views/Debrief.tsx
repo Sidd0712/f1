@@ -148,7 +148,7 @@ function Battles({ data, who }: { data: NonNullable<Data["battles"]>; who: Who }
         <tbody>{row("50% or more", data.hi)}{row("Under 50%", data.lo)}</tbody>
       </table>
       <CallList title="Passes we didn't see coming" calls={data.surprises} who={who} verb="past" />
-      <CallList title="Passes that never came" calls={data.held} who={who} verb="stuck behind" />
+      <CallList title="Passes that never came" calls={data.held} who={who} verb="behind" />
     </section>
   );
 }

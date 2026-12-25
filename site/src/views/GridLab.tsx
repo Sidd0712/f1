@@ -63,7 +63,7 @@ export function GridLab({ index, model: baseModel, now = new Date(), strat = nul
 
   useEffect(() => setNote(fromLink ? "Someone shared this grid with you. Change anything; your version saves in this browser." : undefined), [key, fromLink]);
 
-  const colors = driverColors(index);
+  const colors = driverColors(index, model);
   if (!race) return <section className="wk wrapx gl-wait"><p className="sub">No races left on the calendar in our data.</p></section>;
   if (!model || !order.length) return <section className="wk wrapx gl-wait"><p className="sub">Loading the podium model…</p></section>;
 
