@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { loadUndercut, type Undercut } from "../data";
-import { TrackOutline } from "./SeasonBrowser";
-import { LabTabs } from "./LabTabs";
 import "./weekend.css";
 import "./gridlab.css";
 
@@ -9,7 +7,6 @@ import { Info } from "../components/Info";
 import { TyreWear } from "../components/TyreWear";
 import { UndercutCalc } from "./UndercutCalc";
 import { THIN, conditionLines, tyreLines, isThin, normalizeProfile, racesWord, sampleSize, type Plan, type Profile } from "../strategy";
-import { placeName } from "../names";
 export type { Profile } from "../strategy";
 export const NAME: Record<string, string> = { S: "Soft", M: "Medium", H: "Hard", I: "Inter", W: "Wet" };
 export const COLOR: Record<string, string> = { S: "var(--soft)", M: "var(--med)", H: "var(--hard)", I: "var(--inter)", W: "var(--wet)" };
@@ -53,32 +50,14 @@ function Duels({ circuit }: { circuit: string }) {
   );
 }
 
-export function Lab({ data, initial, locations, onCircuit }: { data: Record<string, Profile>; initial?: { circuit: string; location: string; circuitId?: string | null }; locations: Record<string, string>; onCircuit?: (circuit: string) => void }) {
-  const names = Object.keys(data).sort((a, b) => a.localeCompare(b));
-  const start = initial ? findProfile(data, initial, locations) : undefined;
-  const [circ, setCirc] = useState(start ?? names[0]);
-  // the page sits on the circuit being read, not on whichever track the season is at
-  useEffect(() => { onCircuit?.(circ); }, [circ, onCircuit]);
-  const p = data[circ] ? normalizeProfile(data[circ]) : undefined;
-  const place = locations[circ] ? placeName(locations[circ]) : circ;
-  const n = p ? sampleSize(p) : 0;
-  const wetYears = p?.wet?.years?.length ? ` (${p.wet.years.join(", ")})` : "";
+/** what teams have done with their tyres at one circuit, and what a stop, a safety car and an undercut are worth there */
+export function CircuitStrategy({ circuit: circ, profile, place }: { circuit: string; profile: Profile; place: string }) {
+  const p = normalizeProfile(profile);
+  const n = sampleSize(p);
+  const wetYears = p.wet?.years?.length ? ` (${p.wet.years.join(", ")})` : "";
   return (
-    <section>
-      <LabTabs on="strategy" />
-      <h1 className="ev">Strategy Lab <span>The plans top-10 finishers used at each circuit. A guide to what usually works, not a prediction.</span></h1>
-      {initial && !start && <p className="sub" role="status">No past races at {initial.circuit} yet, so here's another circuit to explore.</p>}
-      <label className="field labpick">Circuit
-        <select aria-label="Circuit" autoComplete="off" value={circ} onChange={(e) => setCirc(e.target.value)}>
-          {names.map((nm) => { const q = normalizeProfile(data[nm]); return <option key={nm} value={nm}>{nm} · {racesWord(sampleSize(q))}</option>; })}
-        </select>
-      </label>
-      {p && (
         <>
-          <div className="labhead">
-            <h2>{place}</h2>
-            <p>{p.laps} laps · {p.plans.length ? `${racesWord(n)}${p.dryRaces != null ? " in the dry" : ""}, ${p.years[0]}–${p.years[1]}` : "no dry races on record"}</p>
-          </div>
+          <p className="labsum">{p.laps} laps · {p.plans.length ? `${racesWord(n)}${p.dryRaces != null ? " in the dry" : ""}, ${p.years[0]}–${p.years[1]}` : "no dry races on record"}</p>
           {p.plans.length > 0 && isThin(p) && <p className="note" role="note">Only {racesWord(n)} here, so read these plans as a hint. A pattern needs {THIN} or more.</p>}
           <div className={`wcols${isThin(p) ? " thin" : ""}`}>
             <div className="panel">
@@ -120,12 +99,9 @@ export function Lab({ data, initial, locations, onCircuit }: { data: Record<stri
                 ))}
               </ul>
               <Duels circuit={circ} />
-              <TrackOutline circuit={circ} className="outline" />
             </div>
           </div>
           {p.tyres && Object.keys(p.tyres.compounds).length > 0 && <UndercutCalc key={circ} t={p.tyres} place={place} />}
         </>
-      )}
-    </section>
   );
 }

@@ -39,9 +39,8 @@ export function Preview({ index, model, pace = null, now = new Date(), slug }: {
   const top = b.rows.slice(0, 6);
   const max = Math.max(...top.map((r) => r.win), 0.01);
   return (
-    <section className="brief">
-      <Hero circuit={b.race.circuit} title={b.place} subtitle={`${out(b)} · Round ${b.race.round} · ${b.race.race}`} />
-      <article className="wrapx br">
+    <section className="wk brief">
+      <Hero circuit={b.race.circuit} title={b.place} subtitle={`${out(b)} · Round ${b.race.round} · ${b.race.race}`} aside={<div className="br-top">
         <p className="br-lede">{b.lede}</p>
 
         <dl className="br-times" aria-label="Sessions">
@@ -55,7 +54,8 @@ export function Preview({ index, model, pace = null, now = new Date(), slug }: {
             );
           })}
         </dl>
-
+      </div>} />
+      <article className="wrapx br">
         <h2>The odds</h2>
         <ol className="br-odds" aria-label="Win and podium chances">
           <li className="head" aria-hidden="true"><span /><span>Win</span><span>Podium</span></li>

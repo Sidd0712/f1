@@ -101,14 +101,18 @@ function RaceRow({ r, color, hidden, replay }: { r: ScoredRace; color: (d: strin
 
 function RaceList({ races, index, hidden, withLaps, byYear }: { races: ScoredRace[]; index: SiteIndex; hidden: (r: ScoredRace) => boolean; withLaps: Set<string>; byYear: boolean }) {
   const years = [...new Set(races.map((r) => r.year))];
+  // the latest season is open; the rest wait behind their own row, so the page doesn't run to 150 races
+  const [open, setOpen] = useState<Set<number>>(() => new Set(years.slice(0, 1)));
+  const count = (y: number) => races.filter((r) => r.year === y).length;
+  const shown = (y: number) => !byYear || open.has(y);
   return (
     <>
       {years.map((y) => (
         <section key={y} className="sc-year" aria-label={String(y)}>
-          {byYear && <h3>{y}</h3>}
-          <ul className="sc-races">{races.filter((r) => r.year === y).map((r) => (
+          {byYear && <h3><button aria-expanded={shown(y)} onClick={() => { const n = new Set(open); if (!n.delete(y)) n.add(y); setOpen(n); }}>{y}<span>{races.filter((r) => r.year === y && !hidden(r)).reduce((a, r) => a + r.hits, 0)} of {3 * races.filter((r) => r.year === y && !hidden(r)).length} podium places, {count(y)} races</span></button></h3>}
+          {shown(y) && <ul className="sc-races">{races.filter((r) => r.year === y).map((r) => (
             <RaceRow key={r.slug} r={r} color={colorOf(index, r.year)} hidden={hidden(r)} replay={withLaps.has(r.slug)} />
-          ))}</ul>
+          ))}</ul>}
         </section>
       ))}
     </>
@@ -130,7 +134,7 @@ export function ScorecardView({ data, index, now = new Date() }: { data: Card; i
   const withLaps = new Set(index.races.filter((r) => r.hasLaps).map((r) => r.slug));
   return (
     <section className="score">
-      <h1 className="ev">Scorecard <span>Every prediction, graded after the flag</span></h1>
+      <h1 className="ev">Scorecard <span>Every prediction, graded after the flag. <a href="#/about">How we know the numbers hold up</a></span></h1>
       {data.pending.map((p) => {
         const color = colorOf(index, p.year);
         return (

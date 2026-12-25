@@ -63,7 +63,7 @@
 .db-pn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 600; }
 .db-pn b { display: inline-block; width: 30px; color: var(--dim); font-weight: 500; }
 .db-strip { display: flex; gap: 2px; height: 12px; }
-.db-strip i { display: block; height: 100%; border-radius: 3px; transform-origin: left; animation: grow-x .7s var(--ease) both; }
+.db-strip i { display: block; height: 100%; border-radius: 3px; transform-origin: left; animation: grow-x .7s var(--ease) backwards; }
 .db-plans li:not(.same):not(.usual) .db-strip i { opacity: .55; }
 .db-plans li.usual { padding-bottom: 9px; margin-bottom: 3px; border-bottom: .5px solid var(--line); }
 .db-plans li.usual .db-pn { color: var(--cyantext); }

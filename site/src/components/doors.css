@@ -1,0 +1,8 @@
+.doors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.doors a { display: flex; flex-direction: column; gap: 6px; padding: 22px 20px 18px; border-radius: 22px; background: var(--card); text-decoration: none; transition: background-color .25s var(--ease); }
+.doors a:hover { background: #2c2c2e; }
+.doors b { font-size: 19px; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; text-wrap: balance; }
+.doors span { color: var(--dim); font-size: 14px; }
+.doors em { margin-top: auto; padding-top: 12px; font-style: normal; font-weight: 500; color: var(--link); }
+@media (max-width: 980px) { .doors { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .doors { grid-template-columns: 1fr; gap: 8px; } .doors a { padding: 16px; } .doors em { padding-top: 4px; } }

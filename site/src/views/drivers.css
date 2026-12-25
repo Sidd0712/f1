@@ -35,7 +35,7 @@
 .dr-career svg { width: 100%; height: auto; display: block; }
 .dr-career .zero { stroke: #ffffff2e; }
 .dr-career .grid { stroke: #ffffff12; }
-.dr-career .ax { fill: var(--dim); font-size: 10px; font-variant-numeric: tabular-nums; }
+.dr-career .ax { fill: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
 .dr-career .trend { fill: none; stroke: #64d2ff59; stroke-width: 1.5; }
 .dr-career .pt line { stroke: #64d2ff73; stroke-width: 2; stroke-linecap: round; }
 .dr-career .pt circle { fill: #64d2ffa6; stroke: var(--panel); stroke-width: 2; }

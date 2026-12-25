@@ -23,6 +23,8 @@ function firstPair(data: RivalsData, index: SiteIndex, mine: string | undefined)
     if (mate) return [mine, mate];
   }
   const current = new Set(now.flatMap((t) => t.drivers));
+  // no driver picked: open on the rivalry most people come for, while both still race
+  if (current.has("HAM") && current.has("VER") && data.pairs["HAM-VER"]) return ["HAM", "VER"];
   const best = Object.entries(data.pairs).filter(([k]) => k.split("-").every((c) => current.has(c))).sort((a, b) => b[1].ahead[0] + b[1].ahead[1] - (a[1].ahead[0] + a[1].ahead[1]))[0];
   return (best?.[0].split("-") as [string, string]) ?? ["HAM", "VER"];
 }

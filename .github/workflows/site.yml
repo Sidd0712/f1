@@ -40,6 +40,8 @@ jobs:
         run: |
           pip install --quiet pandas numpy
           python3 -m site_export.scorecard_from_site site/public/data
+      - name: Circuit guides, on-track tables and points races (until the export writes them)
+        run: python3 -m site_export.atlas site/public/data --missing
       - name: Build
         working-directory: site
         env:

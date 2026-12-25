@@ -6,18 +6,22 @@ import { TabIcon } from "./TabIcon";
 import "./shell.css";
 
 export const ROUTES = [
-  { path: "weekend", label: "This weekend", short: "Weekend" },
+  { path: "weekend", label: "Home", short: "Home" },
   { path: "race", label: "Race", short: "Race" },
   { path: "season", label: "Season ahead", short: "Ahead" },
   { path: "testing", label: "Testing", short: "Testing" },
   { path: "drivers", label: "Drivers", short: "Drivers" },
   { path: "replay", label: "Replay", short: "Replay" },
-  { path: "lab", label: "Lab", short: "Lab" },
-  { path: "scorecard", label: "Scorecard", short: "Score" },
+  { path: "circuits", label: "Circuits", short: "Circuits" },
+  { path: "scorecard", label: "Scorecard", short: "Scores" },
+  // reached from the pages they belong to, not the nav
+  { path: "lab", label: "Grid Lab", short: "Grid Lab" },
   { path: "about", label: "How we know", short: "About" },
-  // the race-week brief: reached from This weekend, not the nav
   { path: "preview", label: "Race week", short: "Week" },
 ] as const;
+
+/** pages off the menu light up the tab they belong to */
+const PARENT: Partial<Record<Route, Route>> = { about: "scorecard", preview: "weekend" };
 
 export type Route = (typeof ROUTES)[number]["path"];
 
@@ -75,15 +79,17 @@ export function Shell({ asOf, live = false, ahead, backdrop, satellite = false, 
   const route = useRoute();
   // the Race tab shows only where the laptop's live server answers (home Wi-Fi); #/race still opens by direct link for alert setup
   // Testing is a tab around pre-season testing only; the rest of the year it's a link from the season page
-  const routes = ROUTES.filter((r) => (r.path !== "race" || live) && r.path !== "preview" && (r.path !== "testing" || testing || route === "testing"));
+  const routes = ROUTES.filter((r) => (r.path !== "race" || live) && !["preview", "about", "lab"].includes(r.path) && (r.path !== "testing" || testing || route === "testing"));
+  const lab = route === "lab" ? (/^#\/lab\/grid/.test(window.location.hash) ? "season" : "circuits") : null;
+  const tab = lab ?? PARENT[route] ?? route;
   const link = (r: (typeof ROUTES)[number], label: string, icon = false) => {
     const text = r.path === "season" && ahead ? String(ahead) : label;
     return (
-    <a key={r.path} href={`#/${r.path}`} aria-current={route === r.path ? "page" : undefined} className={route === r.path ? "on" : ""}>{icon && <TabIcon route={r.path} />}{icon ? <span>{text}</span> : text}</a>
+    <a key={r.path} href={`#/${r.path}`} aria-current={route === r.path ? "page" : tab === r.path ? "true" : undefined} className={tab === r.path ? "on" : ""}>{icon && <TabIcon route={r.path} />}{icon ? <span>{text}</span> : text}</a>
     );
   };
   useScrollDim();
-  const flush = route === "weekend" || route === "season" || route === "preview" || /^#\/lab\/grid/.test(window.location.hash) || /^#\/replay\/[^/]+/.test(window.location.hash);
+  const flush = route === "weekend" || route === "season" || route === "preview" || /^#\/lab\/grid/.test(window.location.hash) || /^#\/circuits\/[^/]+/.test(window.location.hash) || /^#\/replay\/[^/]+/.test(window.location.hash);
   return (
     <div className="frame">
       {backdrop && (!flush || satellite) && <Backdrop circuit={backdrop} satellite={satellite} />}

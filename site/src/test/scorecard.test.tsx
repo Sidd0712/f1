@@ -61,9 +61,9 @@ test("a race from the last week hides its result until asked", () => {
 
 test("groups races under season headings when showing all seasons", () => {
   render(<ScorecardView data={data} index={index} now={now} />);
-  expect(screen.getByRole("heading", { level: 3, name: "2026" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 3, name: /^2026/ })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "2026" }));
-  expect(screen.queryByRole("heading", { level: 3, name: "2026" })).toBeNull();
+  expect(screen.queryByRole("heading", { level: 3, name: /^2026/ })).toBeNull();
 });
 
 test("shows the locked call for the next race before it is graded", () => {

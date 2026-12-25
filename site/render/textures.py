@@ -2,7 +2,7 @@
 import numpy as np, json
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 rng = np.random.default_rng(11)
-PPM = 40                      # pixels per metre
+PPM = 60                      # pixels per metre
 X0, X1 = -10.0, 190.0         # track texture extent (m)
 Y0, Y1 = -8.0, 8.0
 W, H = int((X1 - X0) * PPM), int((Y1 - Y0) * PPM)

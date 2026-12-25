@@ -11,6 +11,8 @@ import { TrackMap, usePositions, type LiveRow } from "../components/TrackMap";
 import { lapSeconds, syntheticTimes } from "../replay/track";
 import type { Car } from "../data";
 import { markWatched } from "../weekend/state";
+import { RaceStoryView } from "./RaceStory";
+import "./debrief.css";
 import "./replay.css";
 import "./trackmap.css";
 import { placeName } from "../names";
@@ -224,6 +226,7 @@ export function Replay({ slug, index }: { slug: string; index: SiteIndex }) {
           {changers.length > 0 && <p className="sub">Race changers we flagged: {changers.map((c) => `lap ${c.lap} (${c.reason})`).join(", ")}.</p>}
         </div>
       )}
+      {result && state.revealed >= last && Object.keys(laps).length >= last && <RaceStoryView meta={meta} laps={laps} finish={result.finish.map((f) => ({ d: f.code, pos: f.pos, status: f.status }))} />}
       {result && state.revealed >= last && <RacePace laps={laps} result={result} colors={colors} />}
       </div>
     </section>

@@ -51,7 +51,7 @@
 .tp-run { margin: 4px 0 6px; }
 .tp-run svg { display: block; width: 100%; height: auto; }
 .tp-run .grid { stroke: #ffffff14; }
-.tp-run .ax { fill: var(--dim); font-size: 10px; font-variant-numeric: tabular-nums; }
+.tp-run .ax { fill: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
 .tp-run .raw { fill: none; stroke: #98989d; stroke-width: 1.5; stroke-dasharray: 3 3; }
 .tp-run .fc { fill: none; stroke: var(--cyan); stroke-width: 2; stroke-linejoin: round; }
 .tp-run figcaption { display: flex; gap: 16px; font-size: 12px; color: var(--dim); }
@@ -110,3 +110,4 @@
 .tp-head .tp-one, .tp-head .tp-laps { font-size: 13px; color: var(--dim); }
 .tp-run .k { display: inline-flex; align-items: center; }
 .tp-run .k::before { margin-bottom: 0; }
+.tp-foot { text-shadow: 0 1px 12px #000; color: var(--body); }

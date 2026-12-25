@@ -30,9 +30,19 @@ test("tower renders headers and team stripe", () => {
 test("shell shows nav, data stamp and active route", () => {
   window.location.hash = "#/replay";
   render(<Shell asOf="2026-11-16" live>content</Shell>);
-  for (const l of ["This weekend", "Race", "Replay", "Lab", "How we know"]) expect(screen.getAllByText(l).length).toBeGreaterThan(0);
+  for (const l of ["Home", "Race", "Replay", "Circuits", "Scorecard"]) expect(screen.getAllByText(l).length).toBeGreaterThan(0);
   expect(screen.getByText("16 Nov 2026")).toBeInTheDocument();
   expect(screen.getAllByText("Replay")[0].closest("a")).toHaveAttribute("aria-current", "page");
+});
+
+test("a page off the menu lights up the tab it belongs to", () => {
+  window.location.hash = "#/lab/grid";
+  const { unmount } = render(<Shell asOf="2026-11-16" ahead={2027}>content</Shell>);
+  expect(screen.getAllByText("2027")[0].closest("a")).toHaveAttribute("aria-current", "true");
+  unmount();
+  window.location.hash = "#/about";
+  render(<Shell asOf="2026-11-16">content</Shell>);
+  expect(screen.getAllByText("Scorecard")[0].closest("a")).toHaveAttribute("aria-current", "true");
 });
 
 test("shell hides the Race tab away from the laptop's live server", () => {

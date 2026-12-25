@@ -1,4 +1,4 @@
-import { circuitPhoto } from "../components/photos";
+import { cardPhoto, circuitPhoto } from "../components/photos";
 import { useEffect, useMemo, useState } from "react";
 import type { CalendarEntry, SiteIndex } from "../data";
 import type { Entry, PodiumModel } from "../model/podium";
@@ -11,7 +11,6 @@ import { fullCalendar, raceEnd } from "../season/calendar";
 import { basisFor } from "../season/forecast";
 import { forecaster, type Pace } from "../season/pace";
 import { BasisTag } from "./Season";
-import { LabTabs } from "./LabTabs";
 import { ShareTake, gridFromCodes } from "../components/ShareTake";
 import "./weekend.css";
 import "./gridlab.css";
@@ -64,8 +63,8 @@ export function GridLab({ index, model: baseModel, now = new Date(), strat = nul
   useEffect(() => setNote(fromLink ? "Someone shared this grid with you. Change anything; your version saves in this browser." : undefined), [key, fromLink]);
 
   const colors = driverColors(index);
-  if (!race) return <section><LabTabs on="grid" /><p className="sub">No races left on the calendar in our data.</p></section>;
-  if (!model || !order.length) return <section><LabTabs on="grid" /><p className="sub">Loading the podium model…</p></section>;
+  if (!race) return <section className="wk wrapx gl-wait"><p className="sub">No races left on the calendar in our data.</p></section>;
+  if (!model || !order.length) return <section className="wk wrapx gl-wait"><p className="sub">Loading the podium model…</p></section>;
 
   const change = (next: Entry[], msg?: string) => {
     const n = renumber(next);
@@ -106,7 +105,6 @@ export function GridLab({ index, model: baseModel, now = new Date(), strat = nul
         subtitle={`${race.year} · Round ${race.round} · ${race.race} · ${formatDay(race.sessions.race!.slice(0, 10))}`}
         aside={
           <div className="glass glpick">
-            <LabTabs on="grid" />
             <label className="k" htmlFor="gl-race">Race</label>
             <select id="gl-race" value={key} onChange={(e) => choose(e.target.value)}>
               {[...new Set(races.map((r) => r.year))].map((y) => (
@@ -156,7 +154,7 @@ export function GridLab({ index, model: baseModel, now = new Date(), strat = nul
           </div>
         </div>
         <GridBuilder key={key} model={model} entries={base} colors={colors} mobility={mobility} value={order} onChange={(n) => change(n)} note={note} />
-        <div className="wrapx"><ShareTake race={race.race} raceKey={key} sub={`${race.year} · Round ${race.round} · ${formatDay(race.sessions.race!.slice(0, 10))}`} order={order} preds={preds} colors={colors} photo={circuitPhoto(race.circuit).src} /></div>
+        <div className="wrapx"><ShareTake race={race.race} raceKey={key} sub={`${race.year} · Round ${race.round} · ${formatDay(race.sessions.race!.slice(0, 10))}`} order={order} preds={preds} colors={colors} photo={cardPhoto(circuitPhoto(race.circuit))} /></div>
       </section>
 
       <section className="band" aria-labelledby="gl-odds-h">

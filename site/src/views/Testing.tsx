@@ -241,7 +241,7 @@ export function Testing({ index, model, pace, now = new Date() }: { index: SiteI
     : t ? `${t.place} · ${day(t.from)}–${day(t.to)} ${year}` : `${year} pre-season`;
   const status = cur
     ? ph.kind === "testing" ? `Day ${cur.sessions.length} is in. This updates after each day.` : null
-    : ph.kind === "before" ? `The ${year} cars first run in ${ph.place} on ${day(ph.from)}, in ${ph.days} day${ph.days === 1 ? "" : "s"}. Until then, here's how ${last?.year ?? year - 1} testing read, and how the season went.`
+    : ph.kind === "before" ? `The ${year} cars first run in ${ph.place} on ${day(ph.from)}, in ${ph.days} day${ph.days === 1 ? "" : "s"}.${last ? ` Until then, here's how ${last.year} testing read, and how the season went.` : ""}`
     : ph.kind === "testing" ? `Testing is running in ${ph.place}. The first day's laps land here the morning after.` : `Lap times from ${year} testing aren't in yet.`;
   const drv = (code: string) => model?.displayName(code) ?? code;
   const driverRows = (o: { before: Championship; after: Championship }): Move[] => o.after.drivers.slice(0, 8).map((d) => ({
@@ -266,7 +266,7 @@ export function Testing({ index, model, pace, now = new Date() }: { index: SiteI
             </>
           )}
           {!cur && !last && <div className="panel tp-empty"><p>No testing laps in our data yet. Each testing day's laps land here the morning after it runs.</p></div>}
-          <p className="tp-foot">Long runs: fuel-corrected pace on 5+ clean laps, on a common tyre and track. The line is where the true gap sits 8 times in 10. Best lap: each team's quickest lap as it stands, with whatever fuel and engine mode it ran. Tap a team for laps per day.</p>
+          {(cur || last) && <p className="tp-foot">Long runs: fuel-corrected pace on 5+ clean laps, on a common tyre and track. The line is where the true gap sits 8 times in 10. Best lap: each team's quickest lap as it stands, with whatever fuel and engine mode it ran. Tap a team for laps per day.</p>}
           {cur && (
             <section className="tp-odds" aria-labelledby="tp-odds-h">
               <h2 id="tp-odds-h">What testing did to the title odds</h2>

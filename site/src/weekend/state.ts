@@ -48,10 +48,13 @@ export function weekendState(calendar: CalendarEntry[], races: RaceEntry[], week
   return { kind: "pre", next, ...(last && { last }) };
 }
 
-/** The circuit the This weekend hero shows, so every page can share its photo. */
+/** between seasons no circuit is current, so the site sits on the one that looks best at night */
+export const OFFSEASON_CIRCUIT = "Marina Bay Street Circuit";
+
+/** The circuit the home hero shows, so every page can share its photo. */
 export function heroCircuit(calendar: CalendarEntry[], races: RaceEntry[], weekendGrid: WeekendGrid | null | undefined, now: Date): string {
   const st = weekendState(calendar, races, weekendGrid, now);
   if (st.kind === "gate") return st.gated.circuit;
-  if (st.kind === "done") return races.filter((r) => r.hasLaps).sort((a, b) => b.year - a.year || b.round - a.round)[0]?.circuit ?? "";
+  if (st.kind === "done") return OFFSEASON_CIRCUIT;
   return st.next.circuit;
 }
