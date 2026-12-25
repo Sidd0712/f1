@@ -16,3 +16,13 @@ export function Doors({ year }: { year?: number }) {
     </section>
   );
 }
+
+/** from the drivers to the two groups of people who can undo their work */
+export function TrackDoors() {
+  return (
+    <nav className="doors two-up" aria-label="Pit crews and stewards">
+      <a href="#/drivers/pits"><b>Which crew is quickest?</b><span>Every timed pit stop since 2025, team by team.</span><em>Pit crews</em></a>
+      <a href="#/drivers/stewards"><b>Are the stewards consistent?</b><span>Every incident since 2023, and what came of it.</span><em>Stewards' record</em></a>
+    </nav>
+  );
+}

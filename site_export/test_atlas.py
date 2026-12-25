@@ -1,5 +1,6 @@
 import json
 
+from site_export import atlas
 from site_export.atlas import build, circuit_guide, race_facts
 from site_export.rivals import passes_between, timed
 
@@ -56,3 +57,33 @@ def test_a_red_flag_lap_with_half_the_field_missing_is_not_a_flurry_of_passes():
     assert passes_between(laps) != {("B", "A"): 1}
     assert sorted(timed(laps)) == [1, 2, 5, 6]
     assert passes_between(timed(laps)) == {("B", "A"): 1}
+
+
+def test_a_retirement_is_worth_what_that_place_usually_scores(tmp_path):
+    def race(slug, finish, laps):
+        d = tmp_path / "races" / slug
+        d.mkdir(parents=True)
+        (d / "meta.json").write_text(json.dumps(dict(grid=["A", "B"], laps=2, drivers=[dict(code=c, name=c, team="T", color="#fff") for c in "AB"])))
+        (d / "result.json").write_text(json.dumps(dict(finish=finish)))
+        (d / "laps-0.json").write_text(json.dumps(dict(laps=laps)))
+
+    done = lambda c, p, pts: dict(code=c, pos=p, status="Finished", points=pts)  # noqa: E731
+    race("2026-01", [done("A", 1, 25), done("B", 2, 18)], {"0": lap(["A", "B"]), "1": lap(["A", "B"]), "2": lap(["A", "B"])})
+    race("2026-02", [done("B", 1, 25), dict(code="A", pos=2, status="Engine", points=0)], {"0": lap(["A", "B"]), "1": lap(["A", "B"]), "2": lap(["B"])})
+    race("2026-03", [done("B", 1, 25), dict(code="A", pos=None, status="Disqualified", points=0)], {"0": lap(["A", "B"]), "1": lap(["A", "B"]), "2": lap(["A", "B"])})
+    (tmp_path / "index.json").write_text(json.dumps(dict(races=[dict(slug=f"2026-0{n}", year=2026, round=n, race="X Grand Prix", circuit="C", hasLaps=True) for n in (1, 2, 3)])))
+    s = build(tmp_path)[2]["2026"]["drivers"]
+    # leading at half distance is worth 25 on this evidence; a disqualification isn't bad luck
+    assert s["A"]["back"] == [0, 25.0, 0]
+    assert "back" not in s["B"]
+
+
+def test_an_export_from_before_retirement_costs_is_built_again(tmp_path):
+    for f in atlas.FILES:
+        (tmp_path / f).write_text("{}")
+    season = {"2026": {"races": [], "drivers": {"VER": {"pts": [0]}}}}
+    (tmp_path / "seasons.json").write_text(json.dumps(season))
+    assert not atlas.current(tmp_path)
+    season["2026"]["drivers"]["VER"]["back"] = [18.0]
+    (tmp_path / "seasons.json").write_text(json.dumps(season))
+    assert atlas.current(tmp_path)

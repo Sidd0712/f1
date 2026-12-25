@@ -8,6 +8,7 @@ import { GATE_DAYS, markWatched, readWatched } from "../weekend/state";
 import { COLOR, NAME } from "./Lab";
 import { secs } from "./Drivers";
 import { RaceStory } from "./RaceStory";
+import { RaceStewards } from "./Stewards";
 import "./debrief.css";
 
 const pct = (v: number) => (v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
@@ -265,6 +266,7 @@ export function DebriefView({ data, meta, index, now = new Date() }: { data: Dat
         <>
           <div className="db-grid">
             {meta && meta.laps > 0 && meta.grid && entry?.hasLaps && <RaceStory slug={data.slug} meta={meta} finish={data.finish} />}
+            <RaceStewards slug={data.slug} who={who} />
             {data.podium && <BeforeStart data={data.podium} who={who} />}
             {data.live && winner && <DuringRace data={data.live} winner={winner} who={who} laps={meta?.laps ?? 0} />}
             {data.battles && <Battles data={data.battles} who={who} />}
