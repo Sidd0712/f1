@@ -29,6 +29,12 @@ export function norm3(z: number[]): number[] {
   return sig((lo + hi) / 2);
 }
 
+/**
+ * Changes to the call while the grid is still a guess (season/pace.ts sets them): `keep` pulls every driver's logit
+ * toward the field (1 leaves it alone), `shift` adds a per-driver logit from that weekend's practice.
+ */
+export type Unsure = { keep: number; shift?: Map<string, number> };
+
 export class PodiumModel {
   private m: Record<string, any>;
   private feats: string[];
@@ -36,7 +42,7 @@ export class PodiumModel {
   private teams: Map<string, Row>;
   private slot: Map<number, number>;
   private gapBySlot: Map<number, number>;
-  constructor(private b: PodiumBundle) {
+  constructor(private b: PodiumBundle, private unsure: Unsure = { keep: 1 }) {
     this.m = b.model as Record<string, any>;
     this.feats = this.m.features;
     this.drivers = new Map(b.drivers.map((d) => [d.Driver as string, d]));
@@ -77,17 +83,29 @@ export class PodiumModel {
     return this.feats.map((k) => (v[k] - this.m.mu[k]) / this.m.sd[k]);
   }
 
+  private shiftFor(driver: string): number {
+    return this.unsure.shift?.get(driver) ?? 0;
+  }
+
+  private logits(entries: Entry[], xs: number[][]): number[] {
+    return entries.map((e, k) => this.unsure.keep * xs[k].reduce((a, x, i) => a + x * this.m.coef[i], this.m.intercept as number) + this.shiftFor(e.driver));
+  }
+
   predict(entries: Entry[], mobility: number | null = null): Pred[] {
-    const z = entries.map((e) => this.features(e, mobility).reduce((a, x, i) => a + x * this.m.coef[i], this.m.intercept as number));
+    const z = this.logits(entries, entries.map((e) => this.features(e, mobility)));
     const p = norm3(z);
-    return entries.map((e, i) => ({ driver: e.driver, team: e.team, grid: Math.trunc(e.grid), p: p[i], baseline: this.slotRate(Math.trunc(e.grid)) }));
+    const keep = this.unsure.keep;
+    // the usual rate for a slot nobody has qualified in yet is pulled in the same way, so the two stay comparable
+    const usual = keep === 1 ? entries.map((e) => this.slotRate(Math.trunc(e.grid))) : norm3(entries.map((e) => keep * this.slotLogit(Math.trunc(e.grid))));
+    return entries.map((e, i) => ({ driver: e.driver, team: e.team, grid: Math.trunc(e.grid), p: p[i], baseline: usual[i] }));
   }
 
   explain(entries: Entry[], i: number, mobility: number | null = null): Factor[] {
     const xs = entries.map((e) => this.features(e, mobility));
     const idx = (k: string) => this.feats.indexOf(k);
     const mean = this.feats.map((_, k) => xs.reduce((a, x) => a + x[k], 0) / xs.length);
-    const z = xs.map((x) => x.reduce((a, v, k) => a + v * this.m.coef[k], this.m.intercept as number));
+    const z = this.logits(entries, xs);
+    const meanShift = entries.reduce((a, x) => a + this.shiftFor(x.driver), 0) / entries.length;
     const e = entries[i];
     const t = this.teams.get(e.team);
     const ranks = (k: string, desc: boolean) => {
@@ -100,10 +118,10 @@ export class PodiumModel {
       ["grid", ["LogGrid", "SlotLogit", "QualiGapPct"], `Starts P${Math.trunc(e.grid)}`],
       ["teamPace", ["TeamPace", "TeamDnf"], `${e.team} ${ranks("TeamPace", true)} on recent race form`],
       ["teamQuali", ["TeamQuali"], `${e.team} ${ranks("TeamQuali", false)} on qualifying pace`],
-      ["driver", ["DriverEdge"], edge == null ? "Few races vs teammate" : `${Math.abs(edge).toFixed(1)} places a race ${edge >= 0 ? "ahead of" : "behind"} teammate`],
+      ["driver", ["DriverEdge"], edge == null ? "Few races vs teammate" : `${Math.abs(edge).toFixed(1)} places a race ${edge >= 0 ? "ahead of" : "behind"} teammate${this.unsure.shift?.has(e.driver) ? ", plus practice pace" : ""}`],
     ];
-    const shiftOf = (fs: string[]) => fs.map(idx).filter((k) => k >= 0).reduce((a, k) => a + this.m.coef[k] * (xs[i][k] - mean[k]), 0);
-    const shifts = groups.map(([, fs]) => shiftOf(fs));
+    const shiftOf = (fs: string[]) => fs.map(idx).filter((k) => k >= 0).reduce((a, k) => a + this.unsure.keep * this.m.coef[k] * (xs[i][k] - mean[k]), 0);
+    const shifts = groups.map(([key, fs]) => shiftOf(fs) + (key === "driver" ? this.shiftFor(e.driver) - meanShift : 0));
     const total = shifts.reduce((a, b) => a + b, 0);
     // walk from an average car in this field to this car, one factor at a time, biggest first:
     // each step is the change in podium chance, so the steps add up exactly to (chance - average car)

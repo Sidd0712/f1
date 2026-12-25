@@ -1,5 +1,5 @@
 import type { CalendarEntry, PodiumBundle } from "../data";
-import { PodiumModel, type Entry } from "../model/podium";
+import { PodiumModel, type Entry, type Unsure } from "../model/podium";
 
 /**
  * One team's pace from testing or practice. best, long and gap are % slower than the quickest team (gap = half each).
@@ -14,6 +14,8 @@ export type TestDay = { key: number; label: string; date: string };
 export type ExampleRun = { driver: string; team: string; session: string; compound: string; raw: number[]; corrected: number[]; lapsOfFuel: number };
 export type PaceBlock = {
   sessions: string[]; teams: TeamPace[];
+  /** practice only: each driver's % off the quickest lap of their latest session, and % off the middle long run */
+  drivers?: Record<string, { last: number; long: number | null }>;
   method?: "fuel"; days?: TestDay[]; fuelPerLap?: number; compound?: Record<string, number>; wear?: Record<string, number>; longRuns?: number; example?: ExampleRun | null;
 };
 export type SeasonOrder = { year: number; races: number; teams: { team: string; gap: number }[] };
@@ -95,6 +97,28 @@ export function blendBundle(b: PodiumBundle, block: PaceBlock, w: number | Map<s
   return { ...b, teams };
 }
 
+/**
+ * The podium model learned from real grids, so on a projected one it is too sure of itself: drivers it gave 70% or more
+ * reached the podium 62% of the time. Both sets of numbers were fitted on the 2023-26 races and checked on 81 of them,
+ * each called using only earlier races: Brier 0.0936 before, 0.0853 with these.
+ * SOFT_KEEP: no practice yet, or a single session (sprint weekends), where driver practice pace didn't help.
+ * PRACTICE: two or more sessions, with logits per % off the pace.
+ */
+export const SOFT_KEEP = 0.74;
+export const PRACTICE = { keep: 0.57, last: -0.5, long: -1.03, sessions: 2, cap: 4 } as const;
+
+export function unsureFor(block: PaceBlock | null, stage: Stage): Unsure {
+  const drivers = Object.entries(block?.drivers ?? {});
+  if (stage !== "practice" || !drivers.length || block!.sessions.length < PRACTICE.sessions) return { keep: SOFT_KEEP };
+  const centred = (k: "last" | "long") => {
+    const v = drivers.flatMap(([d, x]) => { const n = num(x[k]); return n === null ? [] : [[d, Math.min(n, PRACTICE.cap)] as const]; });
+    const mean = v.reduce((a, [, x]) => a + x, 0) / Math.max(v.length, 1);
+    return new Map(v.map(([d, x]) => [d, x - mean]));
+  };
+  const last = centred("last"), long = centred("long");
+  return { keep: PRACTICE.keep, shift: new Map(drivers.map(([d]) => [d, PRACTICE.last * (last.get(d) ?? 0) + PRACTICE.long * (long.get(d) ?? 0)])) };
+}
+
 /** projected grid that leans toward the measured pace order by w; teammates keep last season's order */
 export function pacedGrid(base: Entry[], block: PaceBlock, w: number | Map<string, number>): Entry[] {
   const rank = new Map(block.teams.map((t, i) => [t.team, i]));
@@ -110,9 +134,10 @@ export function pacedGrid(base: Entry[], block: PaceBlock, w: number | Map<strin
   return scored.sort((a, b) => a.s - b.s || a.e.grid - b.e.grid).map(({ e }, i) => ({ ...e, grid: i + 1 }));
 }
 
-/** model: with pace blended in; base: last season's form only, which is what the Scorecard locks once the grid is set;
+/** model: with pace blended in and softened for a projected grid; given: the same without softening, for a grid someone set
+ * (Grid Lab) and for the title odds, which add their own doubt; base: last season's form only, which is what the Scorecard locks once the grid is set;
  * weight: the average pull toward the measured pace; doubt: per-team spread for the season odds, where testing has a ± */
-export type Forecaster = { stage: Stage; model: PodiumModel; base: PodiumModel; grid: Entry[]; block: PaceBlock | null; weight: number; doubt?: Record<string, number> };
+export type Forecaster = { stage: Stage; model: PodiumModel; given: PodiumModel; base: PodiumModel; grid: Entry[]; block: PaceBlock | null; weight: number; doubt?: Record<string, number> };
 
 /** the model and projected grid for one race: last season's form, plus testing, plus that weekend's practice */
 export function forecaster(base: PodiumModel, pace: Pace | null | undefined) {
@@ -129,8 +154,9 @@ export function forecaster(base: PodiumModel, pace: Pace | null | undefined) {
       weight = w.size ? [...w.values()].reduce((a, v) => a + v, 0) / w.size : 0;
       doubt = teamDoubt(blk, st) ?? doubt;
     }
-    const model = blocks.length ? new PodiumModel(b) : base;
-    return { stage, model, base, grid, block: blocks.length ? blocks[blocks.length - 1][0] : null, weight, doubt };
+    const given = blocks.length ? new PodiumModel(b) : base;
+    const block = blocks.length ? blocks[blocks.length - 1][0] : null;
+    return { stage, model: new PodiumModel(b, unsureFor(block, stage)), given, base, grid, block, weight, doubt };
   };
   return (race: CalendarEntry): Forecaster => {
     const wk = pace?.weekend && pace.weekend.year === race.year && pace.weekend.round === race.round ? pace.weekend : null;

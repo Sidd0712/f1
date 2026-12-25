@@ -3,6 +3,8 @@ import bundle from "./fixtures/podium_bundle.json";
 import { Weekend } from "../views/Weekend";
 import { PodiumModel } from "../model/podium";
 import type { PodiumBundle, SiteIndex } from "../data";
+import { FALLBACK } from "../season/calendar";
+import { forecaster } from "../season/pace";
 
 const model = new PodiumModel(bundle as unknown as PodiumBundle);
 const index: SiteIndex = {
@@ -27,7 +29,7 @@ test("marking it watched shows the pre-qualifying read with three disagreement c
   expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Las Vegas");
   const cards = screen.getAllByTestId("disagree");
   expect(cards).toHaveLength(3);
-  const preds = model.predict(model.projectedGrid(), model.mobility("Las Vegas Strip Street Circuit", "Las Vegas"));
+  const preds = forecaster(model, null)(FALLBACK[0]).model.predict(model.projectedGrid(), model.mobility("Las Vegas Strip Street Circuit", "Las Vegas"));
   const top = [...preds].sort((a, b) => Math.abs(b.p - b.baseline) - Math.abs(a.p - a.baseline)).slice(0, 3).map((p) => p.driver);
   expect(cards.map((c) => c.getAttribute("data-code"))).toEqual(top);
   expect(screen.getAllByRole("button", { name: /^P\d+ / })).toHaveLength(22);
