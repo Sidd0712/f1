@@ -254,15 +254,10 @@ def write_positions(races, out_dir, tracks, max_new=4, max_fit=4.0, get=fetch, l
 
 def copy_into(store, out_dir):
     """Copy every race's pos files from a persistent store into a fresh export."""
-    import shutil
+    from site_export.publish import copy_many
 
-    n = 0
-    for f in Path(store).glob("races/*/pos*.json"):
-        dst = Path(out_dir) / "races" / f.parent.name
-        if dst.is_dir():
-            shutil.copy2(f, dst / f.name)
-            n += 1
-    return n
+    races = Path(out_dir) / "races"
+    return copy_many((f, races / f.parent.name / f.name) for f in Path(store).glob("races/*/pos*.json") if (races / f.parent.name).is_dir())
 
 
 def site_tracks():

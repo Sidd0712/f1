@@ -493,7 +493,8 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
     tyre = attach_tyres(strat, state)
     _write(out / "strategy.json", strat)
     files, n = 3, 0
-    by_race = dict(tuple(state.groupby(KEY)))
+    # split once: filtering the full tables again for every race and lap is slow
+    by_race, pairs_by, live_by = (dict(tuple(x.groupby(KEY))) for x in (state, pairs, live))
     # post-race debriefs: what we said against what happened (loaded only by the debrief page: they hold results)
     from site_export import debrief as db
 
@@ -502,18 +503,19 @@ def write_site_data(tables, calendar, out_dir, as_of, now=None, standings=None):
     for r in idx:
         if not r["hasLaps"]:
             continue
-        s = by_race[(r["year"], r["race"])]
+        k = (r["year"], r["race"])
+        s, pr, lv = by_race[k], pairs_by.get(k, pairs.iloc[:0]), live_by.get(k, live.iloc[:0])
         d = out / "races" / r["slug"]
         meta = race_meta(r["year"], r["race"], s, results, prior)
         _write(d / "meta.json", meta)
         _write(d / "result.json", race_result(r["year"], r["race"], results))
         try:
-            _write(d / "debrief.json", db.build(r["year"], r["race"], r["round"], meta["circuit"] or r["circuit"], results, live, pairs,
+            _write(d / "debrief.json", db.build(r["year"], r["race"], r["round"], meta["circuit"] or r["circuit"], results, lv, pr,
                                                 calls.get((r["year"], r["round"])), plans, steps))
             files += 1
         except Exception as e:  # one race's debrief must never stop the export
             print("debrief failed for", r["slug"], repr(e))
-        for c in lap_chunks(s, pairs, live, grid=meta["grid"]):
+        for c in lap_chunks(s, pr, lv, grid=meta["grid"]):
             _write(d / f"laps-{c['chunk']}.json", c)
             files += 1
         files += 2
